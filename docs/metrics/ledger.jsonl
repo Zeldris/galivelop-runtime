@@ -338,3 +338,6 @@
 {"agent":"main","branch":"claude/release-v0.1.0","cacheRead":539990,"cacheWrite":14239,"date":"2026-11-28","input":16,"model":"claude-sonnet-5-5","output":5197,"recorded":"2026-11-28T16:17:04Z","refs":[],"session":"8a26ee4d"}
 {"agent":"main","branch":"claude/release-v0.1.0","cacheRead":236336,"cacheWrite":1820,"date":"2026-11-28","input":4,"model":"claude-sonnet-5-5","output":294,"recorded":"2026-11-28T16:17:11Z","refs":[],"session":"8a26ee4d"}
 {"agent":"main","branch":"claude/release-v0.1.0","cacheRead":359210,"cacheWrite":785,"date":"2026-11-28","input":8,"model":"claude-sonnet-5-5","output":452,"recorded":"2026-11-28T16:18:04Z","refs":[],"session":"8a26ee4d"}
+{"agent":"main","branch":"claude/release-v0.1.0","cacheRead":608915,"cacheWrite":3495,"date":"2026-11-28","input":12,"model":"claude-sonnet-5-5","output":2757,"recorded":"2026-11-28T16:19:44Z","refs":[],"session":"8a26ee4d"}
+{"agent":"main","branch":"claude/release-v0.1.0","cacheRead":248845,"cacheWrite":1405,"date":"2026-11-28","input":4,"model":"claude-sonnet-5-5","output":279,"recorded":"2026-11-28T16:20:35Z","refs":[],"session":"8a26ee4d"}
+{"agent":"main","branch":"claude/release-v0.1.0","cacheRead":892517,"cacheWrite":5217,"date":"2026-11-28","input":18,"model":"claude-sonnet-5-5","output":3062,"recorded":"2026-11-28T16:22:18Z","refs":[],"session":"8a26ee4d"}
