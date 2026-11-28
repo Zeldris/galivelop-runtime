@@ -117,3 +117,5 @@ creada.
 
 - Un test que lanza procesos hijo los mata por grupo (`start_new_session` y `os.killpg`) en el cleanup, también si
   falla: un hijo vivo deja el candado tomado para el test siguiente. (criterio)
+- Un documento de protocolo que dice «siempre», «cada» o «vale 0 si» se contrasta con las rutas de fallo del código
+  que describe (escritura best effort, espera interrumpida, worker muerto). (criterio)

@@ -66,6 +66,7 @@ copia de `machine_lock.py`» no tiene objeto y la prueba de gimg de la versión 
 |---|---|---|
 | R6.1 | **Barrido de `ollama.py`:** URL con ruta/query/fragmento rechazada, `evict` mira `should_cancel` antes de cada descarga, `holder` ante JSON hondo, `doctor` avisa de `busy()` desconocido | hecho (2026-11-28) |
 | R6.2 | **Protocolo `grun.run/1`** (D-13): `schemas/grun.run.1.json`, `docs/protocol/grun.run.1.md`, el worker escribe `/1`; D-16 cerrada (no hay `grun.trace/0`); D-3 para GVE aplazada (hoy GVE no llama a Ollama). El lector `gve/grun.py` es de GVE | hecha (`docs/tasks/R6.2.md`) |
+| R6.3 | **Barrido de `grun/server.py`** (leves de la revisión de R4.1-R4.2 en `pending.md`): ventana de umask antes del `chmod` 0600 en `write_state`; OSError crudos y URL rancia en `single_instance`; `_dispatch_one` lee el cuerpo antes de enrutar (415 en vez de 404/405); `queue_preview` (ruta relativa contra el cwd, `image/png` fijo, sin tope); `Content-Length` con ceros; 405 sin `Allow`; `api.unexpected` con el texto de la excepción. Cada arreglo con `red-without-fix.sh` (P2 de la retro) | por hacer |
 
 ## Bloqueos externos
 
