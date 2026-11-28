@@ -28,8 +28,10 @@ también eventos (`EntryClaimed`, `LockAcquired`…), que tienen `event` y **no*
 | `memoryWaitMs` | entero ≥ 0 | Espera de memoria libre tras tomar el candado (0 si no esperó). |
 | `runMs` | entero ≥ 0 | Desde que el worker toma la entrada hasta cerrarla (incluye las esperas). |
 
-Cada entrada deja una línea, también la cancelada o la fallida. `lockWaitMs` y `memoryWaitMs` valen 0 si la entrada
-no llegó a esa etapa. Una entrada que un worker muerto dejó huérfana y que la recuperación cierra no lleva esta línea
+Cada entrada que el worker cierra deja una línea, también la cancelada o la fallida, **salvo que la escritura del
+registro falle** (es best effort: se avisa por stderr) o que el worker muera entre cerrar la entrada y escribirla. Un
+lector no debe suponer una línea por entrada. `lockWaitMs` y `memoryWaitMs` valen 0 si la entrada no llegó a esa etapa
+**o si la espera se interrumpió** (cancelada o fallida mientras esperaba): ese tiempo solo lo recoge `runMs`. Una entrada que un worker muerto dejó huérfana y que la recuperación cierra no lleva esta línea
 (solo el evento `OrphanRecovered`).
 
 ## De `/0` a `/1`
