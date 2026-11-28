@@ -13,8 +13,10 @@ import contextlib
 import errno
 import fcntl
 import json
+import logging
 import os
 import stat as _stat
+import tempfile
 import threading
 import time
 from dataclasses import dataclass, field
@@ -29,6 +31,11 @@ from .queue import STATES, make_error
 
 API_VERSION = 1
 MAX_BODY = 1024 * 1024
+MAX_PREVIEW = 16 * 1024 * 1024  # a preview image larger than this is not served
+PREVIEW_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
+                 ".gif": "image/gif"}
+ALLOWED_METHODS = ("GET", "POST", "PUT")
+log = logging.getLogger("grun.server")
 READ_TIMEOUT = 30
 BIND_HOST = "127.0.0.1"
 LOCK_RETRY_S = 0.3  # a momentary probe of the lock (`fsutil.held`) must not make a fresh server give up
@@ -41,7 +48,7 @@ BASE_HEADERS = {
 _EXACT = {
     403: ("api.bad_host", "api.bad_origin"),
     404: ("api.not_found", "queue.unknown", "queue.batch_not_found"),
-    405: ("api.method_not_allowed",), 411: ("api.length_required",), 413: ("api.body_too_large",),
+    405: ("api.method_not_allowed",), 411: ("api.length_required",), 413: ("api.body_too_large", "api.preview_too_large"),
     415: ("api.content_type",),
     409: ("serve.already_running", "serve.port_busy", "queue.not_cancellable", "queue.not_movable",
           "queue.not_running", "queue.bad_state"),
@@ -208,6 +215,9 @@ class Handler(BaseHTTPRequestHandler):
         lang = i18n.default_lang()
         if code == 501:
             exc, status = GrunError("api.method_not_allowed", method=self.command or "?"), 405
+            self._write(Reply(status, safe_error_body(exc, lang), json=True,
+                              headers={"Allow": ", ".join(ALLOWED_METHODS)}))
+            return
         elif code == 404:
             exc, status = GrunError("api.not_found", path=""), 404
         else:
@@ -273,6 +283,8 @@ class Handler(BaseHTTPRequestHandler):
         length = self.headers.get("Content-Length")
         if self.headers.get("Transfer-Encoding") or length is None or not length.isascii() or not length.isdigit():
             raise GrunError("api.length_required")
+        # RFC 9110: 1*DIGIT, so leading zeros are valid ("0005" is 5); they are not counted against the size limit
+        length = length.lstrip("0") or "0"
         if len(length) > 8 or int(length) > MAX_BODY:
             raise GrunError("api.body_too_large", limit=MAX_BODY)
         try:
@@ -302,32 +314,35 @@ class Handler(BaseHTTPRequestHandler):
         lang = pick_lang(query, self.headers.get("Accept-Language"))
         try:
             self._check_origin()
-            if self.command not in ("GET", "POST", "PUT"):
-                raise GrunError("api.method_not_allowed", method=self.command)
-            body = self._read_body() if self.command in ("POST", "PUT") else None
             segments = split_path(raw)
-            reply = self._route(segments, query, body, lang) if segments is not None else None
+            reply = self._route(segments, query, lang) if segments is not None else None
             if reply is None:
                 raise GrunError("api.not_found", path=raw[:200])
             self._write(reply)
         except GrunError as exc:
             self._fail(exc, lang)
-        except Exception as exc:  # noqa: BLE001 - nothing but the type and text leaves the process
-            self._fail(GrunError("api.unexpected", message="%s: %s" % (type(exc).__name__, exc)), lang)
+        except Exception as exc:  # noqa: BLE001 - only the type leaves the process; the detail goes to the log
+            log.error("unexpected error in %s %s", self.command, raw[:200], exc_info=True)
+            self._fail(GrunError("api.unexpected", message=type(exc).__name__), lang)
 
-    def _route(self, segments, query, body, lang):
-        wrong_method = False
+    def _route(self, segments, query, lang):
+        """Route first, read the body after: an unknown path is 404 and a wrong method 405 (with ``Allow``)
+        whatever the body is."""
+        allowed: list = []
         for entry in list(self.server.routes):
             params = _match(entry.parts, segments)
             if params is None:
                 continue
-            if entry.method != self.command:
-                wrong_method = True
+            if entry.method != self.command or self.command not in ALLOWED_METHODS:
+                if entry.method in ALLOWED_METHODS and entry.method not in allowed:
+                    allowed.append(entry.method)
                 continue
+            body = self._read_body() if self.command in ("POST", "PUT") else None
             result = entry.handler(Request(self.command, params, query, body, lang, self.server, self.headers))
             return result if isinstance(result, Reply) else Reply(200, result, json=True)
-        if wrong_method:
-            raise GrunError("api.method_not_allowed", method=self.command)
+        if allowed:
+            return Reply(405, safe_error_body(GrunError("api.method_not_allowed", method=self.command), lang),
+                         json=True, headers={"Allow": ", ".join(allowed)})
         return None
 
 
@@ -380,15 +395,30 @@ def queue_preview(req):
         raise GrunError("api.not_found", path="preview")
     data = req.app.data.resolve()
     try:
-        rel = os.path.relpath(Path(shown).resolve(), data)
+        # a relative path is the application's data folder's, never the server's working directory
+        rel = os.path.relpath((data / shown).resolve(), data)
         path = paths.inside(data, rel)
+        ctype = PREVIEW_TYPES.get(path.suffix.lower())
+        if ctype is None:
+            raise GrunError("api.not_found", path="preview")
         with open(path, "rb") as fh:
-            if not _stat.S_ISREG(os.fstat(fh.fileno()).st_mode):
+            info = os.fstat(fh.fileno())
+            if not _stat.S_ISREG(info.st_mode):
                 raise GrunError("api.not_found", path="preview")
-            body = fh.read()
-    except (GrunError, OSError, ValueError, RuntimeError):  # a path that fails the guard is simply not found
+            if info.st_size > MAX_PREVIEW:
+                raise GrunError("api.preview_too_large", limit=MAX_PREVIEW)
+            body = fh.read(MAX_PREVIEW + 1)
+            if len(body) > MAX_PREVIEW:
+                raise GrunError("api.preview_too_large", limit=MAX_PREVIEW)
+    except OSError as exc:  # a path that fails the guard is simply not found
+        raise GrunError("api.not_found", path="preview") from exc
+    except GrunError as exc:
+        if exc.code == "api.preview_too_large":
+            raise
         raise GrunError("api.not_found", path="preview") from None
-    return Reply(200, body, "image/png", {"Cache-Control": "no-store"})
+    except (ValueError, RuntimeError):
+        raise GrunError("api.not_found", path="preview") from None
+    return Reply(200, body, ctype, {"Cache-Control": "no-store"})
 
 
 def queue_cancel(req):
@@ -541,13 +571,28 @@ def lock_held(data) -> bool:
     return fsutil.held(lock_path(data)) is True
 
 
+def _alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:  # PermissionError: it exists, it is another user's
+        return True
+    return True
+
+
 @contextlib.contextmanager
 def single_instance(data, retry_s: float = LOCK_RETRY_S):
     """Hold ``<data>/serve.lock`` (non-blocking flock) while the server lives; another holder, after `retry_s`, is
     ``serve.already_running``. The lock file is never deleted."""
     path = lock_path(data)
     path.parent.mkdir(parents=True, exist_ok=True)
-    fd = os.open(str(path), os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fd = os.open(str(path), os.O_RDWR | os.O_CREAT, 0o600)
+    except OSError as exc:
+        raise GrunError("serve.lock_failed", path=str(path)) from exc
     try:
         deadline = time.monotonic() + retry_s
         while True:
@@ -557,8 +602,11 @@ def single_instance(data, retry_s: float = LOCK_RETRY_S):
             except BlockingIOError:
                 if time.monotonic() >= deadline:
                     state = read_state(data)
-                    raise GrunError("serve.already_running", url=state["url"] if state else "?") from None
+                    url = state["url"] if state and _alive(state["pid"]) else "?"  # a dead server's URL is stale
+                    raise GrunError("serve.already_running", url=url) from None
                 time.sleep(0.02)
+            except OSError as exc:
+                raise GrunError("serve.lock_failed", path=str(path)) from exc
         yield
     finally:
         os.close(fd)  # closing releases the lock
@@ -570,6 +618,17 @@ def write_state(server: Server) -> dict:
     state = {"pid": os.getpid(), "port": port, "url": "http://127.0.0.1:%d" % port, "version": server.app.version,
              "startedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
     path = state_path(server.app.data)
-    fsutil.write_json(path, state)
-    os.chmod(path, 0o600)
+    # temp file (mkstemp: 0600 from the start, no window with the umask's mode) + os.replace
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=".serve.json.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(state, indent=2, sort_keys=True, ensure_ascii=False) + "\n")
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp)
+        raise
     return state
