@@ -119,3 +119,6 @@ creada.
   falla: un hijo vivo deja el candado tomado para el test siguiente. (criterio)
 - Un documento de protocolo que dice «siempre», «cada» o «vale 0 si» se contrasta con las rutas de fallo del código
   que describe (escritura best effort, espera interrumpida, worker muerto). (criterio)
+- Una respuesta HTTP que se escribe sin leer el cuerpo de la petición (404, 405, errores previos a la lectura) lo
+  descarta antes, o se asume que el cliente verá un reset en vez de la respuesta. El test de eso reduce `SO_RCVBUF` y
+  `SO_SNDBUF`: con los buffers del loopback por defecto pasa también sin el arreglo. (criterio)

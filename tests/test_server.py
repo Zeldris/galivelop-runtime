@@ -138,9 +138,56 @@ class RequestErrorTests(ServerBase):
         def boom(req):
             raise RuntimeError("boom")
         self.httpd.add_route("GET", "/api/boom", boom)
-        status, code, data = self.error("GET", "/api/boom")
+        with self.assertLogs("grun.server", "ERROR") as logs:
+            status, code, data = self.error("GET", "/api/boom")
         self.assertEqual((status, code), (500, "api.unexpected"))
-        self.assertIn("RuntimeError: boom", data["error"]["params"]["message"])
+        self.assertEqual(data["error"]["params"]["message"], "RuntimeError")
+        self.assertNotIn("boom", json.dumps(data))  # the text of the exception stays out of the response...
+        self.assertIn("boom", "\n".join(logs.output))  # ...and goes to the log
+
+    def test_the_route_comes_before_the_body(self):
+        bad = {"raw": b"x", "headers": {"Content-Type": "text/plain"}}
+        self.assertEqual(self.error("POST", "/api/nothing", **bad)[:2], (404, "api.not_found"))
+        self.assertEqual(self.error("GET", "/api/queue/pause", **bad)[:2], (405, "api.method_not_allowed"))
+        self.assertEqual(self.error("POST", "/api/health", **bad)[:2], (405, "api.method_not_allowed"))
+        self.assertEqual(self.error("POST", "/api/queue/pause", **bad)[:2], (415, "api.content_type"))
+
+    def test_an_unread_big_body_still_gets_a_clean_404_and_405(self):
+        big = b" " * 1_000_000
+        # small socket buffers, so the client is still sending when the server answers (else the reset hides)
+        self.httpd.socket.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
+        real = socket.create_connection
+
+        def small(*a, **kw):
+            sock = real(*a, **kw)
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 4096)
+            return sock
+        patch = mock.patch.object(http.client.socket, "create_connection", small)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.assertEqual(self.error("POST", "/api/nothing", raw=big)[:2], (404, "api.not_found"))
+        self.assertEqual(self.error("POST", "/api/health", raw=big)[:2], (405, "api.method_not_allowed"))
+
+    def test_405_carries_allow(self):
+        _, _, resp = self.json("GET", "/api/queue/pause")
+        self.assertEqual(resp.getheader("Allow"), "POST")
+        _, _, resp = self.json("DELETE", "/api/health")
+        self.assertEqual(resp.getheader("Allow"), "GET")
+        _, _, resp = self.json("POST", "/api/health", raw=b"{}")
+        self.assertEqual(resp.getheader("Allow"), "GET")
+        _, _, resp = self.json("GET", "/api/nothing")
+        self.assertIsNone(resp.getheader("Allow"))
+
+    def test_content_length_is_ascii_digits_and_zeros_are_valid(self):
+        def post(length):
+            return self.call("POST", "/api/queue/pause", raw=b"{}   ", headers={"Content-Length": length})[0]
+        self.assertEqual(post("0000000005"), 200)  # RFC 9110: 1*DIGIT; zeros do not count against the limit
+        self.assertEqual(post("0005"), 200)
+        for bad in ("+5", "5.0", "0x5", "-5"):
+            with self.subTest(bad):
+                status, resp, payload = self.call("POST", "/api/queue/pause", raw=b"{}   ",
+                                                  headers={"Content-Length": bad})
+                self.assertEqual((status, json.loads(payload)["error"]["code"]), (411, "api.length_required"))
 
     def test_the_error_body_has_code_params_and_message(self):
         _, _, data = self.error("POST", "/api/queue/9/cancel", body={})
@@ -274,8 +321,9 @@ class MakeServerTests(unittest.TestCase):
 
     def test_texts_exist_in_every_language(self):
         for lang in ("en", "es"):
-            for code in ("serve.port_busy", "serve.already_running", "api.bad_host", "api.bad_origin"):
-                text = GrunError(code, port=1, url="u").message(lang)
+            for code in ("serve.port_busy", "serve.already_running", "serve.lock_failed", "api.preview_too_large",
+                         "api.bad_host", "api.bad_origin"):
+                text = GrunError(code, port=1, url="u", path="p", limit=1).message(lang)
                 self.assertNotEqual(text, "error." + code, (lang, code))
 
 
@@ -335,6 +383,43 @@ class QueueRouteTests(ServerBase):
         self.assertEqual(self.error("GET", "/api/queue/2/preview")[:2], (404, "api.not_found"))
         self.assertEqual(self.error("GET", "/api/queue/9/preview")[:2], (404, "queue.unknown"))
         self.assertEqual(self.error("GET", "/api/queue/x/preview")[:2], (400, "api.bad_param"))
+
+    def test_preview_relative_path_is_the_data_folders_not_the_cwd(self):
+        self.add(1)
+        self.hold_worker()
+        self.q.claim()
+        (self.data / "rel.png").write_bytes(b"data-one")
+        elsewhere = self.data.parent / "cwd"
+        elsewhere.mkdir()
+        (elsewhere / "rel.png").write_bytes(b"cwd-one")
+        self.q.set_preview(1, "rel.png")
+        old = os.getcwd()
+        os.chdir(elsewhere)
+        self.addCleanup(os.chdir, old)
+        self.assertEqual(self.call("GET", "/api/queue/1/preview")[::2], (200, b"data-one"))
+
+    def test_preview_type_follows_the_extension_and_unknown_is_not_found(self):
+        self.add(1)
+        self.hold_worker()
+        self.q.claim()
+        (self.data / "a.jpg").write_bytes(b"jpg")
+        (self.data / "a.txt").write_bytes(b"text")
+        self.q.set_preview(1, str(self.data / "a.jpg"))
+        status, resp, _ = self.call("GET", "/api/queue/1/preview")
+        self.assertEqual((status, resp.getheader("Content-Type")), (200, "image/jpeg"))
+        self.q.set_preview(1, str(self.data / "a.txt"))
+        self.assertEqual(self.error("GET", "/api/queue/1/preview")[:2], (404, "api.not_found"))
+
+    def test_preview_has_a_size_limit(self):
+        self.add(1)
+        self.hold_worker()
+        self.q.claim()
+        (self.data / "big.png").write_bytes(b"x" * 20)
+        self.q.set_preview(1, str(self.data / "big.png"))
+        with mock.patch.object(server, "MAX_PREVIEW", 10):
+            status, code, data = self.error("GET", "/api/queue/1/preview")
+        self.assertEqual((status, code), (413, "api.preview_too_large"))
+        self.assertEqual(data["error"]["params"], {"limit": 10})
 
     def test_preview_outside_the_data_folder_or_missing_is_not_found(self):
         self.add(2)
@@ -442,6 +527,61 @@ class SingleInstanceTests(unittest.TestCase):
                 with server.single_instance(self.data, retry_s=0.0):
                     pass
             self.assertEqual(ctx.exception.params, {"url": "?"})
+
+    def test_a_raw_os_error_is_a_grun_error(self):
+        with mock.patch.object(server.os, "open", side_effect=PermissionError(errno.EACCES, "denied")):
+            with self.assertRaises(GrunError) as ctx:
+                with server.single_instance(self.data):
+                    pass
+        self.assertEqual(ctx.exception.code, "serve.lock_failed")
+        self.assertEqual(ctx.exception.params, {"path": str(server.lock_path(self.data))})
+        with mock.patch.object(server.fcntl, "flock", side_effect=OSError(errno.ENOLCK, "no locks")):
+            with self.assertRaises(GrunError) as ctx:
+                with server.single_instance(self.data):
+                    pass
+        self.assertEqual(ctx.exception.code, "serve.lock_failed")
+        self.assertNotEqual(server.status_for("serve.lock_failed"), 409)
+
+    def test_the_url_of_a_dead_server_is_not_reported(self):
+        with server.single_instance(self.data):
+            dead = 2 ** 22 + 12345
+            with mock.patch.object(server.os, "kill", side_effect=ProcessLookupError):
+                fsutil.write_json(server.state_path(self.data),
+                                  {"pid": dead, "port": 5, "url": "http://127.0.0.1:5", "version": "x",
+                                   "startedAt": "t"})
+                with self.assertRaises(GrunError) as ctx:
+                    with server.single_instance(self.data, retry_s=0.0):
+                        pass
+            self.assertEqual(ctx.exception.code, "serve.already_running")
+            self.assertEqual(ctx.exception.params, {"url": "?"})
+
+    def test_a_huge_pid_in_serve_json_is_a_dead_server(self):
+        with server.single_instance(self.data):
+            fsutil.write_json(server.state_path(self.data),
+                              {"pid": 2 ** 40, "port": 5, "url": "http://127.0.0.1:5", "version": "x",
+                               "startedAt": "t"})
+            with self.assertRaises(GrunError) as ctx:
+                with server.single_instance(self.data, retry_s=0.0):
+                    pass
+        self.assertEqual(ctx.exception.code, "serve.already_running")
+        self.assertEqual(ctx.exception.params, {"url": "?"})
+
+    def test_serve_json_is_never_readable_by_others_not_even_for_a_moment(self):
+        app = server.App(queue.Queue(self.data), self.data, version="1.2")
+        httpd = server.make_server(0, app)
+        self.addCleanup(httpd.server_close)
+        seen = []
+        real_replace = os.replace
+
+        def spy(src, dst):
+            seen.append(stat.S_IMODE(os.stat(src).st_mode))
+            real_replace(src, dst)
+        old = os.umask(0o022)
+        self.addCleanup(os.umask, old)
+        with mock.patch.object(server.os, "chmod"), mock.patch.object(server.os, "replace", side_effect=spy):
+            server.write_state(httpd)
+        self.assertEqual(seen, [0o600])
+        self.assertEqual(stat.S_IMODE(server.state_path(self.data).stat().st_mode), 0o600)
 
     def test_the_lock_is_released_and_never_deleted(self):
         with server.single_instance(self.data):
