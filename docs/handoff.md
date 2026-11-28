@@ -11,7 +11,7 @@
 | **Rama** | `claude/release-v0.1.0` |
 | **Fase / tarea** | `0.1`-`0.4` y R5 (`grun.lock/1`) ya en `main` (PR #6, `c827879`). Esta rama solo trae el arreglo de los tests de la CLI de vendor con locale en español (R3.1) y el README al día. Presupuesto de compactaciones: 0 |
 | **Último punto estable** | R6.3 en `d67b9ef` (sin revisar, sin PR); antes, PR #8 en `main` (`28d87b6`): R6.1 y R6.2 (`grun.run/1`). |
-| **Siguiente paso** | Fase 1 de R6.1-R6.3 hecha (0 graves, 2 medios en arreglo por un worker, 7 leves en `pending.md`). Sigue: comprobar el commit del worker (`Findings: 2`) y su CI, fase 2 (`gw-opt-tokens` + `retro`, presentar a la persona), fase 3 (`reviewed.sh`, PR a `main` con confirmación). Pendiente de la persona: `flock(1)` en `ollamaQueue.ts` de WMF y prueba en la Deck; `gve/grun.py` en GVE. |
+| **Siguiente paso** | Fase 3 de R6.1-R6.3: `bash .claude/gw/scripts/reviewed.sh` y `git push`, descripción del PR con la skill `pr`, y PR a `main` solo con la confirmación de la persona (CI en verde sobre el último commit). Retro decidida (P1 aplicada en `REVIEW.md`; P2 aplazada; P3-P4 para el flujo). Pendiente de la persona: `flock(1)` en `ollamaQueue.ts` de WMF y prueba en la Deck; `gve/grun.py` en GVE. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (413 tests), con locale `es_ES`. |
 
 ## Autoría
