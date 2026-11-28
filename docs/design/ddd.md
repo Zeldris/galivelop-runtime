@@ -112,7 +112,8 @@ Galivelop y sin que una aplicación tenga que saber nada de las demás.
   - Su backend es TypeScript y ya serializa sus llamadas con `ollamaQueue.ts` (concurrencia 1), así que el candado
     va dentro de esa cola.
   - Sus herramientas en Python o shell pueden usar `flock` directamente.
-- **`galivelop-evaluator` (GVE):** lee `grun.run/0` (duraciones, esperas y fallos) como medidas deterministas.
+- **`galivelop-evaluator` (GVE):** lee `grun.run/1` (duraciones, esperas y fallos) como medidas deterministas.
+  Hoy GVE no llama a Ollama ni lee `grun.run`; el turno de Ollama (D-3) le corresponderá si llega a llamar (R6.2).
   También llama a Ollama, así que tiene que pasar por el turno como WMF.
 - **`galivelop-forge` (futuro, hoy vacío):** orquestará pedidos de varias aplicaciones sobre esta misma base, con
   prioridades entre aplicaciones.
@@ -157,10 +158,9 @@ Galivelop y sin que una aplicación tenga que saber nada de las demás.
     añadió campos con valores por defecto) y deja campos libres por aplicación.
   - `grun.lock/1` (desde R5, D-13; era `/0`): el contenido informativo del `gpu.lock` (aplicación, pid, entrada y desde cuándo). El candado lo
     da el `flock`, no este texto.
-  - `grun.run/0`: el resumen de una ejecución terminada (tiempos de espera y ejecución, estado y código de error),
-    pensado para GVE.
-  - `grun.trace/0`: la traza por pasos de un intento. Es nueva (no existe en ningún repo) y no entra en R1 (§8,
-    P-16).
+  - `grun.run/1` (desde R6.2, D-13; era `/0`): el resumen de una ejecución terminada (tiempos de espera y ejecución,
+    estado y código de error), pensado para GVE. Protocolo: `docs/protocol/grun.run.1.md`.
+  - `grun.trace/0`: no se hace (§8, P-16, D-16): la traza por pasos ya la da `gdev.event/1` a GVE.
 
 ## 5. Invariantes
 
@@ -309,6 +309,7 @@ Cada una lleva su recomendación. Se responden por número en [`docs/questions.m
     doctor` lo llama para esa parte. gvoice gana un doctor sin escribirlo.
 16. **¿Entra `grun.trace/0`?** No existe en ningún repo.
     **Recomendación:** fuera de R1-R4. Se apunta como pendiente y se decide con GVE en R6.
+    **Decidido (persona, 2026-11-28, R6.2):** no se hace; GVE ya lee `gdev.event/1`. Se reabre si GVE lo pide.
 17. **¿Se adelanta R2?** Es lo que más se nota en la Deck: imagen y voz dejan de coincidir. Además, basta con que
     gimg copie `machine_lock.py` de gvoice y le pase `held_fds` a sd.cpp.
     **Recomendación:** sí, hacer R2 antes que R1, en el repo de gimg, con la marca «Copiado de gvoice@<sha>», que
@@ -320,7 +321,7 @@ Tomadas el 2026-11-26 (F-1): la persona acepta las 17 recomendaciones de §8 (Q-
 
 - **D-1.** Ruta del `gpu.lock`: la de gvoice tal cual (`$XDG_STATE_HOME/galivelop/gpu.lock`, o `~/.local/state/galivelop/gpu.lock`, con su regla de Flatpak). Variable de cambio `GALIVELOP_STATE_HOME`, con `GVOICE_STATE_HOME` como alias hasta R3.
 - **D-2.** La base del servidor local entra en `grun` desde R4 (localhost, comprobación de `Host`, tabla error→HTTP, `health` y rutas de cola). Las pantallas se quedan en cada aplicación.
-- **D-3.** WMF y GVE pasan por el candado lanzando `flock(1)` como proceso hijo dentro de su cola de Ollama, con un tope igual a `queueTimeoutMs`. Sin demonio.
+- **D-3.** WMF y GVE pasan por el candado lanzando `flock(1)` como proceso hijo dentro de su cola de Ollama, con un tope igual a `queueTimeoutMs`. Sin demonio. *(R6.2, 2026-11-28: hoy GVE no llama a Ollama; queda como contrato `grun.lock/1` para cuando lo haga.)*
 - **D-4.** Sin prioridades en R1: orden por posición y luego id; entre aplicaciones, el primero que llega. Las prioridades, a pendiente (forge).
 - **D-5.** Huérfanas: vuelven a la cola, con un contador `orphanCount`; a la segunda se cierran como `failed` con `queue.orphaned`.
 - **D-6.** La cola de `grun` parte de la de gvoice, más lo general de gimg (lotes, `move`, pausa, progreso, vista previa, `held`). Lo solo de imagen, por ganchos o en gimg.
@@ -333,5 +334,5 @@ Tomadas el 2026-11-26 (F-1): la persona acepta las 17 recomendaciones de §8 (Q-
 - **D-13.** `grun.lock/1` en R5 y `grun.run/1` en R6; `grun.queue` se queda en `/0`.
 - **D-14.** Se conservan los códigos de error existentes con su nombre, con sus textos en los `locales` de `grun`. Nuevos: `queue.invalid_transition`, `queue.orphaned`, `net.non_local_host`.
 - **D-15.** `grun doctor` cubre candado, cola, huérfanas y candados de aplicación; `gimg doctor` lo llama.
-- **D-16.** `grun.trace/0` queda fuera de R1-R4; se decide con GVE en R6 (a pendiente).
+- **D-16.** `grun.trace/0` queda fuera de R1-R4; se decide con GVE en R6 (a pendiente). *Decidido en R6.2 (2026-11-28): no se hace.*
 - **D-17.** R2 se adelanta a R1: gimg copia `machine_lock.py` de gvoice («Copiado de gvoice@<sha>», que desaparece en R4) y pasa `held_fds` a sd.cpp.

@@ -16,7 +16,7 @@ una etiqueta `vX.Y.0`.
 | `0.2` | R3 | Lo que pida gvoice al vendorizar `grun`: herramienta de vendorizado con huella sha256, alias `GVOICE_STATE_HOME` retirado (D-1), script de desalojo de gvoice retirado (D-7) | Tests de gvoice en verde con `grun` vendorizado e invariante 13 |
 | `0.3` | R4 | Base del servidor local (D-2), lanzador opcional `maybe_launch` (D-11), los ganchos de cola que necesita la imagen (D-6), `gimg doctor` llama a `grun doctor` (D-15). gimg borra su copia de `machine_lock.py` | Tests de gimg en verde con `grun` vendorizado e invariante 13 |
 | `0.4` | R5 | Turno de Ollama: protocolo `grun.lock/1` publicado (D-13) e integración de `flock(1)` en `ollamaQueue.ts` de WMF (D-3) | Prueba de imagen, voz y texto a la vez en la Deck (persona) |
-| `0.5` | R6 | `grun.run/1` que lee GVE (D-13); GVE pasa por el turno (D-3); decisión sobre `grun.trace/0` (D-16) | GVE lo consume |
+| `0.5` | R6 | `grun.run/1` publicado para GVE (D-13); `grun.trace/0` descartado (D-16); el turno de GVE (D-3) espera a que GVE llame a Ollama | GVE lo consume |
 | `1.0` | — | Interfaz de Python estable: la primera versión tras `0.5` en la que no ha hecho falta romperla | La persona lo decide |
 
 ## `0.1` «Paquete grun» (R1)
@@ -65,6 +65,7 @@ copia de `machine_lock.py`» no tiene objeto y la prueba de gimg de la versión 
 | Id | Paso | Estado |
 |---|---|---|
 | R6.1 | **Barrido de `ollama.py`:** URL con ruta/query/fragmento rechazada, `evict` mira `should_cancel` antes de cada descarga, `holder` ante JSON hondo, `doctor` avisa de `busy()` desconocido | hecho (2026-11-28) |
+| R6.2 | **Protocolo `grun.run/1`** (D-13): `schemas/grun.run.1.json`, `docs/protocol/grun.run.1.md`, el worker escribe `/1`; D-16 cerrada (no hay `grun.trace/0`); D-3 para GVE aplazada (hoy GVE no llama a Ollama). El lector `gve/grun.py` es de GVE | hecha (`docs/tasks/R6.2.md`) |
 
 ## Bloqueos externos
 

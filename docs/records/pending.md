@@ -5,7 +5,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 ## Pendiente
 
 - Prioridades en la cola, entre aplicaciones: las decide galivelop-forge (DDD D-4).
-- grun.trace/0: decidir con GVE en R6 (DDD D-16).
+- R6.2 (persona, en el repo de GVE): `gve/grun.py` (stdlib, junto a `gve/failures.py`: separar por `\n`, saltar lo que no es `grun.run/1`) y su subcomando en `gve/__main__.py`, según `docs/protocol/grun.run.1.md`; sus campos alimentarían el eje `infra` de `RULES`. Si GVE llega a llamar a Ollama, pasar por el turno con `grun.lock/1` (D-3). `grun.trace/0` descartado (D-16): se reabre si GVE lo pide.
 - R1.1, decisiones del agente por confirmar con la persona: `GALIVELOP_LANG` con alias `GVOICE_LANG` (hasta R3); variables de prueba `GRUN_MEMINFO`/`GRUN_PROC_STATUS` sin alias; una variable vacía cuenta como no puesta (también `GALIVELOP_STATE_HOME=""`).
 - Decidido (persona): Python ≥ 3.10 (como el DDD); poner `requires-python = ">=3.10"` al empaquetar. Confirmadas las decisiones del agente de R1.1, R1.2, R1.3 y R1.4 (líneas «por confirmar»); los leves de bloque siguen aquí y se barren en `0.4`.
 - Revisión de bloque R1.1 (leves): `i18n.t()` no normaliza un `lang` explícito (`es_ES` cae a inglés); `GrunError` no sobrevive a pickle (pierde `params`; un parámetro `code` es imposible); `paths.inside()` acepta `.` y devuelve la raíz: decidir si es destino válido; `locales/es.json`: comillas ASCII en `error.queue.bad_state` y «trabajador»/«worker» mezclados.
