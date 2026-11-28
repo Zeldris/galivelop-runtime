@@ -152,6 +152,22 @@ class RequestErrorTests(ServerBase):
         self.assertEqual(self.error("POST", "/api/health", **bad)[:2], (405, "api.method_not_allowed"))
         self.assertEqual(self.error("POST", "/api/queue/pause", **bad)[:2], (415, "api.content_type"))
 
+    def test_an_unread_big_body_still_gets_a_clean_404_and_405(self):
+        big = b" " * 1_000_000
+        # small socket buffers, so the client is still sending when the server answers (else the reset hides)
+        self.httpd.socket.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
+        real = socket.create_connection
+
+        def small(*a, **kw):
+            sock = real(*a, **kw)
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 4096)
+            return sock
+        patch = mock.patch.object(http.client.socket, "create_connection", small)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.assertEqual(self.error("POST", "/api/nothing", raw=big)[:2], (404, "api.not_found"))
+        self.assertEqual(self.error("POST", "/api/health", raw=big)[:2], (405, "api.method_not_allowed"))
+
     def test_405_carries_allow(self):
         _, _, resp = self.json("GET", "/api/queue/pause")
         self.assertEqual(resp.getheader("Allow"), "POST")
@@ -538,6 +554,17 @@ class SingleInstanceTests(unittest.TestCase):
                         pass
             self.assertEqual(ctx.exception.code, "serve.already_running")
             self.assertEqual(ctx.exception.params, {"url": "?"})
+
+    def test_a_huge_pid_in_serve_json_is_a_dead_server(self):
+        with server.single_instance(self.data):
+            fsutil.write_json(server.state_path(self.data),
+                              {"pid": 2 ** 40, "port": 5, "url": "http://127.0.0.1:5", "version": "x",
+                               "startedAt": "t"})
+            with self.assertRaises(GrunError) as ctx:
+                with server.single_instance(self.data, retry_s=0.0):
+                    pass
+        self.assertEqual(ctx.exception.code, "serve.already_running")
+        self.assertEqual(ctx.exception.params, {"url": "?"})
 
     def test_serve_json_is_never_readable_by_others_not_even_for_a_moment(self):
         app = server.App(queue.Queue(self.data), self.data, version="1.2")

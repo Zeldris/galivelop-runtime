@@ -301,6 +301,25 @@ class Handler(BaseHTTPRequestHandler):
             raise GrunError("api.bad_json")
         return body
 
+    def _discard_body(self):
+        """Before a 404/405 answered without a handler: read and drop a plausible body, so closing the connection
+        does not turn into a TCP reset that hides the answer. Anything else keeps the plain behaviour."""
+        length = self.headers.get("Content-Length")
+        if self.headers.get("Transfer-Encoding") or length is None or not length.isascii() or not length.isdigit():
+            return
+        length = length.lstrip("0") or "0"
+        if len(length) > 8 or int(length) > MAX_BODY:
+            return
+        left = int(length)
+        try:
+            while left > 0:
+                chunk = self.rfile.read(min(left, 65536))
+                if not chunk:
+                    break
+                left -= len(chunk)
+        except (TimeoutError, OSError):
+            self.close_connection = True
+
     def _dispatch(self):
         self.server.begin_request()
         try:
@@ -317,6 +336,7 @@ class Handler(BaseHTTPRequestHandler):
             segments = split_path(raw)
             reply = self._route(segments, query, lang) if segments is not None else None
             if reply is None:
+                self._discard_body()
                 raise GrunError("api.not_found", path=raw[:200])
             self._write(reply)
         except GrunError as exc:
@@ -341,6 +361,7 @@ class Handler(BaseHTTPRequestHandler):
             result = entry.handler(Request(self.command, params, query, body, lang, self.server, self.headers))
             return result if isinstance(result, Reply) else Reply(200, result, json=True)
         if allowed:
+            self._discard_body()
             return Reply(405, safe_error_body(GrunError("api.method_not_allowed", method=self.command), lang),
                          json=True, headers={"Allow": ", ".join(allowed)})
         return None
@@ -572,11 +593,11 @@ def lock_held(data) -> bool:
 
 
 def _alive(pid: int) -> bool:
-    if pid <= 0:
+    if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
         return False
     try:
         os.kill(pid, 0)
-    except ProcessLookupError:
+    except (ProcessLookupError, OverflowError, ValueError):
         return False
     except OSError:  # PermissionError: it exists, it is another user's
         return True
