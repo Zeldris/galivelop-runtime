@@ -46,3 +46,4 @@ las crea una vez; desde entonces son del proyecto.
 - 2026-11-27, `0.4` (tras `/clear`): 43 llamadas, contexto medio 109 636, 4,71 M de entrada (99 % de caché); arranque
   fijo ~82 187 por llamada (75 %). Subagentes `sonnet`: 28 llamadas, 1,13 M (`gw-worker` 2, `gw-reviewer` 1).
 - 2026-11-28, PR de `claude/release-v0.1.0` (local, tras `/clear`): 19 llamadas, contexto medio 55 946, 1,06 M de entrada (96 % de caché); arranque fijo ~21 667 por llamada (39 %). ~5 llamadas esperando un CI que no corre (commit solo del ledger, `paths-ignore`): P1 de la retro, al flujo.
+- 2026-11-28, R6.2 y revisión de bloque R6.1-R6.2 (local, tras `/clear`): 40 llamadas, contexto medio 74 484, 2,98 M de entrada (97 % de caché); arranque fijo ~21 692 por llamada (29 %). Subagentes `sonnet`: `Explore` 5 llamadas (127 k), `gw-reviewer` 6 llamadas (191 k). Sin compactación; nada que bajar de modelo.
