@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/release-v0.1.0` |
-| **Fase / tarea** | R7.2 (barrido de `launcher.py`) con las tres fases hechas en la rama: revisión sin nada grave ni medio y [retro](records/retro-2026-11-29-r7-2.md) aprobada y aplicada. `0.1`-`0.4`, R5, R6.1-R6.4 y R7.1 ya en `main`. Presupuesto de compactaciones: 0 |
-| **Último punto estable** | R7.2 en la rama: un worker por cola en el proceso, `last_error` limpio tras lanzar, espera si el worker sale sin consumir, log 0600 con su carpeta, prueba de humo con `Popen` real. En `main`: R7.1 (PR #12, `1ff9e08`). |
-| **Siguiente paso** | PR de R7.2 a `main`, solo con confirmación de la persona. Después, `R8.1` (barrido de `vendor.py`, en `pending.md`). Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
+| **Fase / tarea** | R7.2 fusionada en `main` (PR #13, `62dcbb5`, con confirmación de la persona y CI en verde). Sin tarea en curso. `0.1`-`0.4`, R5, R6.1-R6.4, R7.1 y R7.2 en `main`. Presupuesto de compactaciones: 0 |
+| **Último punto estable** | En `main`: R7.2 (barrido de leves de `launcher.py`, PR #13, `62dcbb5`). |
+| **Siguiente paso** | `R8.1`: barrido de leves de `grun/vendor.py` (entrada «Revisión de bloque R3.3» de `pending.md`). Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (443 tests en la rama). |
 
 ## Autoría
@@ -26,7 +26,7 @@ La rama se reescribió el 2026-11-27 (autor y firmas) con permiso de la persona;
 
 ## Hecho (5 últimas)
 
-1. 2026-11-29 — R7.2: barrido de `grun/launcher.py`, 5 leves (prueba de humo con `Popen` real, un worker por cola entre lanzadores del proceso, `last_error` a `None` tras lanzar, espera tras salir 0 sin consumir, log 0600 con su carpeta); sin revisar.
+1. 2026-11-29 — R7.2: barrido de `grun/launcher.py`, 5 leves (prueba de humo con `Popen` real, un worker por cola entre lanzadores del proceso, `last_error` a `None` tras lanzar, espera tras salir 0 sin consumir, log 0600 con su carpeta); revisado sin graves ni medios, en `main` (PR #13).
 2. 2026-11-28 — R6.3: barrido de `grun/server.py`, 7 leves (`write_state` 0600 desde el principio, `single_instance` con `serve.lock_failed` y sin URL rancia, ruta antes que cuerpo, `queue_preview` acotado y con tipo por extensión, `Content-Length` con ceros, `Allow` en el 405, `api.unexpected` solo con el tipo); 422 tests.
 3. 2026-11-28 — R6.1: barrido de 4 leves: URL de Ollama con ruta/query/fragmento rechazada, `evict` mira `should_cancel` antes de cada `unload`, `holder` ante JSON hondo, `doctor` avisa de `busy()` desconocido (`doctor.machine_busy_undetermined`).
 4. 2026-11-28 — PR #7: tests de `grun vendor` con idioma fijo y README al día, fusionado en `main`.
