@@ -52,14 +52,25 @@ class LockBase(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
-    def spawn(self, code, *args):
+    def spawn(self, code, *args, group=False):
+        """Run `code` in a child Python. With `group`, the child gets its own process group and the cleanup kills the
+        whole group, so grandchildren it started (e.g. ``flock(1)`` and its command) do not outlive the test."""
         env = dict(os.environ, PYTHONPATH=str(ROOT))
         proc = subprocess.Popen([sys.executable, "-c", code, *args], stdout=subprocess.PIPE, text=True,
-                                cwd=str(ROOT), env=env)
+                                cwd=str(ROOT), env=env, start_new_session=group)
         self.addCleanup(proc.stdout.close)
         self.addCleanup(proc.wait)
         self.addCleanup(proc.kill)
+        if group:
+            self.addCleanup(self._kill_group, proc.pid)
         return proc
+
+    @staticmethod
+    def _kill_group(pgid):
+        try:
+            os.killpg(pgid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
 
     def holder(self):
         """Another process holding the machine lock (without a record); killed on cleanup."""
@@ -232,13 +243,31 @@ class HoldTests(LockBase):
         self.assertEqual(done, [1, ()])
 
     def test_another_thread_still_waits(self):
-        got = []
+        got, raised = [], []
+
+        def other():
+            try:
+                with machine_lock.hold(should_cancel=lambda: True, poll_s=0.01):
+                    got.append("entered")
+            except BaseException as exc:  # noqa: BLE001 - the test inspects what the thread raised
+                raised.append(exc)
+
         with machine_lock.hold():
-            t = threading.Thread(target=lambda: got.append(machine_lock.hold(should_cancel=lambda: True, poll_s=0.01)
-                                                          .__enter__()), daemon=True)
+            t = threading.Thread(target=other, daemon=True)
             t.start()
             t.join(5)
-        self.assertEqual(got, [])  # it raised WaitCancelled instead of entering
+        self.assertFalse(t.is_alive())
+        self.assertEqual(got, [])
+        self.assertEqual([type(e) for e in raised], [machine_lock.WaitCancelled])
+
+    def test_a_nested_hold_ignores_its_own_arguments(self):
+        waits = []
+        with machine_lock.hold(app="outer", entry="job-1"):
+            with machine_lock.hold(should_cancel=lambda: True, on_wait=lambda: waits.append(1), app="inner",
+                                   entry="job-2"):
+                record = machine_lock.holder()
+        self.assertEqual(waits, [])
+        self.assertEqual((record["app"], record["entry"]), ("outer", "job-1"))
 
     def test_busy_unknown_when_the_file_cannot_be_opened(self):
         machine_lock_file = paths.machine_lock_path()

@@ -52,7 +52,9 @@ def hold(should_cancel=None, on_wait=None, poll_s: float = POLL_S, *, app=None, 
     """Hold the machine lock for the ``with`` block. `on_wait` is called once, when the lock turns out to be busy;
     `should_cancel` is asked while waiting (true raises `WaitCancelled` and takes nothing). `app` and `entry` go into
     the holder record. Reentrant per thread: a ``with hold()`` nested in one of the same thread takes nothing more
-    (it would wait for itself for ever); another thread of the process waits as any other holder."""
+    (it would wait for itself for ever) and ignores all its arguments: it never waits, so `should_cancel` and `on_wait`
+    are not called, and the record keeps the outer `app` and `entry`. Another thread of the process waits as any
+    other holder."""
     global _owner
     if _owner == threading.get_ident():
         yield

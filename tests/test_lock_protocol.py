@@ -59,7 +59,7 @@ class FlockClientTests(LockBase):
         path.parent.mkdir(parents=True, exist_ok=True)
         proc = self.spawn("import subprocess,sys\n"
                           "p = subprocess.Popen(['flock', sys.argv[1], 'sh', '-c', 'echo held; sleep 60'])\n"
-                          "p.wait()\n", str(path))
+                          "p.wait()\n", str(path), group=True)  # the group kill also ends flock(1) and its sleep
         self.assertEqual(proc.stdout.readline().strip(), "held")
         self.assertIs(machine_lock.busy(), True)
         self.assertEqual(machine_lock.holder(), {})  # flock(1) writes no record

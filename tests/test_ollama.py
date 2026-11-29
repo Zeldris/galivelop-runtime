@@ -196,6 +196,8 @@ class SweepR61Tests(unittest.TestCase):
             self.assertEqual(cm.exception.code, "engine.ollama_url", url)
 
     def test_deep_json_is_nothing_loaded(self):
+        # Regression only: `ollama.loaded` already catches any Exception, so this passes without a fix. The fix it
+        # was written for is in `machine_lock.holder` (`test_machine_lock.test_deep_json_is_an_unreadable_record`).
         body = b"[" * 100000 + b"]" * 100000
         with FakeOllama([MODEL], ps_body=body) as fake:
             self.assertEqual(ollama.loaded(fake.url), [])
