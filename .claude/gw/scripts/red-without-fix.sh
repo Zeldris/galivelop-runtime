@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# galivelop-workflow v0.9.1
+# galivelop-workflow v0.10.0
 # Checks that a new test FAILS without the fix it covers (a test that passes either way proves nothing).
 # With the fix still uncommitted: it copies the fix files aside (no git stash), puts back their HEAD version, runs the test command (it must fail), restores them and
 # runs it again (it must pass).
@@ -124,6 +124,9 @@ enclosing() {  # <file>; line numbers on stdin -> the lines above each one that 
 }
 kindchg="uncommitted"
 [ -z "$fixat" ] || kindchg="committed"
+tail_lines="$(python3 "$here/config.py" --root "$root" get checkTailLines)" || {  # E30: lines of a failed log it shows
+  echo "red-without-fix: cannot read checkTailLines; fix .claude/gw.json: python3 $here/config.py --root $root validate" >&2; exit 2; }
+case "$tail_lines" in ''|*[!0-9]*|0) echo "red-without-fix: checkTailLines is not a whole number above 0 ('$tail_lines'); fix .claude/gw.json: python3 $here/config.py --root $root validate" >&2; exit 2 ;; esac
 # Text and data files (nonTestExtensions of .claude/gw.json) hold no test code: prose such as "improve it (URL)" would
 # match `it(`. The extension is what follows the last dot of the file name, compared in lower case; a name without a
 # dot (Makefile) or with only a leading one (.env) has none and is always searched.
@@ -248,7 +251,7 @@ with=$?
 
 echo "red-without-fix: without the fix: exit $without; with the fix: exit $with"
 if [ "$with" -ne 0 ]; then
-  tail -n 20 "$out/with.log" >&2
+  tail -n "$tail_lines" "$out/with.log" >&2
   echo "red-without-fix: the test does not pass with the fix (or the command is wrong); run it: $cmd" >&2; exit 1
 fi
 if [ "$without" -eq 0 ]; then
@@ -263,18 +266,18 @@ if [ "$kind" = "compile/load" ]; then
   printf '%s\n' "$hitline" | sed 's/^/red-without-fix:   matched: /'
 fi
 if [ -z "$pattern" ] && [ "$kind" = "compile/load" ] && [ -n "$reject_compile" ]; then
-  tail -n 20 "$out/without.log" >&2
+  tail -n "$tail_lines" "$out/without.log" >&2
   echo "red-without-fix: it fails without the fix only because the test cannot load (compile/import/collection error), which says nothing about the assertion; make the test load and fail on its assertion, or pass --fails-with REGEX, then rerun: bash $0 \"$cmd\" $*" >&2; exit 1
 fi
 if [ -n "$pattern" ] && ! grep -Eq -- "$pattern" "$out/without.log"; then
-  tail -n 20 "$out/without.log" >&2
+  tail -n "$tail_lines" "$out/without.log" >&2
   echo "red-without-fix: it fails without the fix but not with /$pattern/, maybe for another reason; check the output above and rerun" >&2; exit 1
 fi
 if [ -n "$one" ]; then
   ran="$(grep -Ec -- "$one" "$out/with.log")"
   case "$ran" in '' | *[!0-9]*) echo "red-without-fix: cannot count the lines matching /$one/; check the regex and rerun: $usage" >&2; exit 2 ;; esac
   if [ "$ran" -ne 1 ]; then
-    tail -n 20 "$out/with.log" >&2
+    tail -n "$tail_lines" "$out/with.log" >&2
     echo "red-without-fix: $ran lines match /$one/ in the run with the fix, expected exactly 1 (the new test); narrow the command's test filter so it runs only that test, then rerun" >&2; exit 1
   fi
 fi
