@@ -10,8 +10,8 @@
 |---|---|
 | **Rama** | `claude/gw-update-0.9.1` (actualización del flujo 0.9.1 → 0.10.0, desde `origin/main`) |
 | **Fase / tarea** | `0.1`-`0.4` y R5 (`grun.lock/1`) ya en `main` (PR #6, `c827879`). Esta rama solo trae el arreglo de los tests de la CLI de vendor con locale en español (R3.1) y el README al día. Presupuesto de compactaciones: 0 |
-| **Último punto estable** | Flujo actualizado a v0.10.0 (`apply.py --update`; `AGENTS.md` y `CLAUDE.md` fusionados a mano; marcadores de `REVIEW.md`, `GLOSSARY.md`, bitácora y `gw-opt-tokens.md`); sin PR todavía. Antes: R6.3 en `d67b9ef` (sin revisar, sin PR); antes, PR #8 en `main` (`28d87b6`): R6.1 y R6.2 (`grun.run/1`). |
-| **Siguiente paso** | Fase 3 de R6.1-R6.3: `bash .claude/gw/scripts/reviewed.sh` y `git push`, descripción del PR con la skill `pr`, y PR a `main` solo con la confirmación de la persona (CI en verde sobre el último commit). Retro decidida (P1 aplicada en `REVIEW.md`; P2 aplazada; P3-P4 para el flujo). Pendiente de la persona: `flock(1)` en `ollamaQueue.ts` de WMF y prueba en la Deck; `gve/grun.py` en GVE. |
+| **Último punto estable** | Flujo actualizado a v0.10.0 en `91dd3b3` (`apply.py --update`; `AGENTS.md` y `CLAUDE.md` fusionados a mano; marcadores de `REVIEW.md`, `GLOSSARY.md`, bitácora y `gw-opt-tokens.md`); CI en verde; sin PR todavía. R6.1-R6.3 ya están en `main` (PR #9, `0773d5a`; antes PR #8 `28d87b6`). |
+| **Siguiente paso** | Llevar la actualización del flujo a `main` con la confirmación de la persona: diff de código trivial (30 líneas, se revisa en la sesión), fase 2 (`gw-opt-tokens` + `retro`, a presentar), `bash .claude/gw/scripts/reviewed.sh`, `git push`, descripción del PR con la skill `pr`. Pendiente de la persona: `flock(1)` en `ollamaQueue.ts` de WMF y prueba en la Deck; `gve/grun.py` en GVE. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (424 tests; actionlint no instalado). |
 
 ## Autoría
