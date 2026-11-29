@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# galivelop-workflow v0.9.1
+# galivelop-workflow v0.10.0
 """Hand-off log rules. The branch-row rules need `"logRows": true` in .claude/gw.json (a no-op otherwise); the
 size and "Done" rules of `check`, and the `done` subcommand, work on any log.
 
@@ -161,7 +161,6 @@ def today():
     return datetime.date.today().isoformat()
 
 
-FREE_ROWS = {"Actualizado", "Tests", "Updated"}  # shared rows every commit may touch
 ROW = re.compile(r"^\|\s*\*\*(?P<label>.+?) · `(?P<branch>[^`]+)`\*\*\s*\|(?P<text>.*)\|\s*$")
 STATE_HEADING = re.compile(r"^##\s+(Estado actual|Current state|Status)\b.*$", re.M | re.I)
 DONE_HEADING = re.compile(r"^##\s+(Hecho|Done)\b.*$", re.M | re.I)
@@ -182,8 +181,6 @@ LIST_ITEM = re.compile(r"^\s*(?:[-*]|\d+\.)\s")
 DATE_LINE = re.compile(r"^\s*(?:[-*]|\d+\.)?\s*(?:\*\*|`|\[)?\s*\d{4}-\d{2}-\d{2}\b")
 RANGE = r"\s*(?:…|\.\.\.|–|—|\ba\b|\bto\b)\s*"
 TITLE_END = re.compile(r"\s*(?::(?:\s|$)|\.(?:\s|$)|\(|—|✅|\|)")
-CLOSED_TEXT = {"es": "Al fusionarse, rama terminada: no queda nada pendiente en ella.",
-               "en": "Merged, branch finished: nothing is pending on it."}
 
 
 class Usage(Exception):
@@ -340,10 +337,10 @@ def state_rows(text):
     return rows
 
 
-def foreign_rows(before, after, branch):
+def foreign_rows(before, after, branch, free_rows):  # free_rows: handoff.freeRows, shared rows every commit may touch
     b, a = state_rows(before), state_rows(after)
     return [k for k in sorted(a.keys() | b.keys())
-            if a.get(k) != b.get(k) and not k.endswith(f" · {branch}") and k not in FREE_ROWS]
+            if a.get(k) != b.get(k) and not k.endswith(f" · {branch}") and k not in free_rows]
 
 
 def log_at(ctx, rev):
@@ -599,7 +596,8 @@ def lost_task_rows(ctx, args, text):
         return []  # the log is being created
     before = task_row_keys(ctx.show(rev, ctx.log))
     after = set(task_row_keys(text)) | {m.group("branch") for m in map(ROW.match, text.splitlines()) if m}  # any label
-    closed = tuple(CLOSED_TEXT.values())
+    closed = tuple(gwconfig.handoff(ctx.config)["closedText"].values()) + tuple(
+        gwconfig.schema_default("handoff")["closedText"].values())  # a row closed before the text was overridden
     return [(k, line) for k, line in sorted(before.items())
             if k not in after and ROW.match(line) and not any(c in line for c in closed)]  # no branch / closed: nothing to lose
 
@@ -681,7 +679,7 @@ def cmd_own_row(ctx, args):
         parent = ctx.git("rev-parse", "--verify", "-q", f"{args.commit}^").stdout.strip()
         before, after = (log_at(ctx, parent) if parent else ""), log_at(ctx, args.commit)
         fix = "If it is on purpose (closing a PR, a shared row), push with: BITACORA_COMPARTIDA=1 git push"
-    bad = foreign_rows(before, after, branch)
+    bad = foreign_rows(before, after, branch, set(gwconfig.handoff(ctx.config)["freeRows"]))
     for key in bad:
         print(f"handoff: the commit changes the row \"{key}\", which is not {branch}'s; each branch writes only in its own "
               f"row. {fix}")
@@ -987,9 +985,9 @@ def published_version(ctx):
     fix = (f"archive needs the published version: tag the last release (git tag vX.Y.Z; git fetch --tags if it is "
            f"only on the remote) or create {path} with a \"version\" key, then rerun: "
            f"python3 {HERE / 'handoff.py'} archive")
-    tags = ctx.git("tag", "--list", "v[0-9]*")
+    tags = ctx.git("tag", "--list", gwconfig.release_tag_pattern(ctx.config))
     found = [(tuple(int(g or 0) for g in m.groups()), m.group(0)) for m in
-             (VERSION_IN_TEXT.fullmatch(t.strip()[1:]) for t in (tags.stdout if tags.returncode == 0 else "")
+             (VERSION_IN_TEXT.fullmatch(re.sub(r"^\D+", "", t.strip())) for t in (tags.stdout if tags.returncode == 0 else "")
               .splitlines()) if m]
     if found:
         best = max(found)
@@ -1246,10 +1244,6 @@ def acceptance_reasons(ctx, body, sections):
     return out
 
 
-RUNNERS = ("python", "python3", "bash", "sh", "zsh", "npm", "npx", "yarn", "pnpm", "make", "pytest", "node", "git", "cargo",
-           "go", "uv", "pip", "ruby", "php", "mvn", "gradle", "dotnet", "deno", "bun", "tox", "gh")
-
-
 def runnable(ctx, span):
     """Whether a backquoted text starts like a command: a known program, or an existing script of the project (a bare
     path such as docs/questions.md or a branch name is not one)."""
@@ -1257,7 +1251,7 @@ def runnable(ctx, span):
     if not words or SHA_WORD.fullmatch(span.strip()):
         return False
     first = words[0]
-    if first in RUNNERS:
+    if first in gwconfig.runnable_commands(ctx.config):
         return True
     path = Path(ctx.root) / first
     return first.endswith((".sh", ".py", ".js")) and path.is_file()
@@ -1333,7 +1327,8 @@ def cmd_close_row(ctx, args):
             except gwtask.GitStuck:
                 pass
         return rc
-    text = args.text or CLOSED_TEXT.get(gwconfig.languages(ctx.config)["docs"]["primary"], CLOSED_TEXT["en"])
+    closed_text = gwconfig.handoff(ctx.config)["closedText"]
+    text = args.text or closed_text.get(gwconfig.languages(ctx.config)["docs"]["primary"], closed_text["en"])
     branch = row_branch(ctx, args)
     hit = 0
     if ctx.config.get("logRows"):
@@ -1794,8 +1789,12 @@ def main(argv=None):
     if args.cmd == "clash" and not ((args.merging and not (args.revs or args.merge or args.tip or args.warn))
                                     or (args.merge and not (args.revs or args.warn or args.merging))
                                     or (len(args.revs) >= 2 and not (args.merge or args.tip or args.merging))):
+        try:  # E30 (A10): the example names the project's protectedBranch; no readable config gives the schema default
+            protected = gwconfig.load(args.root)["protectedBranch"]
+        except (gwconfig.ConfigError, OSError, KeyError):
+            protected = "main"
         print("handoff: clash takes REV OTHER... [--warn], --merge M [--tip T], or --merging alone; run: "
-              "handoff.py clash HEAD origin/main", file=sys.stderr)
+              f"handoff.py clash HEAD origin/{protected}", file=sys.stderr)
         return 2
     if getattr(args, "date", None):
         try:

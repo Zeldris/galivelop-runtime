@@ -1,6 +1,6 @@
 {
   "$schema": "gw/schema/gw.schema.json",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "schemaVersion": 2,
   "languages": {
     "code": "en",
@@ -288,7 +288,10 @@
     {
       "path": "docs/roadmap.md",
       "done": "hecho",
-      "open": ["pendiente", "en curso"]
+      "open": [
+        "pendiente",
+        "en curso"
+      ]
     }
   ],
   "selector": {
@@ -315,7 +318,9 @@
     "rules": [],
     "command": ""
   },
-  "plan": ["docs/roadmap.md"],
+  "plan": [
+    "docs/roadmap.md"
+  ],
   "taskId": "R\\d+\\.\\d+",
   "subagentCap": 30,
   "subagentCapStep": 10,
