@@ -2,24 +2,42 @@
 
 Adapted from gimg@bc27219 gimg/service.py (`_Launcher`, `maybe_launch_worker`). It never imports an application: the
 queue and the worker command come from outside. It never raises, so a failed launch cannot fail a request or stop the
-service that calls it."""
+service that calls it. The child it started and its backoff are kept per queue directory, shared by every `Launcher`
+of this process."""
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 
 from . import i18n
 
-RETRY_AFTER_FAILURE_S = 30.0  # a worker that exited with an error is not relaunched sooner
+# a worker that exited with an error, or without consuming anything, is not relaunched sooner
+RETRY_AFTER_FAILURE_S = 30.0
 
-_lock = threading.Lock()  # one launch at a time in this process, whatever the number of launchers
+
+class _Child:
+    """What this process knows about the worker of one queue."""
+
+    def __init__(self):
+        self.proc = None
+        self.launched = frozenset()  # the ids that were runnable when `proc` was started
+        self.not_before = 0.0
+
+
+# Covers this process only: it serializes its threads and guards `_children`. Across processes nothing here stops two
+# launches; the worker lock is what prevents two workers doing work.
+_lock = threading.Lock()
+_children: dict = {}  # resolved queue directory -> _Child
 
 
 class Launcher:
     """`queue`: the application's `Queue`. `command`: the worker's argv. `log_path`: the file the worker's output is
-    appended to. `popen` and `clock` are there for tests."""
+    appended to. `popen` and `clock` are there for tests. `last_error`: the last failure reported, ``None`` again
+    after a successful launch."""
 
     def __init__(self, queue, command, *, log_path, lang=None, retry_after_s: float = RETRY_AFTER_FAILURE_S,
                  popen=subprocess.Popen, clock=time.monotonic):
@@ -30,30 +48,34 @@ class Launcher:
         self.retry_after_s = retry_after_s
         self._popen = popen
         self._clock = clock
-        self.proc = None
-        self.not_before = 0.0
         self.last_error = None
 
     def maybe_launch(self) -> bool:
         """Start the worker if something runnable is queued, the queue is not paused and no worker is alive (the
-        worker lock must be known to be free: unknown means do not start). Returns whether one was launched."""
+        worker lock must be known to be free: unknown means do not start). A worker that exited with an error, or with
+        code 0 leaving every entry that was runnable at its launch still runnable, delays the next launch by
+        `retry_after_s`. The output goes to `log_path`, created with mode 0600 (and its folder) if missing. Returns
+        whether one was launched."""
         with _lock:
             try:
-                if self.proc is not None:
-                    code = self.proc.poll()
+                child = _children.setdefault(Path(self.queue.data).resolve(), _Child())
+                if child.proc is not None:
+                    code = child.proc.poll()
                     if code is None:
                         return False  # ours is starting or running
-                    self.proc = None
-                    if code != 0:
-                        self.not_before = self._clock() + self.retry_after_s
-                if self._clock() < self.not_before:
+                    if code != 0 or child.launched <= self._runnable_ids():
+                        child.not_before = self._clock() + self.retry_after_s
+                    child.proc = None  # only once judged: if reading the queue failed, the next call judges it
+                if self._clock() < child.not_before:
                     return False
-                if (self.queue.is_paused() or self.queue.worker_alive() is not False
-                        or not self.queue.list_runnable()):
+                if self.queue.is_paused() or self.queue.worker_alive() is not False:
                     return False
-                with open(self.log_path, "ab") as out:
-                    self.proc = self._popen(self.command, stdin=subprocess.DEVNULL, stdout=out,
-                                            stderr=subprocess.STDOUT, start_new_session=True)
+                runnable = self._runnable_ids()
+                if not runnable:
+                    return False
+                child.proc = self._start()
+                child.launched = runnable
+                self.last_error = None
                 return True
             except Exception as exc:  # a failed launch must not fail a request or stop the service
                 text = "%s: %s" % (type(exc).__name__, exc)
@@ -64,3 +86,17 @@ class Launcher:
                     except Exception:
                         pass
                 return False
+
+    def _runnable_ids(self) -> frozenset:
+        return frozenset(entry["id"] for entry in self.queue.list_runnable())
+
+    def _start(self):
+        """Run the command detached, its output appended to the log; the parent keeps no descriptor of it."""
+        path = Path(self.log_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(str(path), os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+        try:
+            return self._popen(self.command, stdin=subprocess.DEVNULL, stdout=fd, stderr=subprocess.STDOUT,
+                               start_new_session=True)
+        finally:
+            os.close(fd)
