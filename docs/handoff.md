@@ -11,7 +11,7 @@
 | **Rama** | `claude/release-v0.1.0` |
 | **Fase / tarea** | `0.1`-`0.4` y R5 (`grun.lock/1`) ya en `main` (PR #6, `c827879`). Esta rama solo trae el arreglo de los tests de la CLI de vendor con locale en español (R3.1) y el README al día. Presupuesto de compactaciones: 0 |
 | **Último punto estable** | R6.4 hecho en `claude/release-v0.1.0` (8 leves de `server.py`); `main` con R6.1-R6.3 (PR #9). |
-| **Siguiente paso** | Revisión de bloque de R6.4 por la sesión principal. Pendiente de la persona: Q-29 (etiquetas v0.4.0/v0.5.0). |
+| **Siguiente paso** | R6.4 hecha y revisada (0 hallazgos). Sin tarea abierta en este repo: llevar R6.4 a `main` cuando la persona lo pida (tres fases; hoy solo falta `gw-opt-tokens` + retro). Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre (prueba en la Deck; GVE consume `grun.run/1`). |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (429 tests en la rama). |
 
 ## Autoría
