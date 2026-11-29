@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/release-v0.1.0` |
-| **Fase / tarea** | R8.1 en la rama (`b282ca2`, CI en verde); fase 1 hecha: sin graves ni medios, 2 leves en `pending.md`. Retro escrita, sin decidir; falta la fase 3. `0.1`-`0.4`, R5, R6.1-R6.4, R7.1 y R7.2 en `main`. Presupuesto de compactaciones: 0 |
+| **Fase / tarea** | R8.1 en la rama (`b282ca2`, CI en verde); fase 1 hecha: sin graves ni medios, 2 leves en `pending.md`. Retro decidida y aplicada; fase 3 hecha. `0.1`-`0.4`, R5, R6.1-R6.4, R7.1 y R7.2 en `main`. Presupuesto de compactaciones: 0 |
 | **Último punto estable** | En `main`: R7.2 (barrido de leves de `launcher.py`, PR #13, `62dcbb5`). |
-| **Siguiente paso** | R8.1: la persona decide la retro (`retro-2026-11-29-r8-1.md`, P1-P3); después, aplicarla, fase 3 y PR con su confirmación. Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
+| **Siguiente paso** | R8.1: PR a `main` con confirmación de la persona; después, `R8.2` (barrido de `grun/doctor.py`, en `pending.md`). Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (460 tests en la rama). |
 
 ## Autoría

@@ -295,7 +295,15 @@
     }
   ],
   "selector": {
-    "cases": []
+    "cases": [
+      {
+        "case": "Revisión (de bloque o fase 1 antes de main) de un barrido de leves cuyo diff no toca ganchos, guardas, seguridad, candados ni concurrencia entre procesos",
+        "skill": "code-review",
+        "sessionModel": "medium",
+        "sessionEffort": "medium",
+        "subagentModel": "sonnet medium"
+      }
+    ]
   },
   "logSections": [],
   "designReferences": [],
