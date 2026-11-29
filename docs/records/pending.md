@@ -26,3 +26,4 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - Retro de `0.3` (P1): `0.4` barrió `queue.py`, `machine_lock.py` y `fsutil.held` (hecho). `doctor` no distingue `machine.busy` None (desconocido) de libre: resuelto en R6.1 (`doctor.machine_busy_undetermined`).
 - Retro de `0.3` (P2, aplazada): títulos cortos (≤120 caracteres) por entrada de este archivo.
 - R5 (persona): integrar `flock(1)` en `ollamaQueue.ts` de WMF según `docs/protocol/grun.lock.1.md` (crear la carpeta de estado, `-E 75`, `-w` con `queueTimeoutMs`, cancelar matando al hijo) y probar imagen, voz y texto a la vez en la Deck. Hasta entonces el protocolo no se ha probado con un cliente real de WMF ni en la Deck.
+- Revisión R7.1 (observación): `tests/test_machine_lock.py` `_kill_group` captura solo `ProcessLookupError`; en macOS `killpg` sobre un grupo con solo un zombi puede dar `PermissionError` (capturarlo también si se prueba allí).
