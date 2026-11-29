@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# galivelop-workflow v0.9.1
+# galivelop-workflow v0.10.0
 """Check that a project has the workflow set up (used by /gw-doctor and CI). No AI, no network.
 
   python3 doctor.py            # one line per check: OK / WARN / FAIL, each problem with the command that fixes it
@@ -915,7 +915,8 @@ def check_scout(rep, root, cfg):
     r = None
     try:
         r = subprocess.run([sys.executable, str(script), str(arch), "--root", str(root), "--json", "--no-inventory"],
-                           capture_output=True, text=True, timeout=60)
+                           capture_output=True, text=True,
+                           timeout=config.doctor_timeouts(cfg or {})["scout"])
         res = json.loads(r.stdout)
         if not isinstance(res, dict):
             raise ValueError("not an object")
@@ -1245,13 +1246,13 @@ def playwright_found():
                for d in os.environ.get("NODE_PATH", "").split(os.pathsep) if d)
 
 
-def imagemagick_webp():
+def imagemagick_webp(timeout=30):
     """The command (`magick`, else `convert`) whose `-list format` has WEBP, as render.mjs checks it; else None."""
     for command in ("magick", "convert"):
         if not shutil.which(command):
             continue
         try:
-            r = subprocess.run([command, "-list", "format"], capture_output=True, text=True, timeout=30)
+            r = subprocess.run([command, "-list", "format"], capture_output=True, text=True, timeout=timeout)
         except (OSError, subprocess.SubprocessError):
             continue
         if r.returncode == 0 and re.search(r"\bWEBP\b", r.stdout):
@@ -1275,7 +1276,7 @@ def check_media_folder(rep, root):
                  f"`Folder: {OLD_MEDIA_FOLDER}` in {MEDIA_NOTE} to keep it")
 
 
-def check_media_tools(rep, root):
+def check_media_tools(rep, root, cfg=None):
     """Only for a project that uses gw-media-content: node, Playwright and ImageMagick with WebP, which
     skills/gw-media-content/scripts/render.mjs needs (the machine running doctor is the one that renders)."""
     if not uses_media_content(root):
@@ -1293,7 +1294,7 @@ def check_media_tools(rep, root):
                  "folder nor from GW_PLAYWRIGHT_DIR",
                  "in the project: npm i -D playwright && npx playwright install chromium (then run from its folder, "
                  "or set GW_PLAYWRIGHT_DIR)")
-    command = imagemagick_webp()
+    command = imagemagick_webp(config.doctor_timeouts(cfg or {})["imagemagick"])
     if command:
         found.append(f"ImageMagick with WebP ({command})")
     else:
@@ -1355,7 +1356,7 @@ def github_remote(root):
     return url if url and GITHUB_REMOTE.match(url) else None
 
 
-def check_ci_access(rep, root):
+def check_ci_access(rep, root, cfg=None):
     """AGENTS.md asks to look at the CI of the last push when a block closes: with `origin` on GitHub, that needs `gh`
     (logged in) or a token in the environment (P5 of record retro-2026-10-25-antes-de-main-0-4-0.md). Never
     prints a token. No remote, or a remote elsewhere: nothing to check."""
@@ -1373,7 +1374,8 @@ def check_ci_access(rep, root):
     try:
         # Only github.com: another configured host (an expired GHE login) must not fail it.
         logged_in = subprocess.run(["gh", "auth", "status", "--hostname", "github.com"], capture_output=True,
-                                   text=True, timeout=10, cwd=str(root)).returncode == 0
+                                   text=True, timeout=config.doctor_timeouts(cfg or {})["gh"],
+                                   cwd=str(root)).returncode == 0
     except (OSError, subprocess.SubprocessError):
         logged_in = False
     if logged_in:
@@ -1522,12 +1524,11 @@ def check_workflow_clone(rep, root, cfg, workflow=None):
              "\"workflowCloneAlso\") in .claude/gw.json to the folder of your clone")
 
 
-AGENT_FILES = (".claude/agents/gw-worker.md", ".claude/agents/gw-reviewer.md")
-
-
 def check_agent_files_ignored(rep, root):
     """D159: WARN when .gitignore leaves out an agent file the workflow installs (a commit then drops it)."""
-    found = git_ignored(root, [rel for rel in AGENT_FILES if (root / rel).is_file()])
+    import config
+    agent_files = [f".claude/agents/{name}.md" for name in config.subagent_agents(root)]  # subagentWorker, subagentReviewer
+    found = git_ignored(root, [rel for rel in agent_files if (root / rel).is_file()])
     if found:
         rep.warn("agents ignored", "git ignores subagent files, so a commit leaves them out and other clones lack "
                  "them: " + "; ".join(f"{rel} by {rule}" for rel, rule in found),
@@ -1551,7 +1552,7 @@ def run(root, workflow=None):
     check_workflow_lint(rep, root, cfg)
     check_generated(rep, root, cfg)
     check_front_snapshots(rep, root, cfg)
-    check_ci_access(rep, root)
+    check_ci_access(rep, root, cfg)
     check_settings(rep, root)
     check_subagents(rep, root)
     check_glossary(rep, root)
@@ -1559,7 +1560,7 @@ def run(root, workflow=None):
     check_skill_tests(rep, root)
     check_test_dirs(rep, root, cfg)
     check_media_folder(rep, root)
-    check_media_tools(rep, root)
+    check_media_tools(rep, root, cfg)
     check_related_tests(rep, cfg)
     check_plan_ids(rep, root, cfg)
     check_workflow_clone(rep, root, cfg, workflow)

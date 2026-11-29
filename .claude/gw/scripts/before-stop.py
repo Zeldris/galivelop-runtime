@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# galivelop-workflow v0.9.1
+# galivelop-workflow v0.10.0
 """Stop hook: do not let Claude finish with commits that are not pushed, or with changes the log does not mention.
 
 "What is not pushed does not exist" (AGENTS.md) is the workflow's most important rule and, until this hook, only the
@@ -91,7 +91,7 @@ GIT_TIMEOUT = None  # main() sets the config values (stopGitTimeout, stopPushMar
 PUSH_MARKER = "gw-push-in-progress"  # written by templates/githooks/pre-push while it runs
 CHECK_LOCK = os.path.join("gw", "check.lock")  # under the git common dir; written by check-green.sh lock-acquire
 PUSH_MARKER_MAX_AGE = None  # seconds: an older marker is a push that died without cleaning up
-WORKTREES_PREFIX = ".claude/worktrees/"
+WORKTREES_PREFIXES = None  # modes.carefulWorktrees (main() sets it); None: the schema default
 
 
 class GitError(Exception):
@@ -413,6 +413,13 @@ def _marker_branch(marker, head):
         return None
 
 
+def worktree_prefixes():
+    """modes.carefulWorktrees as folders (careful.py reads each entry as one: `.claude/worktrees` is `.claude/worktrees/`);
+    an explicit empty list exempts nothing, only an unset one takes the schema default."""
+    given = config.schema_default("modes")["carefulWorktrees"] if WORKTREES_PREFIXES is None else WORKTREES_PREFIXES
+    return tuple(p.rstrip("/") + "/" for p in given if p.rstrip("/"))
+
+
 def changed_paths(root, ignore=()):
     """The set of paths `git status` lists (untracked files included; both sides of a rename). Raises GitError.
     Untracked paths under `.claude/worktrees/` (Claude Code's isolated worktrees live there) do not count, nor
@@ -426,7 +433,7 @@ def changed_paths(root, ignore=()):
         i += 1
         if len(entry) < 4:
             continue
-        if entry.startswith("?? ") and posixpath.normpath(entry[3:]).startswith(WORKTREES_PREFIX):
+        if entry.startswith("?? ") and posixpath.normpath(entry[3:]).startswith(worktree_prefixes()):
             continue
         if posixpath.normpath(entry[3:]) not in ignore:
             paths.add(posixpath.normpath(entry[3:]))
@@ -556,7 +563,7 @@ def _write_lines(path, lines):
 
 
 def main():
-    global GIT_TIMEOUT, PUSH_MARKER_MAX_AGE
+    global GIT_TIMEOUT, PUSH_MARKER_MAX_AGE, WORKTREES_PREFIXES
     doctor = f"python3 {os.path.join(HERE, 'doctor.py')}"
     warns, blocks, notes = [], [], []
 
@@ -578,6 +585,7 @@ def main():
         log = posixpath.normpath(cfg["log"])
         GIT_TIMEOUT = cfg["stopGitTimeout"]
         PUSH_MARKER_MAX_AGE = cfg["stopPushMarkerMaxAge"]
+        WORKTREES_PREFIXES = config.modes(cfg)["carefulWorktrees"]
         severity = config.stop_severity(cfg)
         # stopSeverity: "block" stops the session, "warn" only says it in the closing message
         unpushed_to = blocks if severity["unpushed"] == "block" else notes
