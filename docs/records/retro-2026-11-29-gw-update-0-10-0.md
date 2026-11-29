@@ -1,6 +1,6 @@
 # Retro — actualización del flujo a v0.10.0
 
-**Estado:** pendiente de decisión de la persona (presentada en la sesión del 2026-11-29).
+**Estado:** decidida el 2026-11-29: P1 a P5 aprobadas tal como se recomendaron. P1 sin cambio de archivos; P2 y P4 quedan para el flujo (`## For Galivelop-workflow`); P3 aplicada (rutina borrada); P5 anotada en `pending.md` para la próxima versión.
 
 Sesión corta: relevo tras `/clear`, bitácora al día, push y CI. Medido con `gw-opt-tokens`: 16 llamadas, contexto medio
 97 k, sin compactaciones; el arranque fijo (~82 k por llamada) es el 84 % de la entrada y solo baja quitando conectores
