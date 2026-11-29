@@ -291,6 +291,65 @@ class MainTests(DoctorBase):
         self.assertIn("1\\x0a2", text)
         self.assertIn("2026\\x1b]0;x\\x07", text)
 
+    def test_bidi_controls_and_line_separators_are_escaped(self):
+        chars = "\u061c\u200e\u200f\u2028\u2029\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"
+        report = {"machine": {"path": "/m", "busy": True, "holder": {"app": chars}}, "problems": []}
+        text = doctor.render(report, "en")
+        for char in chars:
+            self.assertNotIn(char, text)
+            self.assertIn("\\u%04x" % ord(char), text)
+
+    def test_paths_are_printable_in_text_and_raw_in_json(self):
+        self.data = self.tmp / "d\x1b\u202e"
+        self.data.mkdir()
+        paths.queue_path(self.data).write_text("[", encoding="utf-8")
+        for setup in ("corrupt", "ok", "missing"):
+            if setup == "ok":
+                self.write_queue([])
+            elif setup == "missing":
+                paths.queue_path(self.data).unlink()
+            _, out, _ = self.run_main("doctor", "--data", str(self.data), "--lang", "en")
+            self.assertIn("d\\x1b\\u202e", out, setup)
+            self.assertNotIn("\x1b", out, setup)
+            self.assertNotIn("\u202e", out, setup)
+        _, out, _ = self.run_main("doctor", "--data", str(self.data), "--json")
+        self.assertEqual(json.loads(out)["queue"]["path"], str(paths.queue_path(self.data)))
+
+    def test_machine_lock_paths_are_printable(self):
+        for busy, holder in ((False, None), (True, {}), (True, {"app": "a"})):
+            report = {"machine": {"path": "/m\u202e", "busy": busy, "holder": holder},
+                      "problems": [{"code": "doctor.machine_busy_undetermined", "params": {"path": "/p\u2028"}}]}
+            text = doctor.render(report, "en")
+            self.assertIn("/m\\u202e", text)
+            self.assertIn("/p\\u2028", text)
+            self.assertNotIn("\u202e", text)
+
+    def test_the_message_of_an_error_is_printable_in_text_and_raw_in_json(self):
+        from grun.errors import GrunError
+        with mock.patch.object(doctor, "diagnose", side_effect=GrunError("queue.corrupt", path="/x\x1b\u2029")):
+            _, out, _ = self.run_main("doctor", "--data", str(self.data), "--lang", "en")
+            self.assertIn("the queue /x\\x1b\\u2029 is corrupt", out)
+            self.assertNotIn("\x1b", out)
+            _, out, _ = self.run_main("doctor", "--data", str(self.data), "--json")
+        self.assertIn("/x\x1b\u2029", json.loads(out)["problems"][0]["params"]["message"])
+
+    def assert_no_queue(self, report):
+        queue = report["queue"]
+        self.assertEqual((queue["exists"], queue["readable"], queue["error"]), (False, True, None))
+        self.assertNotIn("doctor.queue_unreadable", self.codes(report))
+
+    def test_a_data_folder_that_is_a_file_has_no_queue(self):
+        self.data.write_text("x")
+        self.assert_no_queue(doctor.diagnose(self.data))
+
+    def test_a_queue_that_is_a_symlink_loop_is_no_queue(self):
+        self.data.mkdir()
+        paths.queue_path(self.data).symlink_to(paths.queue_path(self.data))
+        self.assert_no_queue(doctor.diagnose(self.data))
+        paths.queue_path(self.data).unlink()
+        paths.queue_path(self.data).mkdir()  # any other OSError is still a corrupt queue
+        self.assertEqual(doctor.diagnose(self.data)["queue"]["error"], "queue.corrupt")
+
     def test_importing_the_module_does_not_run_the_command(self):
         env = dict(os.environ, PYTHONPATH=str(ROOT))
         proc = subprocess.run([sys.executable, "-c", "import grun.__main__"], capture_output=True, text=True,

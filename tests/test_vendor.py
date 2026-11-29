@@ -1,6 +1,7 @@
 import contextlib
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -182,11 +183,157 @@ class VendorTests(unittest.TestCase):
         self.assertEqual(vendor.collect(copy), before)
         self.assertEqual(vendor.verify(copy), [])
 
+    def dead_pid(self):
+        proc = subprocess.Popen([sys.executable, "-c", ""], start_new_session=True)
+        proc.wait()
+        return proc.pid
+
+    def outside(self):
+        """A folder outside the destination that a followed symlink would damage."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        folder = Path(tmp.name)
+        (folder / "keep").write_text("keep\n")
+        return folder
+
+    def assert_the_export_gets_past(self, leftover, outside):
+        for make in (lambda: leftover.write_text("x"), lambda: leftover.symlink_to(outside),
+                     lambda: leftover.symlink_to(outside / "keep"),
+                     lambda: leftover.symlink_to(self.dest / "nowhere")):
+            make()
+            self.export()
+            self.assertEqual(vendor.verify(self.dest / "grun"), [])
+            self.assertEqual([p.name for p in self.dest.iterdir()], ["grun"])
+            self.assertEqual((outside / "keep").read_text(), "keep\n")
+            self.assertEqual([p.name for p in outside.iterdir()], ["keep"])
+
+    def test_a_file_or_symlink_at_the_temporary_is_removed_not_followed(self):
+        self.assert_the_export_gets_past(self.dest / (".grun.tmp-%d" % os.getpid()), self.outside())
+
+    def test_a_file_or_symlink_at_the_old_name_is_removed_not_followed(self):
+        outside = self.outside()
+        self.export()
+        self.assert_the_export_gets_past(self.dest / (".grun.old-%d" % os.getpid()), outside)
+
+    def test_a_temporary_of_a_dead_process_is_swept(self):
+        outside = self.outside()
+        (self.dest / (".grun.tmp-%d" % self.dead_pid()) / "locales").mkdir(parents=True)
+        (self.dest / (".grun.tmp-%d" % self.dead_pid())).symlink_to(outside)
+        self.export()
+        self.assertEqual([p.name for p in self.dest.iterdir()], ["grun"])
+        self.assertEqual((outside / "keep").read_text(), "keep\n")
+
+    def test_the_sweep_keeps_live_processes_old_copies_and_other_names(self):
+        dead = self.dead_pid()
+        names = [".grun.old-%d" % dead, ".grun.tmp-%dx" % dead, ".grun.tmp-", ".grun.tmp-" + "9" * 40,
+                 ".grun.tmp-%d" % os.getppid()]
+        for name in names:
+            (self.dest / name).mkdir()
+        (self.dest / (".grun.tmp-%d" % dead)).mkdir()  # the one that goes
+        self.export()
+        self.assertEqual(sorted(p.name for p in self.dest.iterdir()), sorted(names + ["grun"]))
+
+    def test_the_sweep_keeps_a_temporary_whose_process_cannot_be_probed(self):
+        kept, gone = (self.dest / (".grun.tmp-%d" % self.dead_pid()) for _ in range(2))
+        kept.mkdir()
+        gone.mkdir()
+
+        def kill(pid, signal):
+            if kept.name.endswith("-%d" % pid):
+                raise PermissionError("not yours")
+            raise ProcessLookupError("gone")
+        with mock.patch("grun.vendor.os.kill", side_effect=kill):
+            self.export()
+        self.assertEqual((kept.is_dir(), gone.exists()), (True, False))
+
+    def test_a_refused_export_sweeps_nothing(self):
+        stale = self.dest / (".grun.tmp-%d" % self.dead_pid())
+        stale.mkdir()
+        (self.dest / "grun").mkdir()
+        with self.assertRaises(GrunError) as cm:
+            self.export()
+        self.assertEqual(cm.exception.code, "vendor.not_vendored")
+        self.assertTrue(stale.is_dir())
+        (self.dest / "grun").rmdir()
+        self.export()  # accepted: now it is swept
+        self.assertFalse(stale.exists())
+
+    def test_a_failed_sweep_does_not_fail_the_export(self):
+        stale = self.dest / (".grun.tmp-%d" % self.dead_pid())
+        stale.mkdir()
+        real = vendor.shutil.rmtree
+
+        def rmtree(path, *args, **kwargs):
+            if Path(path) == stale:
+                raise PermissionError("denied")
+            return real(path, *args, **kwargs)
+        with mock.patch("grun.vendor.shutil.rmtree", side_effect=rmtree) as spy:
+            self.export()
+        self.assertIn(mock.call(stale), spy.call_args_list)
+        self.assertTrue(stale.is_dir())
+        self.assertEqual(vendor.verify(self.dest / "grun"), [])
+
+    def test_a_pinned_problem_reports_the_expected_value_in_lower_case(self):
+        self.export()
+        found = vendor.verify(self.dest / "grun", pinned="AB" * 32)
+        self.assertEqual(codes(found), [("vendor.pinned", None)])
+        self.assertEqual(found[0]["params"]["expected"], "ab" * 32)
+
     def test_the_vendored_copy_runs_on_its_own(self):
         self.export()
         out = subprocess.run([sys.executable, "-c", "import grun, grun.vendor; print(grun.__version__)"],
                              cwd=self.dest, capture_output=True, text=True)
         self.assertEqual((out.returncode, out.stdout.strip()), (0, __version__), out.stderr)
+
+
+class VendorCliTextTests(unittest.TestCase):
+    HOSTILE = "a\x7f\u202e\u2028b"
+    SHOWN = "a\\x7f\\u202e\\u2028b"
+
+    def setUp(self):
+        lang = mock.patch.dict("os.environ", {"GALIVELOP_LANG": "en"})
+        lang.start()
+        self.addCleanup(lang.stop)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dest = Path(tmp.name) / self.HOSTILE
+
+    def run_main(self, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = vendor.main(list(argv))
+        return code, out.getvalue(), err.getvalue()
+
+    def assert_clean(self, text):
+        self.assertIn(self.SHOWN, text)
+        for char in "\x7f\u202e\u2028":
+            self.assertNotIn(char, text)
+
+    def test_the_success_line_and_the_problem_lines_are_printable(self):
+        code, out, _ = self.run_main("--dest", str(self.dest))
+        self.assertEqual(code, 0)
+        self.assert_clean(out)
+        missing = str(self.dest / "nothing")
+        code, out, _ = self.run_main("--verify", missing)
+        self.assertEqual(code, 1)
+        self.assertIn("vendor.no_manifest", out)
+        self.assert_clean(out)
+        code, out, _ = self.run_main("--verify", missing, "--json")
+        self.assertEqual(json.loads(out)[0]["params"]["path"], missing)
+
+    def test_a_refusal_is_printable(self):
+        (self.dest / "grun").mkdir(parents=True)
+        code, _, err = self.run_main("--dest", str(self.dest))
+        self.assertEqual(code, 1)
+        self.assertIn("is not a vendored grun copy", err)
+        self.assert_clean(err)
+
+    def test_an_os_error_is_printable(self):
+        with mock.patch.object(vendor, "export", side_effect=OSError("cannot " + self.HOSTILE)):
+            code, _, err = self.run_main("--dest", str(self.dest))
+        self.assertEqual(code, 1)
+        self.assertIn("grun vendor: cannot", err)
+        self.assert_clean(err)
 
 
 class VendorCliTests(unittest.TestCase):

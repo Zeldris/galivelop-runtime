@@ -7,6 +7,7 @@ nothing; `main` is the command line."""
 from __future__ import annotations
 
 import argparse
+import errno
 import json
 import re
 import sys
@@ -35,8 +36,10 @@ def _pos(entry: dict):
 
 
 def _plain(value) -> str:
-    """`value` as text with control characters (terminal escape sequences, newlines) written as ``\\xNN``."""
-    return re.sub(r"[\x00-\x1f\x7f-\x9f]", lambda m: "\\x%02x" % ord(m.group()), str(value))
+    """`value` as text with control characters (terminal escape sequences, newlines), Unicode bidi controls and line
+    or paragraph separators written as ``\\xNN`` (``\\uNNNN`` above 0xff)."""
+    return re.sub(r"[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]",
+                  lambda m: ("\\x%02x" if ord(m.group()) <= 0xff else "\\u%04x") % ord(m.group()), str(value))
 
 
 def _exists(path: Path) -> bool:
@@ -53,7 +56,10 @@ def _read_queue(path: Path):
         data = fsutil.read_json_as(path, "queue.corrupt")
     except FileNotFoundError:
         return False, [], None
-    except GrunError:
+    except GrunError as exc:
+        # The OSError behind it: a path through a file, or a symlink loop, holds no queue.
+        if getattr(exc.__context__, "errno", None) in (errno.ENOTDIR, errno.ELOOP):
+            return False, [], None
         return True, None, "queue.corrupt"
     if not _valid(data):
         return True, None, "queue.corrupt"
@@ -103,7 +109,8 @@ def diagnose(data, *, app: str | None = None) -> dict:
 def render(report: dict, lang: str | None = None) -> str:
     """The report as readable text in `lang` (default: the environment's)."""
     lang = lang or i18n.default_lang()
-    t = lambda key, **params: i18n.t(key, lang, **params)
+    # Text output only: every value is made printable here (the JSON report stays raw).
+    t = lambda key, **params: i18n.t(key, lang, **{k: _plain(v) for k, v in params.items()})
     lines = [t("doctor.title")]
     machine = report.get("machine")
     if machine:
@@ -111,10 +118,10 @@ def render(report: dict, lang: str | None = None) -> str:
             lines.append(t("doctor.machine_free", path=machine["path"]))
         elif machine["holder"]:
             h = machine["holder"]
-            lines.append(t("doctor.machine_busy", path=machine["path"], app=_plain(h.get("app") or "?"),
-                           entry=_plain(h.get("entry") if h.get("entry") is not None else "?"),
-                           pid=_plain(h.get("pid") if h.get("pid") is not None else "?"),
-                           since=_plain(h.get("since") or "?")))
+            lines.append(t("doctor.machine_busy", path=machine["path"], app=h.get("app") or "?",
+                           entry=h.get("entry") if h.get("entry") is not None else "?",
+                           pid=h.get("pid") if h.get("pid") is not None else "?",
+                           since=h.get("since") or "?"))
         else:
             lines.append(t("doctor.machine_busy_unknown", path=machine["path"]))
     queue = report.get("queue")
