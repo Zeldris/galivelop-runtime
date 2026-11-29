@@ -178,6 +178,22 @@ class RequestErrorTests(ServerBase):
         _, _, resp = self.json("GET", "/api/nothing")
         self.assertIsNone(resp.getheader("Allow"))
 
+    def test_unknown_method_405_allow_lists_the_methods_of_that_path(self):
+        self.httpd.add_route("PUT", "/api/health", lambda req: {})
+        status, data, resp = self.json("FOO", "/api/health")
+        self.assertEqual((status, data["error"]["code"]), (405, "api.method_not_allowed"))
+        self.assertEqual(resp.getheader("Allow"), "GET, PUT")
+        _, _, resp = self.json("FOO", "/api/queue/pause")
+        self.assertEqual(resp.getheader("Allow"), "POST")
+        _, _, resp = self.json("FOO", "/api/nothing")
+        self.assertEqual(resp.getheader("Allow"), "GET, POST, PUT")  # no route: the generic list
+
+    def test_add_route_rejects_a_method_that_could_never_be_reached(self):
+        with self.assertRaises(ValueError) as ctx:
+            self.httpd.add_route("DELETE", "/api/x", lambda req: {})
+        self.assertIn("DELETE", str(ctx.exception))
+        self.assertEqual(self.error("DELETE", "/api/x")[:2], (404, "api.not_found"))
+
     def test_content_length_is_ascii_digits_and_zeros_are_valid(self):
         def post(length):
             return self.call("POST", "/api/queue/pause", raw=b"{}   ", headers={"Content-Length": length})[0]
@@ -418,8 +434,19 @@ class QueueRouteTests(ServerBase):
         self.q.set_preview(1, str(self.data / "big.png"))
         with mock.patch.object(server, "MAX_PREVIEW", 10):
             status, code, data = self.error("GET", "/api/queue/1/preview")
-        self.assertEqual((status, code), (413, "api.preview_too_large"))
+        self.assertEqual((status, code), (500, "api.preview_too_large"))  # a GET has no body: not a 413
         self.assertEqual(data["error"]["params"], {"limit": 10})
+
+    def test_preview_that_is_a_fifo_is_not_found_and_does_not_hang(self):
+        self.add(1)
+        self.hold_worker()
+        self.q.claim()
+        fifo = self.data / "pipe.png"
+        os.mkfifo(str(fifo))
+        self.q.set_preview(1, str(fifo))
+        status, code, data = self.error("GET", "/api/queue/1/preview")  # client timeout (10 s) if it blocks
+        self.assertEqual((status, code), (404, "api.not_found"))
+        self.assertEqual(data["error"]["params"], {"path": "preview"})
 
     def test_preview_outside_the_data_folder_or_missing_is_not_found(self):
         self.add(2)
@@ -541,6 +568,14 @@ class SingleInstanceTests(unittest.TestCase):
                     pass
         self.assertEqual(ctx.exception.code, "serve.lock_failed")
         self.assertNotEqual(server.status_for("serve.lock_failed"), 409)
+
+    def test_a_failing_parent_mkdir_is_a_lock_failed_error(self):
+        with mock.patch.object(Path, "mkdir", side_effect=PermissionError(errno.EACCES, "denied")):
+            with self.assertRaises(GrunError) as ctx:
+                with server.single_instance(self.data):
+                    pass
+        self.assertEqual(ctx.exception.code, "serve.lock_failed")
+        self.assertEqual(ctx.exception.params, {"path": str(server.lock_path(self.data))})
 
     def test_the_url_of_a_dead_server_is_not_reported(self):
         with server.single_instance(self.data):

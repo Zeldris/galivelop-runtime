@@ -16,7 +16,6 @@ import json
 import logging
 import os
 import stat as _stat
-import tempfile
 import threading
 import time
 from dataclasses import dataclass, field
@@ -35,6 +34,7 @@ MAX_PREVIEW = 16 * 1024 * 1024  # a preview image larger than this is not served
 PREVIEW_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
                  ".gif": "image/gif"}
 ALLOWED_METHODS = ("GET", "POST", "PUT")
+# api.preview_too_large is not in the table on purpose: a GET has no body to be "too large", so it is a 500
 log = logging.getLogger("grun.server")
 READ_TIMEOUT = 30
 BIND_HOST = "127.0.0.1"
@@ -48,7 +48,7 @@ BASE_HEADERS = {
 _EXACT = {
     403: ("api.bad_host", "api.bad_origin"),
     404: ("api.not_found", "queue.unknown", "queue.batch_not_found"),
-    405: ("api.method_not_allowed",), 411: ("api.length_required",), 413: ("api.body_too_large", "api.preview_too_large"),
+    405: ("api.method_not_allowed",), 411: ("api.length_required",), 413: ("api.body_too_large",),
     415: ("api.content_type",),
     409: ("serve.already_running", "serve.port_busy", "queue.not_cancellable", "queue.not_movable",
           "queue.not_running", "queue.bad_state"),
@@ -211,12 +211,21 @@ class Handler(BaseHTTPRequestHandler):
         if os.environ.get("GRUN_DEBUG") == "1":
             super().log_message(fmt, *args)
 
+    def _allow_for_path(self) -> str:
+        """``Allow`` value: the methods registered for this request's path (all of them if the path is unusable)."""
+        segments = split_path(self.path.partition("?")[0])
+        found = []
+        for entry in list(getattr(self.server, "routes", ())):
+            if segments is not None and _match(entry.parts, segments) is not None and entry.method not in found:
+                found.append(entry.method)
+        return ", ".join(found or ALLOWED_METHODS)
+
     def send_error(self, code, message=None, explain=None):  # malformed request line etc.
         lang = i18n.default_lang()
         if code == 501:
             exc, status = GrunError("api.method_not_allowed", method=self.command or "?"), 405
             self._write(Reply(status, safe_error_body(exc, lang), json=True,
-                              headers={"Allow": ", ".join(ALLOWED_METHODS)}))
+                              headers={"Allow": self._allow_for_path()}))
             return
         elif code == 404:
             exc, status = GrunError("api.not_found", path=""), 404
@@ -422,7 +431,9 @@ def queue_preview(req):
         ctype = PREVIEW_TYPES.get(path.suffix.lower())
         if ctype is None:
             raise GrunError("api.not_found", path="preview")
-        with open(path, "rb") as fh:
+        # O_NONBLOCK: opening a FIFO must not hang this thread; the type is checked on the open descriptor
+        fd = os.open(str(path), os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_CLOEXEC", 0))
+        with os.fdopen(fd, "rb") as fh:
             info = os.fstat(fh.fileno())
             if not _stat.S_ISREG(info.st_mode):
                 raise GrunError("api.not_found", path="preview")
@@ -516,7 +527,10 @@ class Server(ThreadingHTTPServer):
 
     def add_route(self, method: str, pattern: str, handler) -> None:
         """Add a route of the application: ``add_route("GET", "/api/x/{p}", handler)``. A ``{name}`` matches one
-        segment. Routes are tried in order, so the generic ones win over a later one with the same shape."""
+        segment. Routes are tried in order, so the generic ones win over a later one with the same shape. A method
+        outside `ALLOWED_METHODS` is a ``ValueError`` (it could never be reached)."""
+        if method not in ALLOWED_METHODS:
+            raise ValueError("method %r is not one of %s" % (method, ", ".join(ALLOWED_METHODS)))
         self.routes.append(Route(method, tuple(pattern.strip("/").split("/")), handler))
 
     def begin_request(self) -> None:
@@ -593,6 +607,9 @@ def lock_held(data) -> bool:
 
 
 def _alive(pid: int) -> bool:
+    """Is there a process with this pid? Only that: a reused pid (the server died and another process got its number)
+    or a pid of another namespace (container) cannot be told apart, so it can say ``True`` for a dead server or
+    ``False`` for a live one. It only decides whether a stale URL is shown, never whether the lock is held."""
     if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
         return False
     try:
@@ -609,8 +626,8 @@ def single_instance(data, retry_s: float = LOCK_RETRY_S):
     """Hold ``<data>/serve.lock`` (non-blocking flock) while the server lives; another holder, after `retry_s`, is
     ``serve.already_running``. The lock file is never deleted."""
     path = lock_path(data)
-    path.parent.mkdir(parents=True, exist_ok=True)
     try:
+        path.parent.mkdir(parents=True, exist_ok=True)
         fd = os.open(str(path), os.O_RDWR | os.O_CREAT, 0o600)
     except OSError as exc:
         raise GrunError("serve.lock_failed", path=str(path)) from exc
@@ -639,17 +656,5 @@ def write_state(server: Server) -> dict:
     state = {"pid": os.getpid(), "port": port, "url": "http://127.0.0.1:%d" % port, "version": server.app.version,
              "startedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
     path = state_path(server.app.data)
-    # temp file (mkstemp: 0600 from the start, no window with the umask's mode) + os.replace
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=".serve.json.", suffix=".tmp")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            fh.write(json.dumps(state, indent=2, sort_keys=True, ensure_ascii=False) + "\n")
-            fh.flush()
-            os.fsync(fh.fileno())
-        os.replace(tmp, path)
-    except BaseException:
-        with contextlib.suppress(OSError):
-            os.unlink(tmp)
-        raise
+    fsutil.write_json(path, state, mode=0o600)  # temp file chmod 0600 before the rename: no umask window
     return state

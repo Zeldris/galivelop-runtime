@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/gw-update-0.9.1` (actualización del flujo 0.9.1 → 0.10.0, desde `origin/main`) |
+| **Rama** | `claude/release-v0.1.0` |
 | **Fase / tarea** | `0.1`-`0.4` y R5 (`grun.lock/1`) ya en `main` (PR #6, `c827879`). Esta rama solo trae el arreglo de los tests de la CLI de vendor con locale en español (R3.1) y el README al día. Presupuesto de compactaciones: 0 |
-| **Último punto estable** | Flujo actualizado a v0.10.0 en `91dd3b3` (`apply.py --update`; `AGENTS.md` y `CLAUDE.md` fusionados a mano; marcadores de `REVIEW.md`, `GLOSSARY.md`, bitácora y `gw-opt-tokens.md`); CI en verde; sin PR todavía. R6.1-R6.3 ya están en `main` (PR #9, `0773d5a`; antes PR #8 `28d87b6`). |
-| **Siguiente paso** | La persona confirmó ir a `main` por PR y aprobó la retro (P1-P5, `docs/records/retro-2026-11-29-gw-update-0-10-0.md`). Falta: `bash .claude/gw/scripts/reviewed.sh`, `git push`, descripción del PR con la skill `pr` y crear el PR (diff de código trivial, 30 líneas, revisado en la sesión). Después, el barrido de `machine_lock.py` (R7.x) está en `pending.md`. Pendiente de la persona: `flock(1)` en `ollamaQueue.ts` de WMF y prueba en la Deck; `gve/grun.py` en GVE. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (424 tests; actionlint no instalado). |
+| **Último punto estable** | R6.4 hecho en `claude/release-v0.1.0` (8 leves de `server.py`); `main` con R6.1-R6.3 (PR #9). |
+| **Siguiente paso** | PR #11 (R6.4 a `main`) abierto, con la retro aprobada y la marca de revisión en `9b3ec0e`. Falta: CI en verde (`ci-status.py`) y que la persona confirme la fusión. Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (429 tests en la rama). |
 
 ## Autoría
 

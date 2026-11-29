@@ -245,3 +245,21 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: ok: al apartado For Galivelop-workflow
 - Answer: ok
 - Answered: 2026-11-28
+
+## Q-28
+- Refs: R6.4
+- Status: answered
+- Asked: 2026-11-29
+- Question: ¿Qué hago ahora? a) R6.4, barrido de los 8 leves de server.py (lo aplazaste); b) nada en este repo hasta que se hagan las pruebas externas (Deck, GVE, WMF)
+- Recommendation: a) R6.4 ahora: es lo único con código que queda en este repo; 8 leves de server.py, un solo bloque para un gw-worker sonnet
+- Answer: a
+- Answered: 2026-11-29
+
+## Q-29
+- Refs: R6.4
+- Status: answered
+- Asked: 2026-11-29
+- Question: ¿Etiqueto v0.4.0 y v0.5.0 ya (están en main) o espero a sus criterios de cierre (prueba en la Deck; GVE consume grun.run/1)?
+- Recommendation: No etiquetar aún: v0.4.0 espera la prueba en la Deck y v0.5.0 a que GVE consuma grun.run/1, según el criterio de cierre del roadmap
+- Answer: ok
+- Answered: 2026-11-29
