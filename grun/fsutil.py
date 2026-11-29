@@ -56,8 +56,10 @@ def _fsync_dir(folder: Path) -> None:
         os.close(fd)
 
 
-def write_json(path, data) -> None:
-    """Write JSON (indent 2, sorted keys, trailing newline) via temp file + os.replace."""
+def write_json(path, data, mode=None) -> None:
+    """Write JSON (indent 2, sorted keys, trailing newline) via temp file + os.replace. `mode` is the file's
+    permission bits (e.g. ``0o600``), set on the temp file before the rename so there is no window with another mode;
+    ``None`` gives the mode a plain open() would (`honour_umask`)."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
@@ -71,7 +73,10 @@ def write_json(path, data) -> None:
         raise
     try:
         with fh:
-            honour_umask(fh.fileno())
+            if mode is None:
+                honour_umask(fh.fileno())
+            else:
+                os.fchmod(fh.fileno(), mode)
             fh.write(text)
             fh.flush()
             os.fsync(fh.fileno())

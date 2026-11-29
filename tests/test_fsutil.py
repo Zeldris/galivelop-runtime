@@ -33,6 +33,15 @@ class FsutilTests(unittest.TestCase):
             os.umask(old)
         self.assertEqual(os.stat(p).st_mode & 0o777, 0o644)
 
+    def test_write_mode_explicit_is_applied_whatever_the_umask(self):
+        p = self.dir / "m6.json"
+        old = os.umask(0o000)
+        try:
+            fsutil.write_json(p, {}, mode=0o600)
+        finally:
+            os.umask(old)
+        self.assertEqual(os.stat(p).st_mode & 0o777, 0o600)
+
     def test_try_lock_says_false_while_another_holds_it_and_true_when_it_is_free(self):
         p = self.dir / "sub" / "x"
         with fsutil.try_lock(p) as first:

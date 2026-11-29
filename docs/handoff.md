@@ -10,9 +10,9 @@
 |---|---|
 | **Rama** | `claude/release-v0.1.0` |
 | **Fase / tarea** | `0.1`-`0.4` y R5 (`grun.lock/1`) ya en `main` (PR #6, `c827879`). Esta rama solo trae el arreglo de los tests de la CLI de vendor con locale en español (R3.1) y el README al día. Presupuesto de compactaciones: 0 |
-| **Último punto estable** | `main` con R6.1-R6.3 (PR #9, `0773d5a`) y el flujo actualizado a v0.10.0 (rama `claude/gw-update-0.9.1`), fusionado en esta rama el 2026-11-29. |
-| **Siguiente paso** | R6.4 en curso (Q-28: a): barrido de los 8 leves de `server.py` de `pending.md` (revisión de bloque R6.3). Pendiente de la persona: Q-29 (etiquetas v0.4.0/v0.5.0; recomendado esperar a sus criterios de cierre), `flock(1)` en `ollamaQueue.ts` de WMF y prueba en la Deck, `gve/grun.py` en GVE. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (424 tests en `main`). |
+| **Último punto estable** | R6.4 hecho en `claude/release-v0.1.0` (8 leves de `server.py`); `main` con R6.1-R6.3 (PR #9). |
+| **Siguiente paso** | Revisión de bloque de R6.4 por la sesión principal. Pendiente de la persona: Q-29 (etiquetas v0.4.0/v0.5.0). |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (429 tests en la rama). |
 
 ## Autoría
 

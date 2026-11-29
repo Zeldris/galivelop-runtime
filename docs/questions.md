@@ -257,7 +257,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-29
 - Refs: R6.4
-- Status: open
+- Status: answered
 - Asked: 2026-11-29
 - Question: ¿Etiqueto v0.4.0 y v0.5.0 ya (están en main) o espero a sus criterios de cierre (prueba en la Deck; GVE consume grun.run/1)?
 - Recommendation: No etiquetar aún: v0.4.0 espera la prueba en la Deck y v0.5.0 a que GVE consuma grun.run/1, según el criterio de cierre del roadmap
+- Answer: ok
+- Answered: 2026-11-29
