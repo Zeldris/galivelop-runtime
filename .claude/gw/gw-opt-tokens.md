@@ -42,6 +42,9 @@ las crea una vez; desde entonces son del proyecto.
 - 2026-11-29, R7.1 (barrido de leves de `machine_lock.py`, en la sesión): 39 llamadas, contexto medio 64 178, 2,50 M
   de entrada (98 % de caché); arranque fijo ~21 600 por llamada (34 %). Revisor `gw-reviewer` (sonnet): 4 llamadas,
   109 k, 0 hallazgos. Lo que más pesó: `pending.md` leído 8 veces (89 k arrastrados).
+- 2026-11-29, R7.2 (barrido de leves de `launcher.py`, local): 29 llamadas, contexto medio 77 042, 2,23 M de entrada
+  (94 % de caché); arranque fijo ~21 887 por llamada (28 %). Subagentes: `gw-worker` (sonnet) 10 llamadas, 498 k;
+  `gw-reviewer` (opus) 6 llamadas, 192 k, más su subagente anidado (opus) 5 llamadas, 167 k.
 
 ## Costes conocidos que no se pueden quitar
 

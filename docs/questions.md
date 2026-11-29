@@ -302,7 +302,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-34
 - Refs: R7.2
-- Status: open
+- Status: answered
 - Asked: 2026-11-29
 - Question: Retro de R7.2: ¿qué propuestas P1-P5 apruebas?
 - Recommendation: aprobar las cinco (P1 revisor sonnet salvo guardas y concurrencia; P2 al flujo; P3 y P4 aplicar; P5 barrido R8.1 para la próxima versión)
+- Answer: todas, según la recomendación
+- Answered: 2026-11-29

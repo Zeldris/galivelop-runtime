@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/release-v0.1.0` |
-| **Fase / tarea** | R7.2 (barrido de `launcher.py`) hecha y revisada en la rama (fase 1: nada grave ni medio). Fase 2: [retro](records/retro-2026-11-29-r7-2.md) escrita y presentada, **sin decidir**; falta la fase 3 antes de `main`. `0.1`-`0.4`, R5, R6.1-R6.4 y R7.1 ya en `main`. Presupuesto de compactaciones: 0 |
+| **Fase / tarea** | R7.2 (barrido de `launcher.py`) con las tres fases hechas en la rama: revisión sin nada grave ni medio y [retro](records/retro-2026-11-29-r7-2.md) aprobada y aplicada. `0.1`-`0.4`, R5, R6.1-R6.4 y R7.1 ya en `main`. Presupuesto de compactaciones: 0 |
 | **Último punto estable** | R7.2 en la rama: un worker por cola en el proceso, `last_error` limpio tras lanzar, espera si el worker sale sin consumir, log 0600 con su carpeta, prueba de humo con `Popen` real. En `main`: R7.1 (PR #12, `1ff9e08`). |
-| **Siguiente paso** | La persona decide P1-P5 de la retro de R7.2; aplicar lo aprobado, anotar la decisión en su `**Estado:**` y fase 3; a `main` solo con su confirmación. Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
+| **Siguiente paso** | PR de R7.2 a `main`, solo con confirmación de la persona. Después, `R8.1` (barrido de `vendor.py`, en `pending.md`). Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (443 tests en la rama). |
 
 ## Autoría
