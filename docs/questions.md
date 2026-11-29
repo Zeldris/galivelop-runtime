@@ -248,10 +248,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-28
 - Refs: R6.4
-- Status: open
+- Status: answered
 - Asked: 2026-11-29
 - Question: ¿Qué hago ahora? a) R6.4, barrido de los 8 leves de server.py (lo aplazaste); b) nada en este repo hasta que se hagan las pruebas externas (Deck, GVE, WMF)
 - Recommendation: a) R6.4 ahora: es lo único con código que queda en este repo; 8 leves de server.py, un solo bloque para un gw-worker sonnet
+- Answer: a
+- Answered: 2026-11-29
 
 ## Q-29
 - Refs: R6.4
