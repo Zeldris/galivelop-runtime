@@ -11,7 +11,7 @@
 | **Rama** | `claude/release-v0.1.0` |
 | **Fase / tarea** | `0.1`-`0.4` y R5 (`grun.lock/1`) ya en `main` (PR #6, `c827879`). Esta rama solo trae el arreglo de los tests de la CLI de vendor con locale en español (R3.1) y el README al día. Presupuesto de compactaciones: 0 |
 | **Último punto estable** | PR #9 fusionado en `main` (`0773d5a`, 2026-11-28) con confirmación de la persona y CI en verde sobre `d89691e`: R6.1-R6.3. |
-| **Siguiente paso** | Sin tarea abierta. Opciones: R6.4 (barrido de los 8 leves de `server.py`, aplazada por la persona), siguiente versión del roadmap (`roadmap.py list <versión>`). Llevar al flujo P3-P4 de `docs/records/retro-2026-11-28-r6-3.md`. Pendiente de la persona: `flock(1)` en `ollamaQueue.ts` de WMF y prueba en la Deck; `gve/grun.py` en GVE. |
+| **Siguiente paso** | Sin tarea abierta. Esperando a la persona: Q-28 (¿R6.4 ahora? recomendado sí) y Q-29 (¿etiquetas v0.4.0/v0.5.0? recomendado esperar a sus criterios de cierre) en `docs/questions.md`. Opciones: R6.4 (barrido de los 8 leves de `server.py`, aplazada por la persona), siguiente versión del roadmap (`roadmap.py list <versión>`). Llevar al flujo P3-P4 de `docs/records/retro-2026-11-28-r6-3.md`. Pendiente de la persona: `flock(1)` en `ollamaQueue.ts` de WMF y prueba en la Deck; `gve/grun.py` en GVE. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (413 tests), con locale `es_ES`. |
 
 ## Autoría
