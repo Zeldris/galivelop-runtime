@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/release-v0.1.0` |
-| **Fase / tarea** | R8.1 en la rama (`b282ca2`, CI en verde); fase 1 hecha: sin graves ni medios, 2 leves en `pending.md`. Retro decidida y aplicada; fase 3 hecha. `0.1`-`0.4`, R5, R6.1-R6.4, R7.1 y R7.2 en `main`. Presupuesto de compactaciones: 0 |
-| **Último punto estable** | En `main`: R7.2 (barrido de leves de `launcher.py`, PR #13, `62dcbb5`). |
-| **Siguiente paso** | R8.1: PR a `main` con confirmación de la persona; después, `R8.2` (barrido de `grun/doctor.py`, en `pending.md`). Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (460 tests en la rama). |
+| **Fase / tarea** | R8.1 fusionada en `main` (PR #14, `986eadf`, con confirmación de la persona y CI en verde). Sin tarea en curso. `0.1`-`0.4`, R5, R6.1-R6.4 y R7.1-R8.1 en `main`. Presupuesto de compactaciones: 0 |
+| **Último punto estable** | En `main`: R8.1 (barrido de leves de `grun vendor` y `grun doctor`, PR #14, `986eadf`). |
+| **Siguiente paso** | `R8.2`: barrido de leves de `grun/doctor.py` (entrada «`R8.2`» de `pending.md`). Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (460 tests). |
 
 ## Autoría
 
@@ -26,7 +26,7 @@ La rama se reescribió el 2026-11-27 (autor y firmas) con permiso de la persona;
 
 ## Hecho (5 últimas)
 
-1. 2026-11-29 — R8.1: barrido de `grun/vendor.py`, 5 leves (archivo o symlink en los temporales sin seguirlo, barrido de `.grun.tmp-<pid>` de procesos muertos, controles bidi y U+2028/9 escapados y rutas y mensajes saneados en la salida de texto, `vendor.pinned` en minúsculas, ENOTDIR/ELOOP como «sin cola» en `doctor`); en la rama, sin revisar.
+1. 2026-11-29 — R8.1: barrido de `grun/vendor.py`, 5 leves (archivo o symlink en los temporales sin seguirlo, barrido de `.grun.tmp-<pid>` de procesos muertos, controles bidi y U+2028/9 escapados y rutas y mensajes saneados en la salida de texto, `vendor.pinned` en minúsculas, ENOTDIR/ELOOP como «sin cola» en `doctor`); revisado sin graves ni medios, en `main` (PR #14).
 2. 2026-11-29 — R7.2: barrido de `grun/launcher.py`, 5 leves (prueba de humo con `Popen` real, un worker por cola entre lanzadores del proceso, `last_error` a `None` tras lanzar, espera tras salir 0 sin consumir, log 0600 con su carpeta); revisado sin graves ni medios, en `main` (PR #13).
 3. 2026-11-28 — R6.3: barrido de `grun/server.py`, 7 leves (`write_state` 0600 desde el principio, `single_instance` con `serve.lock_failed` y sin URL rancia, ruta antes que cuerpo, `queue_preview` acotado y con tipo por extensión, `Content-Length` con ceros, `Allow` en el 405, `api.unexpected` solo con el tipo); 422 tests.
 4. 2026-11-28 — R6.1: barrido de 4 leves: URL de Ollama con ruta/query/fragmento rechazada, `evict` mira `should_cancel` antes de cada `unload`, `holder` ante JSON hondo, `doctor` avisa de `busy()` desconocido (`doctor.machine_busy_undetermined`).
