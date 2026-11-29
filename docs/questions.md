@@ -266,28 +266,36 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-30
 - Refs: R7.1
-- Status: open
+- Status: answered
 - Asked: 2026-11-29
 - Question: R7.1, leve 1: el hold() anidado del mismo hilo ignora should_cancel, on_wait, app y entry. ¿Entra?
 - Recommendation: sí: el hold() anidado no admite should_cancel/on_wait/app/entry distintos; documentarlo en el docstring y un test que lo fije (no cambiar el comportamiento)
+- Answer: ok
+- Answered: 2026-11-29
 
 ## Q-31
 - Refs: R7.1
-- Status: open
+- Status: answered
 - Asked: 2026-11-29
 - Question: R7.1, leve 2: test_lock_protocol mata solo el Python hijo; flock(1) y sleep 60 siguen con el candado. ¿Entra?
 - Recommendation: sí: start_new_session y matar el grupo, para no dejar flock(1) y sleep 60 vivos con el candado
+- Answer: ok
+- Answered: 2026-11-29
 
 ## Q-32
 - Refs: R7.1
-- Status: open
+- Status: answered
 - Asked: 2026-11-29
 - Question: R7.1, leve 3: test_another_thread_still_waits solo mira got == [], no que la causa sea WaitCancelled. ¿Entra?
 - Recommendation: sí: capturar la excepción del hilo y comprobar que es WaitCancelled
+- Answer: ok
+- Answered: 2026-11-29
 
 ## Q-33
 - Refs: R7.1
-- Status: open
+- Status: answered
 - Asked: 2026-11-29
 - Question: R7.1, leve 4: test_ollama test_deep_json_is_nothing_loaded pasa sin arreglo (el arreglo está en machine_lock.holder). ¿Entra?
 - Recommendation: sí: dejar test_deep_json_is_nothing_loaded como regresión (comentado) y añadir el test que sí falla sin arreglo en machine_lock.holder
+- Answer: ok
+- Answered: 2026-11-29
