@@ -7,15 +7,18 @@ The fingerprint covers the package's ``*.py`` and ``locales/*.json`` files, neve
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 from . import __version__, fsutil
+from .doctor import _plain
 from .errors import GrunError
 
 SCHEMA = "grun.vendor/0"
@@ -64,12 +67,43 @@ def _source() -> str | None:
     return head.stdout.strip() + ("-dirty" if dirty else "")
 
 
+def _remove(path: Path) -> None:
+    """Delete what is at `path`, if anything: a folder with its contents; a file or a symlink (never followed) alone."""
+    if path.is_symlink() or (path.exists() and not path.is_dir()):
+        path.unlink()
+    elif path.exists():
+        shutil.rmtree(path)
+
+
+def _dead(pid: int) -> bool:
+    """True only when it is certain that no process has `pid`."""
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return True
+    except (OSError, OverflowError):
+        return False
+    return False
+
+
+def _sweep(dest: Path) -> None:
+    """Best effort: delete the ``.grun.tmp-<pid>`` leftovers in `dest` whose process is dead (a SIGKILL leaves them).
+    ``.grun.old-<pid>`` is never swept: it can be the only surviving previous copy."""
+    with contextlib.suppress(OSError):
+        for path in list(dest.iterdir()):
+            found = re.fullmatch(r"\.grun\.tmp-([0-9]+)", path.name)
+            if found and _dead(int(found.group(1))):
+                with contextlib.suppress(OSError, RecursionError):
+                    _remove(path)
+
+
 def export(dest: Path, *, source: str | None = None) -> dict:
     """Copy the package to ``<dest>/grun`` and write its manifest; returns the manifest.
 
     An existing ``<dest>/grun`` is replaced only when it is itself a vendored copy (it holds a manifest); anything else
     raises ``vendor.not_vendored``; the running package itself (or a folder that holds it or sits inside it) raises
-    ``vendor.is_source``. Either way nothing is touched."""
+    ``vendor.is_source``. Either way nothing is touched. Otherwise the temporaries that dead exports left in `dest` are
+    deleted (`_sweep`)."""
     target = Path(dest) / "grun"
     resolved = target.resolve()
     if resolved == PACKAGE or resolved in PACKAGE.parents or PACKAGE in resolved.parents:
@@ -81,9 +115,9 @@ def export(dest: Path, *, source: str | None = None) -> dict:
     manifest = {"schema": SCHEMA, "version": __version__, "source": source if source is not None else _source(),
                 "fingerprint": fingerprint(files), "files": files}
     # Build the copy beside the target and rename it into place: a failure half way leaves the target as it was.
+    _sweep(Path(dest))
     tmp = Path(dest) / (".grun.tmp-%d" % os.getpid())
-    if tmp.exists():
-        shutil.rmtree(tmp)
+    _remove(tmp)
     try:
         (tmp / "locales").mkdir(parents=True)
         for name in files:
@@ -92,8 +126,7 @@ def export(dest: Path, *, source: str | None = None) -> dict:
         old = None
         if target.exists():
             old = Path(dest) / (".grun.old-%d" % os.getpid())
-            if old.exists():
-                shutil.rmtree(old)
+            _remove(old)
             target.rename(old)
         try:
             tmp.rename(target)
@@ -143,7 +176,8 @@ def verify(root: Path, *, pinned: str | None = None) -> list[dict]:
         problems.append({"code": "vendor.fingerprint", "params": {"expected": fingerprint(listed),
                                                                   "found": str(manifest.get("fingerprint"))}})
     if pinned is not None and pinned.lower() != fingerprint(actual):
-        problems.append({"code": "vendor.pinned", "params": {"expected": pinned, "found": fingerprint(actual)}})
+        problems.append({"code": "vendor.pinned", "params": {"expected": pinned.lower(),
+                                                             "found": fingerprint(actual)}})
     return problems
 
 
@@ -179,13 +213,13 @@ def run(args) -> int:
         try:
             manifest = export(Path(args.dest))
         except GrunError as exc:
-            print(exc.message(), file=sys.stderr)
+            print(_plain(exc.message()), file=sys.stderr)
             return 1
         except OSError as exc:
-            print("grun vendor: %s" % exc, file=sys.stderr)
+            print("grun vendor: %s" % _plain(exc), file=sys.stderr)
             return 1
         print(json.dumps(manifest, indent=2, sort_keys=True) if args.json
-              else "grun %s vendored to %s/grun (fingerprint %s)" % (manifest["version"], args.dest,
+              else "grun %s vendored to %s/grun (fingerprint %s)" % (manifest["version"], _plain(args.dest),
                                                                     manifest["fingerprint"]))
         return 0
     problems = verify(Path(args.verify), pinned=args.pinned)
@@ -193,7 +227,7 @@ def run(args) -> int:
         print(json.dumps(problems, indent=2, sort_keys=True))
     else:
         for p in problems:
-            print("%s %s" % (p["code"], json.dumps(p["params"], sort_keys=True, ensure_ascii=False)))
+            print("%s %s" % (p["code"], _plain(json.dumps(p["params"], sort_keys=True, ensure_ascii=False))))
         if not problems:
             print("ok")
     return 1 if problems else 0
