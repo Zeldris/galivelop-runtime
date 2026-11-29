@@ -447,3 +447,4 @@
 {"agent":"main","branch":"claude/release-v0.1.0","cacheRead":98603,"cacheWrite":421,"date":"2026-11-29","input":4,"model":"claude-sonnet-5-5","output":66,"recorded":"2026-11-29T20:21:58Z","refs":[],"session":"1a466d02"}
 {"agent":"main","branch":"claude/release-v0.1.0","cacheRead":1209031,"cacheWrite":103610,"date":"2026-11-29","input":40,"model":"claude-sonnet-5-5","output":12574,"recorded":"2026-11-29T20:47:59Z","refs":[],"session":"3ffe1818"}
 {"agent":"main","branch":"claude/release-v0.1.0","cacheRead":534942,"cacheWrite":6976,"date":"2026-11-29","input":14,"model":"claude-sonnet-5-5","output":3488,"recorded":"2026-11-29T20:51:45Z","refs":[],"session":"3ffe1818"}
+{"agent":"main","branch":"claude/release-v0.1.0","cacheRead":804659,"cacheWrite":6988,"date":"2026-11-29","input":16,"model":"claude-sonnet-5-5","output":3402,"recorded":"2026-11-29T20:54:16Z","refs":[],"session":"3ffe1818"}
