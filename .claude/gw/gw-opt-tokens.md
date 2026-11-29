@@ -36,6 +36,9 @@ las crea una vez; desde entonces son del proyecto.
 
 - 2026-11-27, cierre de `0.2` (tras `/clear`): 6 llamadas, contexto medio 90 671, 544 k de entrada (96 % de caché);
   arranque fijo ~80 171 por llamada (88 %). Sin lecturas repetidas ni subagentes.
+- 2026-11-29, R6.4 (barrido de leves de `server.py`, local): 27 llamadas, contexto medio 68 122, 1,84 M de entrada
+  (98 % de caché); arranque fijo ~21 562 por llamada (32 %). Subagente `gw-worker` (sonnet): 12 llamadas, 436 k.
+  Revisión de bloque: 0 hallazgos. La más barata medida hasta ahora.
 
 ## Costes conocidos que no se pueden quitar
 
