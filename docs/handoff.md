@@ -11,7 +11,7 @@
 | **Rama** | `claude/release-v0.1.0` |
 | **Fase / tarea** | R7.1: barrido de leves de `machine_lock.py` (Q-30 a Q-33, las cuatro aceptadas). `0.1`-`0.4`, R5 y R6.1-R6.4 ya en `main`. Presupuesto de compactaciones: 0 |
 | **Último punto estable** | R7.1 hecho en `claude/release-v0.1.0`: docstring y test del `hold()` anidado, test de flock(1) que mata el grupo, `WaitCancelled` comprobado en el hilo, regresión de `test_ollama` comentada. |
-| **Siguiente paso** | R7.1: retro decidida; `reviewed.sh`, push y PR a `main`, fusionar con el CI en verde y confirmación de la persona. Después, R7.2 (`launcher.py`, aplazada a la próxima versión). Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
+| **Siguiente paso** | R7.1: PR #12 abierto a `main`; fusionar con el CI en verde y confirmación de la persona. Después, R7.2 (`launcher.py`, aplazada a la próxima versión). Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (429 tests en la rama). |
 
 ## Autoría
