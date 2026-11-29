@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/release-v0.1.0` |
-| **Fase / tarea** | R8.2 hecho en la rama, pendiente de la revisión de fase antes de `main`. `0.1`-`0.4`, R5, R6.1-R6.4 y R7.1-R8.1 en `main`. Presupuesto de compactaciones: 0 |
+| **Fase / tarea** | R8.2 en la rama, fase 1 pasada (sin graves ni medios; 4 leves apuntados); falta la fase 2 (`gw-opt-tokens` y `retro`) y la 3. `0.1`-`0.4`, R5, R6.1-R6.4 y R7.1-R8.1 en `main`. Presupuesto de compactaciones: 0 |
 | **Último punto estable** | En `main`: R8.1 (barrido de leves de `grun vendor` y `grun doctor`, PR #14, `986eadf`). |
-| **Siguiente paso** | Tres fases antes de `main` para `R8.2` (revisión del diff contra `origin/main`). Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
+| **Siguiente paso** | `R8.2`: fase 2 (`gw-opt-tokens` y `retro`, presentadas a la persona) y fase 3 (`reviewed.sh` y PR). Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (468 tests). |
 
 ## Autoría
