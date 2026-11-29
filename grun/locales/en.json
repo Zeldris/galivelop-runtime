@@ -1,4 +1,5 @@
 {
+  "doctor.app": "application: {app}",
   "doctor.empty": "empty",
   "doctor.error": "{message}",
   "doctor.lock_absent": "{name}: does not exist",

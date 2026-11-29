@@ -175,6 +175,68 @@ class DiagnoseTests(DoctorBase):
     def test_free_machine_lock_is_not_that_problem(self):
         self.assertNotIn("doctor.machine_busy_undetermined", self.codes(doctor.diagnose(self.data)))
 
+    def test_holder_gone_between_the_two_probes_probes_again(self):
+        record = {"app": "gimg"}
+        cases = (  # busy() answers, holder() answers, expected busy, holder and problems
+            ([True, True], [None, None], True, {}, ["doctor.machine_holder_unknown"]),
+            ([True, True], [None, record], True, record, []),
+            ([True, False], [None], False, None, []),
+            ([True, None], [None], None, None, ["doctor.machine_busy_undetermined"]))
+        for busy, holder, want_busy, want_holder, codes in cases:
+            with self.subTest(busy=busy, holder=holder), \
+                    mock.patch("grun.machine_lock.busy", side_effect=busy) as probe, \
+                    mock.patch("grun.machine_lock.holder", side_effect=holder) as read:
+                report = doctor.diagnose(self.data)
+                self.assertIs(report["machine"]["busy"], want_busy)
+                self.assertEqual(report["machine"]["holder"], want_holder)
+                self.assertEqual(self.codes(report), codes)
+                self.assertEqual((probe.call_count, read.call_count), (len(busy), len(holder)))
+
+    def diagnose_changing_queue(self, change, worker=False):
+        """`diagnose` where `change` rewrites the queue while worker.lock is probed; also the number of queue reads."""
+        def held(path):
+            if path.name != "worker.lock":
+                return False
+            change()
+            return worker
+
+        with mock.patch("grun.fsutil.held", side_effect=held), \
+                mock.patch.object(doctor, "_read_queue", wraps=doctor._read_queue) as read:
+            return doctor.diagnose(self.data), read.call_count
+
+    def test_an_entry_finished_before_the_worker_probe_is_not_an_orphan(self):
+        self.write_queue([self.entry(1, "running")])
+        report, reads = self.diagnose_changing_queue(lambda: self.write_queue([self.entry(1, "done")]))
+        self.assertEqual((report["orphans"], report["problems"], reads), ([], [], 2))
+        self.assertEqual((report["queue"]["counts"], report["queue"]["running"]), ({"done": 1}, []))
+
+    def test_orphans_are_running_in_both_reads_and_the_queue_is_the_fresh_one(self):
+        self.write_queue([self.entry(1, "running"), self.entry(2, "running")])
+        report, reads = self.diagnose_changing_queue(lambda: self.write_queue(
+            [self.entry(1, "done"), self.entry(2, "running"), self.entry(3, "running")]))
+        self.assertEqual((report["orphans"], report["queue"]["running"], reads), ([2], [2, 3], 2))
+        self.assertEqual(report["problems"], [{"code": "doctor.orphans", "params": {"count": 1, "ids": "2"}}])
+
+    def test_unreadable_or_removed_fresh_read_declares_no_orphans(self):
+        qpath = paths.queue_path(self.data)
+        for change, exists, codes in ((lambda: qpath.write_text("["), True, ["doctor.queue_unreadable"]),
+                                      (qpath.unlink, False, [])):
+            self.write_queue([self.entry(1, "running")])
+            report, reads = self.diagnose_changing_queue(change)
+            self.assertEqual((report["orphans"], self.codes(report), reads), ([], codes, 2))
+            self.assertEqual((report["queue"]["exists"], report["queue"]["running"]), (exists, []))
+        # no second read when it is not needed
+        for entries, worker in (([self.entry(1, "running")], True), ([self.entry(1, "running")], None),
+                                ([self.entry(1, "queued")], False), ([{"id": 1}], False)):
+            self.write_queue(entries)
+            self.assertEqual(self.diagnose_changing_queue(lambda: None, worker)[1], 1, (entries, worker))
+
+    def test_render_shows_the_app_only_when_set(self):
+        for lang, line in (("en", "application: "), ("es", "aplicación: ")):
+            text = doctor.render(doctor.diagnose(self.data, app="gimg\x1b"), lang)
+            self.assertIn("\n" + line + "gimg\\x1b\n", text)
+            self.assertNotIn(line, doctor.render(doctor.diagnose(self.data), lang))
+
     def test_app_lock_held(self):
         self.hold(self.data / "serve.lock")
         report = doctor.diagnose(self.data, app="gimg")
@@ -333,22 +395,62 @@ class MainTests(DoctorBase):
             _, out, _ = self.run_main("doctor", "--data", str(self.data), "--json")
         self.assertIn("/x\x1b\u2029", json.loads(out)["problems"][0]["params"]["message"])
 
-    def assert_no_queue(self, report):
+    def test_lone_surrogates_are_escaped_in_text(self):
+        chars = "\ud800\udc80\udcff\udfff"
+        report = {"app": chars, "machine": {"path": "/m" + chars, "busy": True, "holder": {"app": chars}},
+                  "problems": [{"code": "doctor.error", "params": {"message": chars}}]}
+        text = doctor.render(report, "en")
+        text.encode("utf-8")
+        self.assertEqual(text.count("\\ud800\\udc80\\udcff\\udfff"), 4)
+
+    def test_lone_surrogates_are_json_escapes_and_the_rest_stays_raw(self):
+        self.data = self.tmp / "é\udcff"
+        code, out, _ = self.run_main("doctor", "--data", str(self.data), "--json")
+        self.assertEqual(code, 0)
+        out.encode("utf-8")
+        self.assertIn("é\\udcff", out)
+        self.assertEqual(json.loads(out)["queue"]["path"], str(paths.queue_path(self.data)))
+
+    def test_non_utf8_path_on_a_real_stdout(self):
+        data = str(self.tmp) + "/d\udcff"  # the byte 0xff on the command line; nothing needs to exist
+        for utf8_mode in ("0", "1"):
+            env = dict(os.environ, PYTHONPATH=str(ROOT), LC_ALL="C.UTF-8", PYTHONUTF8=utf8_mode)
+            env.pop("PYTHONIOENCODING", None)
+            if utf8_mode == "0":
+                env["PYTHONIOENCODING"] = "utf-8:strict"
+            for flags in (["--lang", "en"], ["--json"]):
+                with self.subTest(utf8_mode=utf8_mode, flags=flags):
+                    proc = subprocess.run([sys.executable, "-m", "grun", "doctor", "--data", data, *flags],
+                                          capture_output=True, cwd=str(ROOT), env=env)
+                    self.assertEqual((proc.returncode, proc.stderr), (0, b""))
+                    out = proc.stdout.decode("utf-8")  # strict: no raw byte was written
+                    self.assertIn("d\\udcff", out)
+                    if flags == ["--json"]:
+                        self.assertEqual(json.loads(out)["queue"]["path"], data + "/queue.json")
+
+    def assert_unusable_queue(self):
+        report = doctor.diagnose(self.data)
         queue = report["queue"]
-        self.assertEqual((queue["exists"], queue["readable"], queue["error"]), (False, True, None))
-        self.assertNotIn("doctor.queue_unreadable", self.codes(report))
+        self.assertEqual((queue["exists"], queue["readable"], queue["error"]), (True, False, "queue.corrupt"))
+        self.assertIn("doctor.queue_unreadable", self.codes(report))
+        self.assertEqual(report["orphans"], [])
+        code, out, err = self.run_main("doctor", "--data", str(self.data), "--lang", "en")
+        self.assertEqual((code, err), (1, ""))
+        self.assertIn("unreadable or corrupt (queue.corrupt)", out)
+        self.assertNotIn("does not exist yet", out)
 
-    def test_a_data_folder_that_is_a_file_has_no_queue(self):
+    def test_a_data_folder_that_is_a_file_is_an_unusable_queue(self):
         self.data.write_text("x")
-        self.assert_no_queue(doctor.diagnose(self.data))
+        self.assert_unusable_queue()
 
-    def test_a_queue_that_is_a_symlink_loop_is_no_queue(self):
+    def test_a_queue_that_is_a_symlink_loop_is_unusable(self):
         self.data.mkdir()
-        paths.queue_path(self.data).symlink_to(paths.queue_path(self.data))
-        self.assert_no_queue(doctor.diagnose(self.data))
-        paths.queue_path(self.data).unlink()
-        paths.queue_path(self.data).mkdir()  # any other OSError is still a corrupt queue
-        self.assertEqual(doctor.diagnose(self.data)["queue"]["error"], "queue.corrupt")
+        qpath = paths.queue_path(self.data)
+        qpath.symlink_to(qpath)
+        self.assert_unusable_queue()
+        qpath.unlink()
+        qpath.symlink_to(self.tmp / "nowhere")  # a dangling symlink is still no queue
+        self.assertFalse(doctor.diagnose(self.data)["queue"]["exists"])
 
     def test_importing_the_module_does_not_run_the_command(self):
         env = dict(os.environ, PYTHONPATH=str(ROOT))
