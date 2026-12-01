@@ -127,6 +127,38 @@ class LaunchTests(LauncherBase):
         self.assertTrue(self.launcher.maybe_launch())
 
 
+class SweepTests(LauncherBase):
+    def test_idle_entries_with_an_expired_backoff_are_dropped(self):
+        other = queue.Queue(self.root / "other")
+        other.enqueue([{"project": "p"}])
+        self.assertTrue(self._other_launcher(other).maybe_launch())
+        self.procs[0].code = 0
+        self.q.clear()
+        self.assertFalse(self._other_launcher(other).maybe_launch())  # judged: backoff set, child gone
+        self.assertIn(Path(other.data).resolve(), launcher_module._children)
+        self.now += self.launcher.retry_after_s + 1
+        self.launcher.maybe_launch()
+        self.assertNotIn(Path(other.data).resolve(), launcher_module._children)
+        self.assertIn(self.launcher._key, launcher_module._children)
+
+    def test_a_pause_before_the_claim_is_not_a_failure(self):
+        self.assertTrue(self.launcher.maybe_launch())
+        self.q.pause()
+        self.procs[0].code = 0
+        self.assertFalse(self.launcher.maybe_launch())
+        self.q.resume()
+        self.assertTrue(self.launcher.maybe_launch())  # no wait for retry_after_s
+        self.assertEqual(self.popen.call_count, 2)
+
+    def test_a_started_child_is_reaped_by_a_thread(self):
+        waited = threading.Event()
+        proc = FakeProc()
+        proc.wait = waited.set
+        self.popen.side_effect = lambda *a, **k: proc
+        self.assertTrue(self.launcher.maybe_launch())
+        self.assertTrue(waited.wait(timeout=10))
+
+
 class SharedQueueTests(LauncherBase):
     def test_two_launchers_on_one_queue_launch_one_worker(self):
         same = queue.Queue(self.root / "data" / ".." / "data")
