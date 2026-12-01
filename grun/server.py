@@ -569,7 +569,7 @@ def make_server(port: int, app, host: str = BIND_HOST) -> Server:
     except OSError as exc:
         if exc.errno == errno.EADDRINUSE:
             raise GrunError("serve.port_busy", port=port) from None
-        raise GrunError("api.unexpected", message="%s: %s" % (type(exc).__name__, exc)) from None
+        raise GrunError("api.unexpected", message=type(exc).__name__) from None  # no text: it can carry paths
 
 
 def start_thread(server: Server) -> threading.Thread:
