@@ -19,6 +19,9 @@ def _is(value, name):
         return isinstance(value, int) and not isinstance(value, bool)
     if name == "number":
         return isinstance(value, (int, float)) and not isinstance(value, bool)
+    if name not in TYPES:
+        raise ValueError("unknown type %r in a schema (known: null, boolean, integer, number, %s)"
+                         % (name, ", ".join(sorted(TYPES))))
     return isinstance(value, TYPES[name])
 
 
