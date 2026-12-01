@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/release-v0.1.0` |
-| **Fase / tarea** | R8.2 en la rama, fase 1 pasada (sin graves ni medios; 4 leves apuntados); fase 2 decidida (P1 y P2 aplicadas, P3 aplazada) y fase 3 hecha; falta el PR a `main`. `0.1`-`0.4`, R5, R6.1-R6.4 y R7.1-R8.1 en `main`. Presupuesto de compactaciones: 0 |
-| **Último punto estable** | En `main`: R8.1 (barrido de leves de `grun vendor` y `grun doctor`, PR #14, `986eadf`). |
-| **Siguiente paso** | `R8.2`: crear y fusionar el PR a `main`, con confirmación de la persona y CI en verde. Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
+| **Fase / tarea** | Sin tarea en curso. `0.1`-`0.4`, R5, R6.1-R6.4 y R7.1-R8.2 en `main`. Presupuesto de compactaciones: 0 |
+| **Último punto estable** | En `main`: R8.2 (barrido de leves de `grun doctor`, PR #15, `b5b4911`). |
+| **Siguiente paso** | Elegir la próxima tarea con la persona (leves en `pending.md`; `handoff.py next-id` da el id). Rama nueva `claude/<tema>` desde `origin/main`. Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (468 tests). |
 
 ## Autoría
