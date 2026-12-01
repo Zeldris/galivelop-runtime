@@ -16,6 +16,7 @@ las crea una vez; desde entonces son del proyecto.
 - Arranque fijo ~82 k por llamada en Claude cloud (75 % del gasto) y ~22 k en local (VSCode, 2026-11-28): solo baja quitando conectores/MCP sin uso con `/context` (decisión de la persona, hecha en su cuenta, no desde la sesión).
 - Leer `docs/roadmap.md` y `docs/records/pending.md` enteros arrastra ~60 k cada uno: `roadmap.py show|list` y `grep -n '^- ' ... | cut -c1-140`.
 - No repetir `recover.py --state` si el gancho de inicio ya lo imprimió.
+- `handoff.py next-id` pide el prefijo con punto (`R8.`), no la letra; `merge-main.py` se niega con el ledger sin commitear y el `checkout` siguiente aborta.
 - Comprobar el CI una vez al cerrar el bloque, no tras cada commit intermedio que no va a `main`: cada despertar cuesta ~32 k arrastrados. El gancho `Stop` lo pide por commit: sin cambio en el flujo, se atiende con una sola comprobación al cerrar.
 
 <!-- Lo que se ha visto que cuesta mucho en este proyecto (archivos grandes leídos enteros, salidas largas...). -->
