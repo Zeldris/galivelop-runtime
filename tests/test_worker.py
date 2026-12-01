@@ -1,3 +1,4 @@
+import errno
 import io
 import json
 import os
@@ -482,6 +483,15 @@ class WorkerLockTests(WorkerBase):
         self.assertEqual(self.engine.calls, [])
         self.assertEqual(self.entry()["state"], "queued")
 
+    def test_a_flock_failure_other_than_busy_is_wrapped(self):
+        self.add()
+        w = self.make()
+        with mock.patch("fcntl.flock", side_effect=OSError(errno.ENOLCK, "no locks")):
+            with self.assertRaises(GrunError) as cm:
+                w.run()
+        self.assertEqual(cm.exception.code, "worker.already_running")
+        self.assertEqual(cm.exception.params["path"], str(self.lock_path()))
+
     def test_a_probe_that_lets_go_at_once(self):
         self.hold(self.lock_path(), HOLD_SH, "0.1")
         self.add()
@@ -638,6 +648,16 @@ class EventsTests(WorkerBase):
         self.make().run()
         orphan = [e for e in self.events() if e.get("event") == "OrphanRecovered"]
         self.assertEqual([(e["entry"], e["state"]) for e in orphan], [(1, "queued")])
+
+    def test_an_orphan_pruned_in_the_same_transaction_is_still_reported(self):
+        self.q.keep_terminal = 0  # a recovered-and-cancelled entry is pruned at once
+        self.add()
+        self.q.claim()
+        self.q.cancel(1)  # running: cancelRequested
+        self.make().run()
+        self.assertEqual(self.q.list_entries(), [])
+        orphan = [e for e in self.events() if e.get("event") == "OrphanRecovered"]
+        self.assertEqual([(e["entry"], e["state"]) for e in orphan], [(1, "cancelled")])
 
     def test_unwritable_log_does_not_stop_the_entry(self):
         self.add()

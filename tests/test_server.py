@@ -329,11 +329,11 @@ class MakeServerTests(unittest.TestCase):
             self.assertEqual(self.code(server.make_server, port, self.app), ("api.bad_param", {"name": "port"}), port)
 
     def test_other_os_errors_are_not_port_busy(self):
-        err = PermissionError(errno.EACCES, "Permission denied")
+        err = PermissionError(errno.EACCES, "Permission denied", "/secret/path")
         with mock.patch.object(server, "Server", side_effect=err):
             code, params = self.code(server.make_server, 80, self.app)
         self.assertEqual(code, "api.unexpected")
-        self.assertIn("Permission denied", params["message"])
+        self.assertEqual(params["message"], "PermissionError")  # the OSError text can carry paths
 
     def test_texts_exist_in_every_language(self):
         for lang in ("en", "es"):

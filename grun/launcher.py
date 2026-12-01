@@ -35,13 +35,15 @@ _children: dict = {}  # resolved queue directory -> _Child
 
 
 class Launcher:
-    """`queue`: the application's `Queue`. `command`: the worker's argv. `log_path`: the file the worker's output is
+    """`queue`: the application's `Queue` (it needs `queue.data`, and every entry of `list_runnable()` needs
+    `entry["id"]`). `command`: the worker's argv. `log_path`: the file the worker's output is
     appended to. `popen` and `clock` are there for tests. `last_error`: the last failure reported, ``None`` again
     after a successful launch."""
 
     def __init__(self, queue, command, *, log_path, lang=None, retry_after_s: float = RETRY_AFTER_FAILURE_S,
                  popen=subprocess.Popen, clock=time.monotonic):
         self.queue = queue
+        self._key = Path(queue.data).resolve()  # once: a relative `data` and a later chdir must not split the child
         self.command = list(command)
         self.log_path = log_path
         self.lang = lang
@@ -54,11 +56,12 @@ class Launcher:
         """Start the worker if something runnable is queued, the queue is not paused and no worker is alive (the
         worker lock must be known to be free: unknown means do not start). A worker that exited with an error, or with
         code 0 leaving every entry that was runnable at its launch still runnable, delays the next launch by
-        `retry_after_s`. The output goes to `log_path`, created with mode 0600 (and its folder) if missing. Returns
+        `retry_after_s`. The output goes to `log_path`, created with mode 0600 if missing (its folder is created with
+        the default mode). Returns
         whether one was launched."""
         with _lock:
             try:
-                child = _children.setdefault(Path(self.queue.data).resolve(), _Child())
+                child = _children.setdefault(self._key, _Child())
                 if child.proc is not None:
                     code = child.proc.poll()
                     if code is None:

@@ -206,7 +206,7 @@ def main(argv=None) -> int:
 
 def run(args) -> int:
     """Run ``vendor``: exit 0 on success, 1 on problems or a refusal, 2 on bad usage."""
-    if args.pinned and not args.verify:
+    if args.pinned is not None and not args.verify:
         print("grun vendor: --pinned needs --verify", file=sys.stderr)
         return 2
     if args.dest:

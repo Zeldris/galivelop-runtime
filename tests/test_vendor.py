@@ -388,6 +388,8 @@ class VendorCliTests(unittest.TestCase):
         self.assertIn("not allowed with argument", err)
         code, _, err = self.run_cli("--dest", str(self.dest), "--pinned", "x")
         self.assertEqual((code, "--pinned needs --verify" in err), (2, True))
+        code, _, err = self.run_cli("--dest", str(self.dest), "--pinned", "")  # empty is still a --pinned
+        self.assertEqual((code, "--pinned needs --verify" in err), (2, True))
 
     def test_the_module_dispatches_vendor_and_still_runs_doctor(self):
         run = lambda *a: subprocess.run([sys.executable, "-m", "grun", *a], cwd=ROOT, capture_output=True, text=True)

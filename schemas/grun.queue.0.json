@@ -39,6 +39,8 @@
         "startedAt": {"oneOf": [{"$ref": "#/$defs/timestamp"}, {"type": "null"}]},
         "finishedAt": {"oneOf": [{"$ref": "#/$defs/timestamp"}, {"type": "null"}]},
         "error": {"oneOf": [{"$ref": "#/$defs/error"}, {"type": "null"}]},
+        "attemptId": {"type": ["string", "integer", "null"]},
+        "stoppedBy": {"type": ["string", "integer"]},
         "cancelRequested": {"type": "boolean"},
         "orphanCount": {"type": "integer", "minimum": 0},
         "batch": {

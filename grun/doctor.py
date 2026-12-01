@@ -43,7 +43,8 @@ def _plain(value) -> str:
 
 def _json(report: dict) -> str:
     """The report as JSON. Non-ASCII text stays as it is, but lone surrogates (non UTF-8 paths) are written as
-    ``\\udcxx`` escapes: they cannot be encoded as UTF-8 and parse back to the same string."""
+    ``\\udcxx`` escapes: they cannot be encoded as UTF-8. Parsing gives the same string back, except for a high
+    surrogate right before a low one: JSON joins that pair into one character."""
     text = json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False)
     return re.sub(r"[\ud800-\udfff]", lambda m: "\\u%04x" % ord(m.group()), text)
 
@@ -57,7 +58,9 @@ def _exists(path: Path) -> bool:
 
 
 def _read_queue(path: Path):
-    """``(exists, entries or None, error code or None)`` without creating anything."""
+    """``(exists, entries or None, error code or None)`` without creating anything. `exists` is False only when
+    there is no such file (FileNotFoundError); a queue that cannot be read at all (a path through a file, no access)
+    is ``True`` with an error, so that the report says "unreadable" and not "does not exist yet"."""
     try:
         data = fsutil.read_json_as(path, "queue.corrupt")
     except FileNotFoundError:

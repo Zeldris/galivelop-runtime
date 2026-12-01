@@ -44,6 +44,33 @@ class SchemaTests(unittest.TestCase):
         self.assertIn("is not of type", " ".join(check(dict(example("entry.json"), orphanCount="0"), "view")))
         self.assertIn("unknown keyword", " ".join(js.errors(1, {"format": "x"}, {})))
 
+    def test_every_keyword_of_the_checker_can_fail(self):
+        root = {}
+        cases = [
+            ("pattern", {"pattern": "^a+$"}, "b", "does not match"),
+            ("minimum", {"minimum": 2}, 1, "is below"),
+            ("const", {"const": True}, 1, "is not True"),
+            ("oneOf", {"oneOf": [{"type": "string"}, {"type": "string"}]}, "x", "matches 2 of the oneOf"),
+            ("oneOf", {"oneOf": [{"type": "string"}, {"type": "null"}]}, 3, "matches 0 of the oneOf"),
+            ("items", {"items": {"type": "integer"}}, [1, "a"], "$[1]: 'a' is not of type integer"),
+        ]
+        for name, schema, value, text in cases:
+            found = js.errors(value, schema, root)
+            self.assertEqual(len(found), 1, (name, found))
+            self.assertIn(text, found[0], name)
+        self.assertEqual(js.errors("aa", {"pattern": "^a+$"}, root), [])
+
+    def test_an_unknown_type_is_a_clear_error_not_a_key_error(self):
+        with self.assertRaises(ValueError) as cm:
+            js.errors(1, {"type": "float"}, {})
+        self.assertIn("unknown type 'float'", str(cm.exception))
+
+    def test_attempt_id_and_stopped_by_are_typed(self):
+        entry = example("entry.json")
+        self.assertEqual(check(dict(entry, attemptId="a1", stoppedBy=3), "view"), [])
+        self.assertIn("attemptId: [] is not of type", " ".join(check(dict(entry, attemptId=[]), "view")))
+        self.assertIn("stoppedBy: None is not of type", " ".join(check(dict(entry, stoppedBy=None), "view")))
+
     def test_an_old_entry_without_the_new_fields_is_valid(self):
         old = {"id": 1, "position": 1, "state": "queued", "enqueuedAt": "2026-01-01T00:00:00Z", "project": "p"}
         self.assertEqual(check(old, "entry"), [])

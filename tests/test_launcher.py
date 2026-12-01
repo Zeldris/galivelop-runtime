@@ -181,8 +181,26 @@ class LogTests(LauncherBase):
         err = io.StringIO()
         with redirect_stderr(err):
             self.assertFalse(self.launcher.maybe_launch())
-        self.assertIn("file", err.getvalue())
+        self.assertIn("FileExistsError", err.getvalue())  # the mkdir failed, not something else
+        self.assertIn(str(self.root / "file"), err.getvalue())
+        self.assertEqual(self.launcher.last_error.split(":")[0], "FileExistsError")
+        self.assertIn(str(self.root / "file"), self.launcher.last_error)
         self.popen.assert_not_called()
+
+    def test_a_relative_data_folder_keeps_one_child_after_a_chdir(self):
+        old = os.getcwd()
+        self.addCleanup(os.chdir, old)
+        os.chdir(self.root)
+        launcher = Launcher(queue.Queue("rel-data"), COMMAND, log_path=self.log_path, popen=self.popen)
+        launcher.queue.enqueue([{}])
+        self.popen.return_value = FakeProc()
+        self.assertTrue(launcher.maybe_launch())
+        other = self.root / "elsewhere"
+        other.mkdir()
+        os.chdir(other)
+        self.assertFalse(launcher.maybe_launch())  # same child, still alive: not a second one
+        self.assertEqual(self.popen.call_count, 1)
+        self.assertEqual(list(launcher_module._children), [self.root / "rel-data"])
 
     def test_the_log_descriptor_is_closed_after_a_launch_and_after_a_failure(self):
         seen = []
