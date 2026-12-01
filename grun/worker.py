@@ -91,8 +91,8 @@ class Worker:
                     fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
                     return fd
                 except OSError as exc:
-                    if exc.errno not in (errno.EAGAIN, errno.EACCES):
-                        raise
+                    if exc.errno not in (errno.EAGAIN, errno.EACCES):  # ENOLCK, EBADF...: not a lock held by another
+                        raise GrunError("worker.already_running", path=str(path)) from exc
                 elapsed = time.monotonic() - start
                 if elapsed >= PROBE_PATIENCE_S or (elapsed >= LOCK_PATIENCE_S and not self._only_probes(path)):
                     raise GrunError("worker.already_running", path=str(path))
@@ -127,11 +127,15 @@ class Worker:
     # -- the loop ----------------------------------------------------------------------------------------
 
     def _recover(self) -> None:
-        before = {e["id"] for e in self.queue.list_entries(["running"])}
+        before = {e["id"]: e for e in self.queue.list_entries(["running"])}
         self.queue.recover_orphans()
-        for entry in self.queue.list_entries():
-            if entry["id"] in before and entry["state"] != "running":
-                self._emit("OrphanRecovered", entry["id"], state=entry["state"])
+        after = {e["id"]: e for e in self.queue.list_entries()}
+        for entry_id, old in before.items():
+            if entry_id in after:
+                if after[entry_id]["state"] != "running":
+                    self._emit("OrphanRecovered", entry_id, state=after[entry_id]["state"])
+            else:  # recovered into a terminal state and pruned in the same transaction
+                self._emit("OrphanRecovered", entry_id, state="cancelled" if old.get("cancelRequested") else "failed")
 
     def run(self, once: bool = False) -> int:
         """Treat queued entries until there are none (or one, with `once`); returns how many. Raises only
