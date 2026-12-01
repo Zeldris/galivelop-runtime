@@ -69,7 +69,7 @@ class LockBase(unittest.TestCase):
     def _kill_group(pgid):
         try:
             os.killpg(pgid, signal.SIGKILL)
-        except ProcessLookupError:
+        except (ProcessLookupError, PermissionError):  # macOS: a group with only a zombi left
             pass
 
     def holder(self):
