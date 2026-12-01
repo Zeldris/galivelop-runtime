@@ -7,7 +7,6 @@ nothing; `main` is the command line."""
 from __future__ import annotations
 
 import argparse
-import errno
 import json
 import re
 import sys
@@ -36,10 +35,17 @@ def _pos(entry: dict):
 
 
 def _plain(value) -> str:
-    """`value` as text with control characters (terminal escape sequences, newlines), Unicode bidi controls and line
-    or paragraph separators written as ``\\xNN`` (``\\uNNNN`` above 0xff)."""
-    return re.sub(r"[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]",
+    """`value` as text with control characters (terminal escape sequences, newlines), Unicode bidi controls, line
+    or paragraph separators and lone surrogates (non UTF-8 paths) written as ``\\xNN`` (``\\uNNNN`` above 0xff)."""
+    return re.sub(r"[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ud800-\udfff]",
                   lambda m: ("\\x%02x" if ord(m.group()) <= 0xff else "\\u%04x") % ord(m.group()), str(value))
+
+
+def _json(report: dict) -> str:
+    """The report as JSON. Non-ASCII text stays as it is, but lone surrogates (non UTF-8 paths) are written as
+    ``\\udcxx`` escapes: they cannot be encoded as UTF-8 and parse back to the same string."""
+    text = json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False)
+    return re.sub(r"[\ud800-\udfff]", lambda m: "\\u%04x" % ord(m.group()), text)
 
 
 def _exists(path: Path) -> bool:
@@ -56,14 +62,16 @@ def _read_queue(path: Path):
         data = fsutil.read_json_as(path, "queue.corrupt")
     except FileNotFoundError:
         return False, [], None
-    except GrunError as exc:
-        # The OSError behind it: a path through a file, or a symlink loop, holds no queue.
-        if getattr(exc.__context__, "errno", None) in (errno.ENOTDIR, errno.ELOOP):
-            return False, [], None
+    except GrunError:  # unusable, also a path through a file or a symlink loop
         return True, None, "queue.corrupt"
     if not _valid(data):
         return True, None, "queue.corrupt"
     return True, data["entries"], None
+
+
+def _running(entries) -> list:
+    """The ids of the ``running`` entries, sorted."""
+    return sorted(e["id"] for e in entries or () if e["state"] == "running")
 
 
 def diagnose(data, *, app: str | None = None) -> dict:
@@ -72,6 +80,9 @@ def diagnose(data, *, app: str | None = None) -> dict:
     problems = []
     busy = machine_lock.busy()
     holder = machine_lock.holder() if busy else None
+    if busy and holder is None:  # `holder` probes again: the lock changed in between
+        busy = machine_lock.busy()
+        holder = machine_lock.holder() or {} if busy else None
     machine = {"path": str(paths.machine_lock_path()), "busy": busy, "holder": holder}
     if busy and holder == {}:
         problems.append({"code": "doctor.machine_holder_unknown", "params": {"path": machine["path"]}})
@@ -80,26 +91,29 @@ def diagnose(data, *, app: str | None = None) -> dict:
         problems.append({"code": "doctor.machine_busy_undetermined", "params": {"path": machine["path"]}})
 
     qpath = paths.queue_path(data)
-    exists, entries, error = _read_queue(qpath)
+    read = _read_queue(qpath)
+    locks = []
+    for name, locate in LOCKS:
+        path = locate(data)
+        locks.append({"name": name, "path": str(path), "held": fsutil.held(path), "exists": _exists(path)})
+    worker = locks[0]["held"]  # worker.lock; None: not known, so no orphan is declared
+    orphans = _running(read[1]) if worker is False else []
+    if orphans:  # the worker may have finished between the read and the probe: only what a fresh read confirms
+        read = _read_queue(qpath)
+        orphans = sorted(set(orphans) & set(_running(read[1])))
+
+    exists, entries, error = read
     counts = {}
     for entry in entries or ():
         counts[entry["state"]] = counts.get(entry["state"], 0) + 1
     queue = {"path": str(qpath), "exists": exists, "readable": error is None,
              "paused": _exists(paths.pause_path(data)), "counts": counts,
              "queued": [e["id"] for e in sorted((e for e in entries or () if e["state"] == "queued"), key=_pos)],
-             "running": sorted(e["id"] for e in entries or () if e["state"] == "running"), "error": error}
+             "running": _running(entries), "error": error}
     if error:
         problems.append({"code": "doctor.queue_unreadable", "params": {"path": str(qpath), "error": error}})
-
-    locks = []
-    for name, locate in LOCKS:
-        path = locate(data)
-        locks.append({"name": name, "path": str(path), "held": fsutil.held(path), "exists": _exists(path)})
-        if locks[-1]["held"] is None:
-            problems.append({"code": "doctor.lock_unknown", "params": {"name": name, "path": str(path)}})
-
-    worker = locks[0]["held"]  # worker.lock; None: not known, so no orphan is declared
-    orphans = queue["running"] if worker is False else []
+    problems += [{"code": "doctor.lock_unknown", "params": {"name": lock["name"], "path": lock["path"]}}
+                 for lock in locks if lock["held"] is None]
     if orphans:
         problems.append({"code": "doctor.orphans", "params": {"count": len(orphans),
                                                                "ids": ", ".join(str(i) for i in orphans)}})
@@ -112,6 +126,8 @@ def render(report: dict, lang: str | None = None) -> str:
     # Text output only: every value is made printable here (the JSON report stays raw).
     t = lambda key, **params: i18n.t(key, lang, **{k: _plain(v) for k, v in params.items()})
     lines = [t("doctor.title")]
+    if report.get("app"):
+        lines.append(t("doctor.app", app=report["app"]))
     machine = report.get("machine")
     if machine:
         if not machine["busy"]:
@@ -176,7 +192,7 @@ def main(argv=None) -> int:
         report = {"app": None, "machine": None, "queue": None, "orphans": [], "locks": [],
                   "problems": [{"code": "doctor.error", "params": {"message": exc.message(lang)}}]}
     if args.json:
-        print(json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False))
+        print(_json(report))
     else:
         print(render(report, lang))
     return 1 if report["problems"] else 0

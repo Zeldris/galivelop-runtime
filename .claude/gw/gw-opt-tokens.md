@@ -50,6 +50,10 @@ las crea una vez; desde entonces son del proyecto.
   1,27 M de entrada (95 % de caché); arranque fijo ~25 312 por llamada (32 %). Subagentes: `gw-worker` (sonnet) 13
   llamadas, 777 k; `gw-reviewer` (opus) 13 llamadas, 475 k, más su subagente anidado (opus) 10 llamadas, 421 k.
 
+- 2026-11-29, R8.2 (barrido de leves de `doctor.py`, local): 17 llamadas, contexto medio 79 784, 1,36 M de entrada
+  (95 % de caché); arranque fijo ~25 257 por llamada (32 %). Subagentes: `gw-worker` (sonnet) 15 llamadas, 1,04 M;
+  `gw-reviewer` (opus) 4 llamadas, 96 k, más su subagente anidado (opus) 8 llamadas, 314 k.
+
 ## Costes conocidos que no se pueden quitar
 
 - El arranque fijo de los conectores (`Claude_Docs`, `github`, `claude-code-remote`): en Claude cloud no se pueden
