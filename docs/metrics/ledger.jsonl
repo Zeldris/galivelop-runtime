@@ -521,3 +521,4 @@
 {"agent":"main","branch":"claude/leves-r7-r8","cacheRead":460246,"cacheWrite":5088,"date":"2026-12-01","input":12,"model":"claude-sonnet-5-5","output":1491,"recorded":"2026-12-01T22:30:06Z","refs":["R8.3"],"session":"c327bfe7"}
 {"agent":"main","branch":"claude/leves-r7-r8","cacheRead":118305,"cacheWrite":1291,"date":"2026-12-01","input":4,"model":"claude-sonnet-5-5","output":159,"recorded":"2026-12-01T22:30:09Z","refs":["R8.3"],"session":"c327bfe7"}
 {"agent":"main","branch":"claude/leves-r7-r8","cacheRead":747625,"cacheWrite":10492,"date":"2026-12-01","input":15,"model":"claude-sonnet-5-5","output":3469,"recorded":"2026-12-01T22:32:06Z","refs":["R8.3"],"session":"c327bfe7"}
+{"agent":"main","branch":"claude/leves-r7-r8","cacheRead":261665,"cacheWrite":1990,"date":"2026-12-01","input":4,"model":"claude-sonnet-5-5","output":1018,"recorded":"2026-12-01T22:32:34Z","refs":["R8.3"],"session":"c327bfe7"}
