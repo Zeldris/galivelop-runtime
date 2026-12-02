@@ -265,12 +265,13 @@ class Queue:
             data["entries"] = [e for e in data["entries"] if e["id"] not in drop]
         return recovered
 
-    def _txn(self, change, recover: bool = False, own_lock: bool = False):
+    def _txn(self, change, recover: bool = False, own_lock: bool = False, report: bool = False):
         """Locked read, `change(data)` (edits in place, returns the result), write if anything changed.
 
         `recover`: try the worker lock and, if free, recover ``running`` entries first. `own_lock`: the caller
         already holds the worker lock (the worker): recover without trying. Pruning always happens. A failed
-        write leaves the previous file (`fsutil.write_json` is atomic)."""
+        write leaves the previous file (`fsutil.write_json` is atomic). `report`: return ``{id: final state}`` of the
+        entries recovered (pruned ones too) instead of the result."""
         with fsutil.lock(self._path), contextlib.ExitStack() as stack:
             free = own_lock or (recover and stack.enter_context(self._no_worker()))
             data = self._load()
@@ -281,6 +282,8 @@ class Queue:
                 fsutil.write_json(self._path, data)
                 for entry in recovered:  # only once the recovery is stored
                     self._clean(entry)
+            if report:
+                return {e["id"]: e["state"] for e in recovered}
             return copy.deepcopy(result)
 
     def _clean(self, entry: dict) -> None:
@@ -290,9 +293,10 @@ class Queue:
             except Exception:  # a bad entry must not stop the recovery
                 pass
 
-    def recover_orphans(self) -> None:
-        """For the worker, which holds the worker lock: every ``running`` entry is dead; recover them all."""
-        self._txn(lambda data: None, own_lock=True)
+    def recover_orphans(self) -> dict:
+        """For the worker, which holds the worker lock: every ``running`` entry is dead; recover them all.
+        Returns ``{id: final state}`` of each one, also of those pruned in the same transaction."""
+        return self._txn(lambda data: None, own_lock=True, report=True)
 
     def _is_held(self, entry: dict):
         return None if self._held is None else self._held(entry)

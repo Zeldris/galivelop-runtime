@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/leves-r7-r8` |
-| **Fase / tarea** | R8.3 (barrido de leves R1.4/R4/R7/R8) hecha en la rama; revisión de código hecha (0 graves/medios, 3 leves a pending) y CI verde; retro `docs/records/retro-2026-12-01-r8-3.md` presentada, a la espera de la decisión de la persona sobre P1-P4. `0.1`-`0.4`, R5, R6.1-R6.4 y R7.1-R8.2 en `main`. Presupuesto de compactaciones: 0 |
-| **Último punto estable** | En la rama: R8.3 (`63ba23d`, 474 tests, CI verde). En `main`: R8.2 (barrido de leves de `grun doctor`, PR #15, `b5b4911`). |
-| **Siguiente paso** | Con la decisión de la persona sobre P1-P4 de la retro: escribir su `**Estado:**`, `bash .claude/gw/scripts/reviewed.sh`, push y PR a `main` con la skill `pr` (solo con su confirmación). Si P4 se acepta, R9.1 = barrido de `launcher.py`. Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
+| **Rama** | `claude/launcher-r9` |
+| **Fase / tarea** | R9 (R9.1 `launcher.py`, R9.2 `worker.py`) hecho en `claude/launcher-r9`, revisado (0 graves/medios, 2 leves a pending), retro decidida y CI verde; falta `reviewed.sh` y el PR a `main` con confirmación de la persona. `0.1`-`0.4`, R5, R6.1-R6.4 y R7.1-R8.3 en `main`. Presupuesto de compactaciones: 0 |
+| **Último punto estable** | R9.2 (barrido de `worker.py`) en `claude/launcher-r9`, tras R9.1. Antes, en la rama anterior: R8.3 (`63ba23d`, 474 tests, CI verde). En `main`: R8.2 (barrido de leves de `grun doctor`, PR #15, `b5b4911`). |
+| **Siguiente paso** | `bash .claude/gw/scripts/reviewed.sh`, push y PR a `main` de `claude/launcher-r9` con confirmación de la persona. Después R10.1: barrido de `grun/doctor.py` (leves de R8.2) y, si cabe, el `reason` de `worker.py` en `en.json`/`es.json`. Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (468 tests). |
 
 ## Autoría

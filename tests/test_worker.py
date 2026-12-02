@@ -491,6 +491,13 @@ class WorkerLockTests(WorkerBase):
                 w.run()
         self.assertEqual(cm.exception.code, "worker.already_running")
         self.assertEqual(cm.exception.params["path"], str(self.lock_path()))
+        self.assertEqual(cm.exception.params["reason"], "ENOLCK")
+
+    def test_a_busy_lock_carries_no_reason(self):
+        self.hold(self.lock_path())
+        with self.assertRaises(GrunError) as cm:
+            self.make().run()
+        self.assertNotIn("reason", cm.exception.params)
 
     def test_a_probe_that_lets_go_at_once(self):
         self.hold(self.lock_path(), HOLD_SH, "0.1")
@@ -658,6 +665,14 @@ class EventsTests(WorkerBase):
         self.assertEqual(self.q.list_entries(), [])
         orphan = [e for e in self.events() if e.get("event") == "OrphanRecovered"]
         self.assertEqual([(e["entry"], e["state"]) for e in orphan], [(1, "cancelled")])
+
+    def test_worker_uses_the_states_the_queue_reports(self):
+        self.add()
+        self.q.claim()
+        with mock.patch.object(self.q, "recover_orphans", return_value={7: "failed"}):
+            self.make().run()
+        orphan = [e for e in self.events() if e.get("event") == "OrphanRecovered"]
+        self.assertEqual([(e["entry"], e["state"]) for e in orphan], [(7, "failed")])
 
     def test_unwritable_log_does_not_stop_the_entry(self):
         self.add()

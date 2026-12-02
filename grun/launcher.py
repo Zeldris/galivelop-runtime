@@ -3,7 +3,8 @@
 Adapted from gimg@bc27219 gimg/service.py (`_Launcher`, `maybe_launch_worker`). It never imports an application: the
 queue and the worker command come from outside. It never raises, so a failed launch cannot fail a request or stop the
 service that calls it. The child it started and its backoff are kept per queue directory, shared by every `Launcher`
-of this process."""
+of this process. A started child is reaped by a daemon thread that waits on it (when the object has `wait`), so it
+does not stay a zombie until the next call; `poll()` keeps returning its code."""
 from __future__ import annotations
 
 import os
@@ -38,7 +39,12 @@ class Launcher:
     """`queue`: the application's `Queue` (it needs `queue.data`, and every entry of `list_runnable()` needs
     `entry["id"]`). `command`: the worker's argv. `log_path`: the file the worker's output is
     appended to. `popen` and `clock` are there for tests. `last_error`: the last failure reported, ``None`` again
-    after a successful launch."""
+    after a successful launch. `last_error` and the line on stderr carry the text of the exception (it can hold paths):
+    it is for the operator and must not be passed to an API.
+
+    `retry_after_s` and `clock` belong to each `Launcher` while the child is shared: the backoff is computed with the
+    values of the `Launcher` that judges the child's exit, so use the same values in every one of a queue. The key
+    (the resolved `queue.data`) is computed once in `__init__`: a symlink repointed afterwards leaves it stale."""
 
     def __init__(self, queue, command, *, log_path, lang=None, retry_after_s: float = RETRY_AFTER_FAILURE_S,
                  popen=subprocess.Popen, clock=time.monotonic):
@@ -61,12 +67,19 @@ class Launcher:
         whether one was launched."""
         with _lock:
             try:
+                # entries without a child whose backoff is over carry nothing: drop them (only this Launcher's
+                # clock is used, so another Launcher with a different clock may see its entry dropped or kept)
+                now = self._clock()
+                for key in [k for k, c in _children.items()
+                            if k != self._key and c.proc is None and now >= c.not_before]:
+                    del _children[key]
                 child = _children.setdefault(self._key, _Child())
                 if child.proc is not None:
                     code = child.proc.poll()
                     if code is None:
                         return False  # ours is starting or running
-                    if code != 0 or child.launched <= self._runnable_ids():
+                    # a pause before the worker claimed anything is not a failure of the worker
+                    if code != 0 or (child.launched <= self._runnable_ids() and not self.queue.is_paused()):
                         child.not_before = self._clock() + self.retry_after_s
                     child.proc = None  # only once judged: if reading the queue failed, the next call judges it
                 if self._clock() < child.not_before:
@@ -99,7 +112,10 @@ class Launcher:
         path.parent.mkdir(parents=True, exist_ok=True)
         fd = os.open(str(path), os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
         try:
-            return self._popen(self.command, stdin=subprocess.DEVNULL, stdout=fd, stderr=subprocess.STDOUT,
+            proc = self._popen(self.command, stdin=subprocess.DEVNULL, stdout=fd, stderr=subprocess.STDOUT,
                                start_new_session=True)
+            if callable(getattr(proc, "wait", None)):
+                threading.Thread(target=proc.wait, daemon=True).start()  # reaps it when it exits
+            return proc
         finally:
             os.close(fd)
