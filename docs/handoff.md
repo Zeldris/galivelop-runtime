@@ -10,8 +10,8 @@
 |---|---|
 | **Rama** | `claude/leves-r7-r8` |
 | **Fase / tarea** | R8.3 (barrido de leves R1.4/R4/R7/R8) hecha en la rama; revisión de código hecha (0 graves/medios, 3 leves a pending) y CI verde; retro `docs/records/retro-2026-12-01-r8-3.md` presentada, a la espera de la decisión de la persona sobre P1-P4. `0.1`-`0.4`, R5, R6.1-R6.4 y R7.1-R8.2 en `main`. Presupuesto de compactaciones: 0 |
-| **Último punto estable** | En la rama: R8.3 (`63ba23d`, 474 tests, CI verde). En `main`: R8.2 (barrido de leves de `grun doctor`, PR #15, `b5b4911`). |
-| **Siguiente paso** | R9.2 = barrido de `worker.py` (`worker.py:95` ENOLCK/EBADF como `worker.already_running`; `worker.py:130-138` estado del huérfano duplicado con `queue._recover`). Último punto estable de la rama `claude/launcher-r9`: R9.1 (barrido de `launcher.py`) hecho. Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
+| **Último punto estable** | R9.2 (barrido de `worker.py`) en `claude/launcher-r9`, tras R9.1. Antes, en la rama anterior: R8.3 (`63ba23d`, 474 tests, CI verde). En `main`: R8.2 (barrido de leves de `grun doctor`, PR #15, `b5b4911`). |
+| **Siguiente paso** | Cerrar el bloque R9 en `claude/launcher-r9`: revisión del diff contra `origin/main` (`/code-review`), retro y PR a `main` con confirmación de la persona. Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (468 tests). |
 
 ## Autoría

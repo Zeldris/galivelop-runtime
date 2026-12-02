@@ -253,6 +253,16 @@ class OrphanTests(QueueBase):  # invariant 9 (states)
         entry = self.q.get(1)
         self.assertEqual((entry["state"], entry["orphanCount"]), ("cancelled", 0))
 
+    def test_recover_orphans_reports_the_final_states(self):
+        self.q.keep_terminal = 0  # the cancelled one is pruned in the same transaction
+        self.add(3, batch=False)
+        for _ in range(3):
+            self.q.claim()
+        self.q.cancel(1)
+        self.assertEqual(self.q.recover_orphans(), {1: "cancelled", 2: "queued", 3: "queued"})
+        self.assertEqual(self.ids(), [2, 3])
+        self.assertEqual(self.q.recover_orphans(), {})
+
     def test_old_entry_without_count_counts_zero(self):
         self.add()
         self.q.claim()
