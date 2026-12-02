@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/launcher-r9` (fusionada) |
+| **Rama** | `claude/doctor-r10` (local, sin subir: falta confirmar rama de push) |
 | **Fase / tarea** | Sin tarea en curso. `0.1`-`0.4`, R5, R6.1-R6.4 y R7.1-R9.2 en `main`. Presupuesto de compactaciones: 0 |
 | **Último punto estable** | En `main`: R9.2 (barrido de leves de `launcher.py` y `worker.py`, PR #17, `29a9206`). |
-| **Siguiente paso** | R10.1: barrido de `grun/doctor.py` (leves de R8.2) y, si cabe, el `reason` de `worker.py` en `en.json`/`es.json` (aprobado en la retro de R9). Rama nueva `claude/<tema>` desde `origin/main`. Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
+| **Siguiente paso** | R10.1 hecho en la rama (doctor: re-sondeo de `worker.lock` tras la lectura fresca, `render` no dice «libre» con `busy` None; 482 tests). Falta, si cabe, el `reason` de `worker.py` en `en.json`/`es.json` (aprobado en la retro de R9). Rama nueva `claude/<tema>` desde `origin/main`. Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (468 tests). |
 
 ## Autoría

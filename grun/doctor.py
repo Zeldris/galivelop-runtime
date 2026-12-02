@@ -103,7 +103,8 @@ def diagnose(data, *, app: str | None = None) -> dict:
     orphans = _running(read[1]) if worker is False else []
     if orphans:  # the worker may have finished between the read and the probe: only what a fresh read confirms
         read = _read_queue(qpath)
-        orphans = sorted(set(orphans) & set(_running(read[1])))
+        locks[0]["held"] = worker = fsutil.held(Path(locks[0]["path"]))  # a worker may have started in between
+        orphans = sorted(set(orphans) & set(_running(read[1]))) if worker is False else []
 
     exists, entries, error = read
     counts = {}
@@ -133,7 +134,9 @@ def render(report: dict, lang: str | None = None) -> str:
         lines.append(t("doctor.app", app=report["app"]))
     machine = report.get("machine")
     if machine:
-        if not machine["busy"]:
+        if machine["busy"] is None:
+            lines.append(t("doctor.machine_unknown", path=machine["path"]))
+        elif not machine["busy"]:
             lines.append(t("doctor.machine_free", path=machine["path"]))
         elif machine["holder"]:
             h = machine["holder"]

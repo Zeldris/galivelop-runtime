@@ -10,6 +10,7 @@
   "doctor.machine_busy_unknown": "machine lock {path}: held (the holder left no record)",
   "doctor.machine_busy_undetermined": "cannot tell whether anyone holds the machine lock {path} (it cannot be opened)",
   "doctor.machine_free": "machine lock {path}: free",
+  "doctor.machine_unknown": "machine lock {path}: state unknown (could not be probed)",
   "doctor.machine_holder_unknown": "someone holds the machine lock {path} but left no readable record",
   "doctor.ok": "No problems found.",
   "doctor.orphans": "{count} orphaned running entries (no worker is alive): {ids}",
