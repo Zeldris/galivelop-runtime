@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/launcher-r9` |
-| **Fase / tarea** | R9 (R9.1 `launcher.py`, R9.2 `worker.py`) hecho en la rama, CI de R9.1 verde; falta revisión de código, retro y PR a `main`. `0.1`-`0.4`, R5, R6.1-R6.4 y R7.1-R8.3 en `main`. Presupuesto de compactaciones: 0 |
+| **Fase / tarea** | R9 (R9.1 `launcher.py`, R9.2 `worker.py`) hecho en `claude/launcher-r9`, revisado (0 graves/medios, 2 leves a pending), retro decidida y CI verde; falta `reviewed.sh` y el PR a `main` con confirmación de la persona. `0.1`-`0.4`, R5, R6.1-R6.4 y R7.1-R8.3 en `main`. Presupuesto de compactaciones: 0 |
 | **Último punto estable** | R9.2 (barrido de `worker.py`) en `claude/launcher-r9`, tras R9.1. Antes, en la rama anterior: R8.3 (`63ba23d`, 474 tests, CI verde). En `main`: R8.2 (barrido de leves de `grun doctor`, PR #15, `b5b4911`). |
-| **Siguiente paso** | Cerrar el bloque R9 en `claude/launcher-r9`: revisión del diff contra `origin/main` (`/code-review`), retro y PR a `main` con confirmación de la persona. Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
+| **Siguiente paso** | `bash .claude/gw/scripts/reviewed.sh`, push y PR a `main` de `claude/launcher-r9` con confirmación de la persona. Después R10.1: barrido de `grun/doctor.py` (leves de R8.2) y, si cabe, el `reason` de `worker.py` en `en.json`/`es.json`. Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (468 tests). |
 
 ## Autoría
