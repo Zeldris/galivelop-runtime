@@ -11,7 +11,7 @@
 | **Rama** | `claude/doctor-r10` (subida) |
 | **Fase / tarea** | Sin tarea en curso. `0.1`-`0.4`, R5, R6.1-R6.4 y R7.1-R9.2 en `main`. Presupuesto de compactaciones: 0 |
 | **Último punto estable** | En `main`: R9.2 (barrido de leves de `launcher.py` y `worker.py`, PR #17, `29a9206`). |
-| **Siguiente paso** | R10 completo en la rama (R10.1 doctor, R10.2 `worker.lock_failed` con `{reason}`; 483 tests). Falta: CI de la subida, `/code-review` y las tres fases antes de `main` (solo con confirmación). Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
+| **Siguiente paso** | R10 en PR a `main` (retro decidida: P1 test de códigos de error aplicado, P2 R11.1 apuntada en `pending.md`). Después, R11.1. Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (468 tests). |
 
 ## Autoría
