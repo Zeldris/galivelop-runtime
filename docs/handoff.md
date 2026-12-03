@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/doctor-r10` (subida) |
-| **Fase / tarea** | Sin tarea en curso. `0.1`-`0.4`, R5, R6.1-R6.4 y R7.1-R9.2 en `main`. Presupuesto de compactaciones: 0 |
-| **Último punto estable** | En `main`: R9.2 (barrido de leves de `launcher.py` y `worker.py`, PR #17, `29a9206`). |
-| **Siguiente paso** | R10 en PR a `main` (retro decidida: P1 test de códigos de error aplicado, P2 R11.1 apuntada en `pending.md`). Después, R11.1. Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (468 tests). |
+| **Rama** | `claude/doctor-r10` (fusionada) |
+| **Fase / tarea** | Sin tarea en curso. `0.1`-`0.4`, R5, R6.1-R6.4 y R7.1-R10.2 en `main`. Presupuesto de compactaciones: 0 |
+| **Último punto estable** | En `main`: R10 (doctor y `worker.lock_failed`, PR #18, `2302bbe`). |
+| **Siguiente paso** | R11.1: barrido de leves de `i18n.t()` y `GrunError` (ver `pending.md`). Rama nueva `claude/<tema>` desde `origin/main`. Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (485 tests). |
 
 ## Autoría
 
