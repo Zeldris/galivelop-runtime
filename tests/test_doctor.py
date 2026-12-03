@@ -194,10 +194,14 @@ class DiagnoseTests(DoctorBase):
 
     def diagnose_changing_queue(self, change, worker=False):
         """`diagnose` where `change` rewrites the queue while worker.lock is probed; also the number of queue reads."""
+        calls = []
+
         def held(path):
             if path.name != "worker.lock":
                 return False
-            change()
+            if not calls:  # the change happens once, between the first probe and the fresh read
+                calls.append(path)
+                change()
             return worker
 
         with mock.patch("grun.fsutil.held", side_effect=held), \
@@ -216,6 +220,21 @@ class DiagnoseTests(DoctorBase):
             [self.entry(1, "done"), self.entry(2, "running"), self.entry(3, "running")]))
         self.assertEqual((report["orphans"], report["queue"]["running"], reads), ([2], [2, 3], 2))
         self.assertEqual(report["problems"], [{"code": "doctor.orphans", "params": {"count": 1, "ids": "2"}}])
+
+    def test_a_worker_that_starts_before_the_fresh_read_ends_leaves_no_orphans(self):
+        self.write_queue([self.entry(1, "running")])
+        probes = iter([False, True])
+        with mock.patch("grun.fsutil.held", side_effect=lambda path: next(probes) if path.name == "worker.lock" else False):
+            report = doctor.diagnose(self.data)
+        self.assertEqual((report["orphans"], report["locks"][0]["held"], report["problems"]), ([], True, []))
+
+    def test_render_does_not_call_an_unprobed_machine_lock_free(self):
+        with mock.patch("grun.machine_lock.busy", return_value=None):
+            report = doctor.diagnose(self.data)
+        for lang, word in (("en", "unknown"), ("es", "desconocido")):
+            text = doctor.render(report, lang)
+            self.assertIn(word, text.splitlines()[1])
+            self.assertNotIn("free" if lang == "en" else "libre", text.splitlines()[1])
 
     def test_unreadable_or_removed_fresh_read_declares_no_orphans(self):
         qpath = paths.queue_path(self.data)

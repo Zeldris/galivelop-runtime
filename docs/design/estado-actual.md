@@ -73,7 +73,7 @@ Lo que hay hoy en los repos vecinos y en lo que se apoya el [DDD](ddd.md). Se co
   (`V/paths.py:15-27`).
 - **Códigos de error en uso** que hay que respetar:
   - `queue.unknown|corrupt|not_cancellable|not_running|bad_state|bad_move|not_movable|batch_not_found|bad_progress`;
-  - `worker.already_running|unexpected`, `engine.failed|timeout|low_memory` y `machine_lock.unavailable`;
+  - `worker.already_running|lock_failed|unexpected`, `engine.failed|timeout|low_memory` y `machine_lock.unavailable`;
   - `path.*`, de `check_relative`, que es igual en las dos.
 
   `invalid_transition`, `non_local_host` y `orphaned` no existen todavía.

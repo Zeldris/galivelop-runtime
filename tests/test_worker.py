@@ -489,9 +489,21 @@ class WorkerLockTests(WorkerBase):
         with mock.patch("fcntl.flock", side_effect=OSError(errno.ENOLCK, "no locks")):
             with self.assertRaises(GrunError) as cm:
                 w.run()
-        self.assertEqual(cm.exception.code, "worker.already_running")
+        self.assertEqual(cm.exception.code, "worker.lock_failed")
         self.assertEqual(cm.exception.params["path"], str(self.lock_path()))
         self.assertEqual(cm.exception.params["reason"], "ENOLCK")
+        for lang, word in (("en", "ENOLCK"), ("es", "ENOLCK")):
+            self.assertIn(word, cm.exception.message(lang))
+        self.assertNotIn("already", cm.exception.message("en"))
+
+    def test_an_unopenable_lock_file_says_why_not_already_running(self):
+        self.add()
+        w = self.make()
+        with mock.patch("os.open", side_effect=PermissionError(errno.EACCES, "denied")):
+            with self.assertRaises(GrunError) as cm:
+                w.run()
+        self.assertEqual((cm.exception.code, cm.exception.params["reason"]), ("worker.lock_failed", "EACCES"))
+        self.assertIn("EACCES", cm.exception.message("es"))
 
     def test_a_busy_lock_carries_no_reason(self):
         self.hold(self.lock_path())

@@ -27,6 +27,11 @@ def _ms(seconds: float) -> int:
     return int(round(seconds * 1000))
 
 
+def _reason(exc: OSError) -> str:
+    """The errno name of `exc` (ENOLCK, EACCES...), or its number, or its text when it has none."""
+    return errno.errorcode.get(exc.errno, str(exc.errno if exc.errno is not None else exc))
+
+
 class Worker:
     def __init__(self, queue, engine, *, app: str, load_profile, order_store=None, log_path=None, lang=None,
                  memory_poll_s: float = 0.5):
@@ -83,7 +88,7 @@ class Worker:
             path.parent.mkdir(parents=True, exist_ok=True)
             fd = os.open(str(path), os.O_RDWR | os.O_CREAT, 0o600)
         except OSError as exc:
-            raise GrunError("worker.already_running", path=str(path)) from exc
+            raise GrunError("worker.lock_failed", path=str(path), reason=_reason(exc)) from exc
         start = time.monotonic()
         try:
             while True:
@@ -92,8 +97,7 @@ class Worker:
                     return fd
                 except OSError as exc:
                     if exc.errno not in (errno.EAGAIN, errno.EACCES):  # ENOLCK, EBADF...: not a lock held by another
-                        reason = errno.errorcode.get(exc.errno, str(exc.errno))
-                        raise GrunError("worker.already_running", path=str(path), reason=reason) from exc
+                        raise GrunError("worker.lock_failed", path=str(path), reason=_reason(exc)) from exc
                 elapsed = time.monotonic() - start
                 if elapsed >= PROBE_PATIENCE_S or (elapsed >= LOCK_PATIENCE_S and not self._only_probes(path)):
                     raise GrunError("worker.already_running", path=str(path))
@@ -133,7 +137,7 @@ class Worker:
 
     def run(self, once: bool = False) -> int:
         """Treat queued entries until there are none (or one, with `once`); returns how many. Raises only
-        ``worker.already_running``."""
+        ``worker.already_running`` or ``worker.lock_failed``."""
         fd = self._take_worker_lock()
         old = self._install_signals()
         count = 0
