@@ -76,6 +76,7 @@
   "error.vendor.unreadable": "no se puede leer un archivo de la copia: {file}",
   "error.vendor.not_vendored": "{path} existe y no es una copia vendorizada de grun (no tiene VENDOR.json): no se ha tocado nada",
   "error.worker.already_running": "ya hay un trabajador en marcha ({path})",
+  "error.worker.lock_failed": "no se pudo tomar el candado del trabajador {path}: {reason}",
   "error.worker.unexpected": "error inesperado del trabajador: {message}",
   "launcher.failed": "no se pudo lanzar el trabajador: {reason}",
   "worker.finish_failed": "no se pudo cerrar la entrada {id} de la cola: {reason}",

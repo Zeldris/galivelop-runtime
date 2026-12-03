@@ -76,6 +76,7 @@
   "error.vendor.unreadable": "a file of the copy cannot be read: {file}",
   "error.vendor.not_vendored": "{path} exists and is not a vendored grun copy (it has no VENDOR.json): nothing was touched",
   "error.worker.already_running": "a worker is already running ({path})",
+  "error.worker.lock_failed": "could not take the worker lock {path}: {reason}",
   "error.worker.unexpected": "unexpected worker error: {message}",
   "launcher.failed": "could not launch the worker: {reason}",
   "worker.finish_failed": "could not finish queue entry {id}: {reason}",
