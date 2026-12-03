@@ -137,7 +137,7 @@ class Worker:
 
     def run(self, once: bool = False) -> int:
         """Treat queued entries until there are none (or one, with `once`); returns how many. Raises only
-        ``worker.already_running``."""
+        ``worker.already_running`` or ``worker.lock_failed``."""
         fd = self._take_worker_lock()
         old = self._install_signals()
         count = 0
