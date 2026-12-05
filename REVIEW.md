@@ -122,3 +122,11 @@ creada.
 - Una respuesta HTTP que se escribe sin leer el cuerpo de la petición (404, 405, errores previos a la lectura) lo
   descarta antes, o se asume que el cliente verá un reset en vez de la respuesta. El test de eso reduce `SO_RCVBUF` y
   `SO_SNDBUF`: con los buffers del loopback por defecto pasa también sin el arreglo. (criterio)
+- Un programa que envuelve una orden (`grun hold`, como `flock(1)` y `timeout(1)`) (criterio):
+  - pone SIGCHLD a `SIG_DFL` al empezar: heredado como ignorado, `Popen.poll()` da ECHILD y el código de la orden se
+    pierde;
+  - deja a la orden los descriptores heredados (`close_fds=False`; los propios, con `os.set_inheritable`): `pass_fds`
+    fuerza `close_fds=True` y rompe `<(…)`, el jobserver de `make` y `LISTEN_FDS`;
+  - con la orden muerta por SIGINT, SIGQUIT, SIGTERM o SIGHUP, suelta lo que tiene, vuelve a la acción por defecto y se
+    mata con la misma señal: salir con 128+N no para un bucle de bash;
+  - una señal al grupo llega a la orden directa y reenviada: lo que se reenvía, documentado (Q-55) y con test.

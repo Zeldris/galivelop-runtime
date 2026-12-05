@@ -323,8 +323,11 @@
     "severity": "warn"
   },
   "testMap": {
-    "rules": [],
-    "command": ""
+    "rules": [
+      {"paths": "^grun/(?P<m>\\w+)\\.py$", "tests": ["tests/test_{m}.py"]},
+      {"paths": "^tests/test_\\w+\\.py$", "tests": ["{path}"]}
+    ],
+    "command": "python3 -m unittest {files}"
   },
   "plan": [
     "docs/roadmap.md"
