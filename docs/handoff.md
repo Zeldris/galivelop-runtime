@@ -11,7 +11,7 @@
 | **Rama** | `claude/plazas` (desde `origin/main` `a4bbce4`, 2026-12-05) |
 | **Fase / tarea** | R12.4 (plazas, D-20, D-21; ficha `docs/tasks/R12.4.md`): tramo A (`b4a3d23`) y tramo B parte 1 (`grun hold` con varios recursos, fusión `6d1f50e`) hechos y revisados (1 medio arreglado en cada uno; leves en `pending.md`); falta el punto 5. R12.3 en `main` (PR #21, fusión `a4bbce4`). Presupuesto de compactaciones: 1 |
 | **Último punto estable** | En `main`: R12.3 (registro y `grun status`, PR #21, fusión `a4bbce4`; confirmada por la persona el 2026-12-05, CI en verde en `05e683a`). |
-| **Siguiente paso** | Tramo B parte 2 de R12.4 (ficha, punto 5: recursos en `grun status` y `grun doctor`, `schemas/grun.status.0.json`) a un `gw-worker` `opus medium`; revisarlo con `gw-reviewer` `opus`. Pendiente aparte: instalador con Freya. |
+| **Siguiente paso** | Tramo B parte 2 de R12.4 (punto 5) escrito en `agent/R12.4-status` (`fc2560a`, local) y en revisión con `gw-reviewer`: arreglar lo grave o medio, fusionar con `merge-branch.sh`, apuntar leves. Q-77 abierta (plazas altas ocupadas tras bajar la capacidad). Pendiente aparte: instalador con Freya. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde con `check.sh` sobre la fusión `6d1f50e`. |
 
 ## Autoría

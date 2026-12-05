@@ -686,3 +686,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: --evict-ollama sin gpu en la lista es error de uso (125); un recurso repetido en la lista se toma una vez; --timeout cubre la toma de todos y, si vence, se sueltan las ya tomadas
 - Answer: a
 - Answered: 2026-12-05
+
+## Q-77
+- Refs: R12.4
+- Status: open
+- Asked: 2026-12-05
+- Question: Si se baja la capacidad de un recurso con alguien dentro de una plaza alta (Q-75), grun status y grun doctor no muestran esa plaza. ¿Se listan también las plazas altas ocupadas?
+- Recommendation: a) sí: listarlas mientras sigan ocupadas, con un aviso status.slot_over_capacity (lectura pura de slots/<recurso>/); b) no: dejarlo como dice hoy el protocolo (solo 0..capacidad-1)
