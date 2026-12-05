@@ -119,6 +119,28 @@ def waits() -> list:
     return _scan(waiting_dir())
 
 
+def findings() -> list:
+    """What `grun status` and `grun doctor` warn about, one implementation for both: ``[{"code", "params"}]`` with
+    ``code`` ``port_repeated`` (two live records of different processes with the same port) or ``dead_record`` (an
+    application or wait record whose process is dead, or a file that is not a record). A pure read."""
+    out, live = [], {}
+    for kind, items in (("app", records()), ("wait", waits())):
+        for item in items:
+            record = item["record"]
+            if not item["alive"]:
+                out.append({"code": "dead_record", "params": {
+                    "path": item["path"], "kind": kind if record is not None else "corrupt",
+                    "app": (record or {}).get("app") or "?", "pid": (record or {}).get("pid", "?")}})
+            elif kind == "app" and isinstance(record.get("port"), int) and not isinstance(record["port"], bool):
+                live.setdefault(record["port"], []).append(record)
+    for port in sorted(live):
+        pids = {r.get("pid") for r in live[port]}
+        if len(pids) > 1:
+            who = ", ".join("%s (pid %s)" % (r.get("app"), r.get("pid")) for r in live[port])
+            out.append({"code": "port_repeated", "params": {"port": port, "apps": who}})
+    return out
+
+
 # -- applications ----------------------------------------------------------------------------------------------------
 
 def _record_path(app: str) -> Path:

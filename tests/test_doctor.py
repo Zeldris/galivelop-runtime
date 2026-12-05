@@ -9,7 +9,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from grun import doctor, machine_lock, paths
+from grun import doctor, fsutil, machine_lock, paths, registry
 
 ROOT = Path(__file__).resolve().parent.parent
 HOLD_EX = (  # another process holding a lock file exclusively
@@ -289,6 +289,50 @@ class DiagnoseTests(DoctorBase):
         self.write_queue([self.entry(1, "running")])
         report = doctor.diagnose(self.data)
         self.assertEqual(json.loads(json.dumps(report)), report)
+
+
+class RegistryProblemTests(DoctorBase):
+    """R12.3: the two registry warnings are problems of `doctor` (the same implementation as `grun status`)."""
+
+    def app(self, app, pid, port=None, start=None):
+        record = {"schema": "grun.app/0", "app": app, "pid": pid, "pidStart": start, "roles": ["server"],
+                  "port": port, "data": None, "version": "0", "since": "2026-01-01T00:00:00Z"}
+        fsutil.write_json(paths.state_dir() / "apps" / ("%s-%d.json" % (app, pid)), record, mode=0o600)
+
+    def dead_pid(self):
+        proc = subprocess.Popen([sys.executable, "-c", "pass"])
+        proc.wait()
+        return proc.pid
+
+    def sleeper(self):
+        proc = self.spawn("import time; print('held', flush=True); time.sleep(60)")
+        return proc.pid
+
+    def test_repeated_port_is_a_problem_and_exit_1(self):
+        self.app("gimg", self.sleeper(), port=8765)
+        self.app("gvoice", self.sleeper(), port=8765)
+        report = doctor.diagnose(self.data)
+        self.assertEqual(self.codes(report), ["doctor.port_repeated"])
+        self.assertEqual(report["problems"][0]["params"]["port"], 8765)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = doctor.main(["doctor", "--data", str(self.data), "--lang", "en"])
+        self.assertEqual(code, 1)
+        self.assertIn("port 8765 is used by two live processes", out.getvalue())
+
+    def test_dead_and_corrupt_records_are_problems_and_nothing_is_removed(self):
+        self.app("gimg", self.dead_pid(), start=1)
+        junk = paths.state_dir() / "apps" / "junk-1.json"
+        junk.write_text("[", encoding="utf-8")
+        before = tree(self.state)
+        report = doctor.diagnose(self.data)
+        self.assertEqual(self.codes(report), ["doctor.dead_record"] * 2)
+        self.assertEqual(tree(self.state), before)
+
+    def test_live_records_with_different_ports_are_no_problem(self):
+        self.app("gimg", self.sleeper(), port=8765)
+        self.app("gvoice", self.sleeper(), port=8766)
+        self.assertEqual(doctor.diagnose(self.data)["problems"], [])
 
 
 class MainTests(DoctorBase):

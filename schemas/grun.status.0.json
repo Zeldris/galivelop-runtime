@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "grun.status/0",
+  "title": "grun.status/0 (provisional: R12.3)",
+  "description": "The report of `grun status --json`: the holder and the live waits of the gpu, the live application records with their queue counters, Ollama, and the warnings. A pure read; informative only (invariant 17). Readers must ignore unknown fields.",
+  "type": "object",
+  "required": ["schema", "resources", "apps", "ollama", "warnings"],
+  "properties": {
+    "schema": {"const": "grun.status/0"},
+    "resources": {
+      "type": "object",
+      "required": ["gpu"],
+      "properties": {
+        "gpu": {
+          "type": "object",
+          "required": ["busy", "holder", "waits"],
+          "properties": {
+            "busy": {"type": ["boolean", "null"]},
+            "holder": {"type": "object"},
+            "waits": {"type": "array", "items": {"$ref": "#/$defs/wait"}}
+          }
+        }
+      }
+    },
+    "apps": {"type": "array", "items": {"$ref": "#/$defs/app"}},
+    "ollama": {
+      "type": "object",
+      "required": ["url", "reachable", "loaded"],
+      "properties": {
+        "url": {"type": "string"},
+        "reachable": {"type": "boolean"},
+        "loaded": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "params"],
+        "properties": {
+          "code": {"enum": ["status.port_repeated", "status.dead_record"]},
+          "params": {"type": "object"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "wait": {
+      "type": "object",
+      "required": ["app", "pid", "resource", "entry", "since"],
+      "properties": {
+        "app": {"type": ["string", "null"]},
+        "pid": {"type": "integer", "minimum": 1},
+        "resource": {"type": "string"},
+        "entry": {"type": ["string", "integer", "null"]},
+        "since": {"type": "string"}
+      }
+    },
+    "app": {
+      "type": "object",
+      "required": ["app", "pid", "roles", "port", "data", "since", "queue"],
+      "properties": {
+        "app": {"type": "string"},
+        "pid": {"type": "integer", "minimum": 1},
+        "roles": {"type": "array", "items": {"enum": ["server", "worker", "hold"]}},
+        "port": {"type": ["integer", "null"], "minimum": 1},
+        "data": {"type": ["string", "null"]},
+        "since": {"type": "string"},
+        "queue": {
+          "type": ["object", "null"],
+          "required": ["exists", "readable", "counts"],
+          "properties": {
+            "exists": {"type": "boolean"},
+            "readable": {"type": "boolean"},
+            "counts": {"type": "object"}
+          }
+        }
+      }
+    }
+  }
+}

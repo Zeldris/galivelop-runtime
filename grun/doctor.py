@@ -12,7 +12,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import fsutil, i18n, machine_lock, paths
+from . import fsutil, i18n, machine_lock, paths, registry
 from .errors import GrunError
 
 STATES = ("queued", "running", "done", "failed", "cancelled")  # as in `queue.STATES`
@@ -121,6 +121,7 @@ def diagnose(data, *, app: str | None = None) -> dict:
     if orphans:
         problems.append({"code": "doctor.orphans", "params": {"count": len(orphans),
                                                                "ids": ", ".join(str(i) for i in orphans)}})
+    problems += [{"code": "doctor." + f["code"], "params": f["params"]} for f in registry.findings()]
     return {"app": app, "machine": machine, "queue": queue, "orphans": orphans, "locks": locks, "problems": problems}
 
 
