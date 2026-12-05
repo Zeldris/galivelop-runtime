@@ -78,22 +78,26 @@ copia de `machine_lock.py`» no tiene objeto y la prueba de gimg de la versión 
 
 | Id | Qué | Estado |
 |---|---|---|
-| R12.1 | **Diseño:** inventario de ejecución, ADR 0001, DDD borrador 3 (§9, D-18..D-26), glosario y este roadmap. Sin código | en curso |
+| R12.1 | **Diseño:** inventario de ejecución, ADR 0001, DDD borrador 3 (§9, D-18..D-26), glosario y este roadmap. Sin código | hecho en la rama (Q-35..Q-44 respondidas) |
 | R12.2 | **`grun hold gpu -- <orden>`** (D-22): titular escrito, descriptores heredados por la orden, espera cancelable, `--timeout`, `--evict-ollama` (D-7); invariante 18 | pendiente |
 | R12.3 | **Registro y `grun status`** (D-23): `grun.app/0`, esperas en `<state>/waiting/`, `grun.status/0` en texto y JSON; `grun doctor` avisa de puertos repetidos y registros muertos | pendiente |
 | R12.4 | **Plazas** (D-20, D-21): `grun.slot/1`, `resources.json`, recurso `cpu`, varios recursos en orden fijo en `grun hold`; invariantes 15-17 | pendiente |
-| R12.5 | **Política de Ollama** (D-24): documento de la política; `grun doctor` y `grun status` avisan de modelos cargados sin titular de `gpu` | pendiente; espera Q-41 |
+| R12.5 | **Política de Ollama** (D-24): documento de la política; `grun doctor` y `grun status` avisan de modelos cargados sin titular de `gpu` | pendiente |
 
-**Tareas externas** (las hace cada repo, no `grun`; cómo se les entregan: Q-44):
+**Tareas externas** (las hace cada repo, no `grun`; Q-44: cuando la pieza de `grun` está en `main`, la persona abre una sesión en ese repo con el texto de su
+tarea externa):
 - **gimg:** tomar `gpu` (R2, D-17: sigue sin hacer en su `main`); con R12.3, registrarse.
 - **gdev:** bancos, tareas y `llama-server` dentro de `grun hold gpu` (o con `grun` vendorizado); su unidad de Ollama,
-  según D-24 y Q-41.
+  única de la máquina (D-24, Q-41).
 - **WMF:** `ollamaQueue.ts` y la cola de embeddings por `grun.lock/1` o `grun hold gpu` (R5, D-3);
   `image-generator/scripts/generar.sh` con `grun hold gpu --evict-ollama`.
-- **GVE:** dejar el puerto 8765, que es de gvoice (Q-42); pasar por `gpu` cuando llame a Ollama.
+- **GVE:** pasar del puerto 8765, que es de gvoice, a otro (8766, por ejemplo; Q-42); pasar por `gpu` cuando llame a Ollama.
 - **gworld:** comprobar que su copia de `grun.lock/1` cumple el protocolo, o vendorizar `grun`.
-- **`scripts/abrir-opencode.sh`** (en `Desarrollos`, fuera de los repos): quitar `OLLAMA_KEEP_ALIVE=-1` (D-24).
-- **Galivelop-workflow:** el check pesado dentro de `grun hold cpu`, cuando exista R12.4 (opcional).
+- **Instalador-WMF-Tarkor:** usar el Ollama de la máquina cuando ya existe y no levantar un segundo (D-24, Q-41).
+- **`scripts/abrir-opencode.sh`** (en `Desarrollos`, fuera de los repos): quitar `OLLAMA_KEEP_ALIVE=-1` y no arrancar
+  otro Ollama (D-24, Q-41).
+- **Galivelop-workflow:** sumar el gasto de Claude Code de todos los repos (D-26, Q-43); el check pesado dentro de
+  `grun hold cpu`, cuando exista R12.4 (opcional).
 - **ADE (T18, T27) y GVTerm (T23):** leer `grun status --json`.
 - **forge:** su `QueuePort` y su `MachinePort` sobre `grun` cuando tenga código.
 

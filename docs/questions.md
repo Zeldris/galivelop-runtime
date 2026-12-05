@@ -365,28 +365,36 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-41
 - Refs: R12.1
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: Ollama (D-24): ¿quién instala y arranca el único Ollama de la máquina?
 - Recommendation: la unidad galivelop-ollama.service de gdev es el único Ollama de esta máquina; el instalador de WMF usa el externo cuando lo hay (ya tiene ollama_externo) y abrir-opencode.sh no arranca otro
+- Answer: ok
+- Answered: 2026-12-05
 
 ## Q-42
 - Refs: R12.1
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: Puerto 8765, que usan gvoice y GVE: ¿cuál se mueve?
 - Recommendation: GVE se mueve (por ejemplo a 8766): se lanza con start.sh y ya acepta el puerto; gvoice se queda en 8765. R12.3 avisará de los choques futuros
+- Answer: ok
+- Answered: 2026-12-05
 
 ## Q-43
 - Refs: R12.1
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: Claude Code (D-26): ¿dónde se suma el gasto de todos los repos?
 - Recommendation: en Galivelop-workflow, dueño del ledger y de gw-metrics; grun status solo lo muestra si existe
+- Answer: ok
+- Answered: 2026-12-05
 
 ## Q-44
 - Refs: R12.1
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: Tareas externas: ¿cómo se entregan a cada repo?
 - Recommendation: cuando la pieza de grun está en main, la persona abre una sesión en ese repo con el texto de su tarea externa del roadmap; grun nunca escribe en otros repos
+- Answer: ok
+- Answered: 2026-12-05
