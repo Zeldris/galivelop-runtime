@@ -653,3 +653,6 @@
 {"agent":"main","branch":"claude/hold-gpu","cacheRead":205434,"cacheWrite":2735,"date":"2026-12-05","input":6,"model":"claude-opus-5-5","output":1342,"recorded":"2026-12-05T17:32:48Z","refs":["R12.2"],"session":"3eab75cb"}
 {"agent":"main","branch":"claude/hold-gpu","cacheRead":898191,"cacheWrite":22339,"date":"2026-12-05","input":28,"model":"claude-opus-5-5","output":10222,"recorded":"2026-12-05T17:38:40Z","refs":["R12.2"],"session":"3eab75cb"}
 {"agent":"main","branch":"claude/hold-gpu","cacheRead":1704155,"cacheWrite":15775,"date":"2026-12-05","input":38,"model":"claude-opus-5-5","output":7319,"recorded":"2026-12-05T17:51:00Z","refs":["R12.2"],"session":"3eab75cb"}
+{"agent":"main","branch":"claude/hold-gpu","cacheRead":1221453,"cacheWrite":8196,"date":"2026-12-05","input":26,"model":"claude-opus-5-5","output":3863,"recorded":"2026-12-05T17:55:27Z","refs":["R12.2"],"session":"3eab75cb"}
+{"agent":"main","branch":"claude/hold-gpu","cacheRead":116358,"cacheWrite":1201,"date":"2026-12-05","input":2,"model":"claude-opus-5-5","output":383,"recorded":"2026-12-05T17:55:43Z","refs":["R12.2"],"session":"3eab75cb"}
+{"agent":"main","branch":"claude/hold-gpu","cacheRead":353879,"cacheWrite":1259,"date":"2026-12-05","input":8,"model":"claude-opus-5-5","output":344,"recorded":"2026-12-05T17:56:23Z","refs":["R12.2"],"session":"3eab75cb"}
