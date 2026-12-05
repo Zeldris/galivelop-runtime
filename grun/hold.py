@@ -26,7 +26,7 @@ import subprocess
 import sys
 import time
 
-from . import i18n, machine_lock, ollama, paths
+from . import i18n, machine_lock, ollama, paths, registry
 from .errors import GrunError
 
 EXIT_TIMEOUT = 75  # the same as the `flock -E 75` recipe of grun.lock/1
@@ -245,7 +245,10 @@ def _hold(args, order, lang):
             _say("hold.waiting", lang, resource="gpu", holder=_holder_text(lang))
 
     ran = False  # the order ran: a terminal signal that arrives late already reached it
-    with _blocked() as (mask, late):
+    # With --app, the process is registered as `hold` of that application while it runs (informative only: a
+    # registry that fails changes nothing, invariant 17). Inside `_blocked`, so a signal cannot cut a write.
+    registration = registry.registered(args.app, "hold") if args.app else contextlib.nullcontext()
+    with _blocked() as (mask, late), registration:
         try:
             with machine_lock.hold(should_cancel, on_wait, app=args.app):
                 taken.append(True)

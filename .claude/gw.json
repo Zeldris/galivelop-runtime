@@ -302,6 +302,13 @@
         "sessionModel": "medium",
         "sessionEffort": "medium",
         "subagentModel": "sonnet medium"
+      },
+      {
+        "case": "Código nuevo que lee archivos que escriben otros procesos (registro, candados, esperas, estado de la máquina)",
+        "skill": "gw-orchestrate-dealer",
+        "sessionModel": "medium",
+        "sessionEffort": "medium",
+        "subagentModel": "opus medium"
       }
     ]
   },

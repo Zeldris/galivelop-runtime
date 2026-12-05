@@ -23,6 +23,8 @@ las crea una vez; desde entonces son del proyecto.
 - Para un barrido: `grep -n` de la leve en `pending.md` y leer solo el rango del script que nombra, no `cat` del script entero junto a `pending.md` (R9: ~79 k arrastrados). El worker sí lee el script entero.
 - La implementación de un módulo nuevo con el diseño cerrado va a un `gw-worker` (`gw-orchestrate-dealer`); la sesión
   principal planea y revisa (R12.2: implementada en la sesión, contexto medio 116 k y techo 158 k, a 2 k de compactar).
+- Una tarea en tramos pide `/clear` tras cada tramo revisado y subido, no solo al cerrarla (R12.3: el tramo B y sus
+  arreglos corrieron con el contexto entre 110 k y 156 k; ~2 M de entrada por tarea de dos tramos).
 - En la sesión principal, nada de `cat` de varios archivos enteros al empezar una tarea: `grep -n` de firmas y
   secciones y `sed -n` del rango; el worker los lee enteros (R12.2: dos `cat` múltiples, ~490 k arrastrados).
 
@@ -65,6 +67,9 @@ las crea una vez; desde entonces son del proyecto.
 - 2026-12-05, R12.2 (`grun hold`, local, Opus): implementación 49 llamadas, contexto medio 115 990, 5,68 M; arreglos
   36 llamadas, contexto medio 87 128, 3,14 M; `gw-worker` (opus, tandas A y B) 41 llamadas, 3,37 M; revisiones
   (`gw-reviewer` + `/code-review` anidado, opus) 48 llamadas, 2,44 M. Total 14,6 M de entrada, sin compactación.
+- 2026-12-05, R12.3 (registro y `grun status`, local, Opus, implementación en `gw-worker`): sesión 75 llamadas,
+  contexto medio 108 856 (suelo 46 k, techo 156 k), 8,16 M; workers tramo A (opus) 1,39 M y B (sonnet) 1,16 M;
+  revisores 0,61 M. Total 11,3 M (−23 % frente a R12.2). Lecturas de orientación al empezar: ~520 k arrastrados.
 
 ## Costes conocidos que no se pueden quitar
 

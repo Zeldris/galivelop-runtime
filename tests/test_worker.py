@@ -700,5 +700,28 @@ class EventsTests(WorkerBase):
         self.assertFalse(self.log_path.exists())
 
 
+class RegistryTests(WorkerBase):  # R12.3: the worker registers itself while it runs
+    def test_run_registers_the_worker_with_its_data_folder_and_leaves(self):
+        from grun import registry
+        seen = []
+        self.add()
+        w = self.make(FakeEngine(lambda *a: seen.extend(r["record"] for r in registry.records()) or "ok"))
+        self.assertEqual(w.run(), 1)
+        self.assertEqual(len(seen), 1)
+        self.assertEqual((seen[0]["app"], seen[0]["pid"], seen[0]["roles"], seen[0]["data"], seen[0]["port"]),
+                         ("testapp", os.getpid(), ["worker"], str(self.data), None))
+        self.assertEqual(registry.records(), [])
+
+    def test_a_registry_that_cannot_be_written_changes_nothing(self):
+        from grun import registry
+        state = Path(os.environ["GALIVELOP_STATE_HOME"])
+        state.mkdir(parents=True)
+        (state / "apps").write_text("not a folder", encoding="utf-8")
+        self.add()
+        self.assertEqual(self.make().run(), 1)
+        self.assertEqual(self.entry()["state"], "done")
+        self.assertEqual(registry.records(), [])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -354,9 +354,12 @@ Lo que entra con la [ADR 0001](../adr/0001-coordinar-toda-la-maquina.md). Parte 
   de `grun.lock/1` más `resource` y `slot`: `grun.slot/1`).
 - **Varios recursos:** se toman siempre en el orden fijo `gpu`, `cpu`, cuotas, y se sueltan al revés (D-21).
 - **Registro** (informativo, invariante 17):
-  - `<state>/apps/<app>.json` (`grun.app/0`): aplicación, pid, puerto, carpeta de datos, versión de `grun` y desde
-    cuándo. Lo escriben al arrancar el servidor y el worker de `grun`, y `grun hold --app`.
-  - `<state>/waiting/<pid>-<recurso>.json`: las esperas. Un archivo cuyo pid ya no vive no cuenta.
+  - `<state>/apps/<app>-<pid>.json` (`grun.app/0`), uno por proceso (Q-64): aplicación, pid y su hora de arranque,
+    papeles, puerto, carpeta de datos, versión de `grun` y desde cuándo. Lo escriben solos el worker de `grun` y
+    `grun hold --app`; el servidor, con `registry.registered`, que pone la aplicación (Q-65). Se borra al salir, y al
+    registrarse un proceso borra los muertos de su aplicación (Q-67).
+  - `<state>/waiting/<pid>-<recurso>.json` (`grun.wait/0`): las esperas, que escribe `machine_lock.hold`.
+  - Un registro o una espera cuyo proceso ya no vive (pid ausente, u otra hora de arranque: Q-66) no cuenta.
 - **`grun status`** (`grun.status/0`, en texto o `--json`): cada recurso con sus titulares y esperas, cada aplicación
   con su puerto y los contadores de su cola, los modelos que Ollama tiene cargados y los avisos: dos aplicaciones en
   el mismo puerto, registros de procesos muertos, modelos de Ollama cargados sin nadie en `gpu`.
@@ -421,7 +424,7 @@ Tomadas el 2026-12-05 (R12.1): la persona acepta la ampliación a toda la máqui
 - **D-20.** Un recurso tiene N plazas en `<state>/slots/<recurso>/<i>.lock`, con la capacidad en `<state>/resources.json` (`gpu` 1 y `cpu` 1 de serie). `gpu` sigue siendo `gpu.lock`. Protocolo `grun.slot/1`.
 - **D-21.** Orden fijo de toma: `gpu`, `cpu`, cuotas; se sueltan al revés.
 - **D-22.** `grun hold <recurso>... -- <orden>` es la puerta para todo lo que no vendoriza `grun` (shell, cargo, TypeScript, Rust): toma en orden, hereda los descriptores al hijo, escribe el titular y devuelve el código de la orden. *(R12.2, Q-50..Q-54: hijo y no `exec`; 75 tope, 125 fallo de `grun`, 126/127, 128+N por señal; `--timeout` en segundos solo para la espera; `--evict-ollama` opcional.)*
-- **D-23.** Registro en `<state>/apps/` y `<state>/waiting/`; `grun status` (`grun.status/0`) lo junta con las plazas, las colas y Ollama, y avisa de puertos repetidos. El ADE y GVTerm lo pintan; `grun` no tiene pantalla propia de la máquina.
+- **D-23.** Registro en `<state>/apps/` (uno por proceso) y `<state>/waiting/`; `grun status` (`grun.status/0`) lo junta con las plazas, las colas y Ollama, y avisa de puertos repetidos. El ADE y GVTerm lo pintan; `grun` no tiene pantalla propia de la máquina. *(R12.3, Q-64..Q-67.)*
 - **D-24.** Ollama: una sola instancia en `127.0.0.1:11434`; el `keep_alive` va en cada petición y nunca se fija a `-1` para todo el servidor; al tomar `gpu`, el desalojo de D-7. La instala y arranca la unidad `galivelop-ollama.service` de gdev, la única de la máquina; el instalador de WMF usa ese Ollama cuando ya existe y `scripts/abrir-opencode.sh` no arranca otro (Q-41).
 - **D-25.** Cuotas de APIs (dirección; se cierra en su versión): un contador por proveedor y ventana en `<state>/quota/<proveedor>.json`, tomado con `flock`; la aplicación pide gasto antes de llamar y espera o falla con `quota.exhausted`. Los límites de cada proveedor caducan: se escriben con su fecha y su fuente. Protocolo `grun.quota/1`.
 - **D-26.** Claude Code se mide, no se pone en cola: no hay forma fiable de pausar una sesión desde fuera. El gasto de todos los repos lo suma Galivelop-workflow, dueño del ledger y de `gw-metrics`; `grun status` solo lo muestra si existe (Q-43).

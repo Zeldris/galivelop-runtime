@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "grun.app/0",
+  "title": "grun.app/0 (provisional: R12.3)",
+  "description": "An application record, <state>/apps/<app>-<pid>.json: one per process and application (Q-64), written by grun.registry.registered and removed when the last role of the process leaves. Informative only (invariant 17): it never decides who takes a slot. The process counts as alive when kill(pid, 0) finds it and pidStart (field 22 of /proc/<pid>/stat) is the same (Q-66). Readers must ignore unknown fields.",
+  "type": "object",
+  "required": ["schema", "app", "pid", "pidStart", "roles", "port", "data", "version", "since"],
+  "properties": {
+    "schema": {"const": "grun.app/0"},
+    "app": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"},
+    "pid": {"type": "integer", "minimum": 1},
+    "pidStart": {"type": ["integer", "null"], "minimum": 0},
+    "roles": {"type": "array", "items": {"enum": ["server", "worker", "hold"]}},
+    "port": {"type": ["integer", "null"], "minimum": 1},
+    "data": {"type": ["string", "null"]},
+    "version": {"type": "string"},
+    "since": {"type": "string", "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"}
+  }
+}

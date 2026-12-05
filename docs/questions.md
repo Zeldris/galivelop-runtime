@@ -569,3 +569,75 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: aplazar: barrido de las 5 leves de hold.py/test_hold.py al cerrar R12 o dentro de R12.4
 - Answer: ok
 - Answered: 2026-12-05
+
+## Q-64
+- Refs: R12.3
+- Status: answered
+- Asked: 2026-12-05
+- Question: Registro de aplicaciones (R12.3): a) uno por aplicación, <state>/apps/<app>.json, como dice §9.2; b) uno por proceso, <state>/apps/<app>-<pid>.json
+- Recommendation: b) uno por proceso, apps/<app>-<pid>.json: dos instancias de la misma aplicación (dos worktrees, servidor y worker en procesos distintos) no se pisan; el puerto repetido se ve; DDD §9.2 cambia el nombre
+- Answer: ok (b, uno por proceso)
+- Answered: 2026-12-05
+
+## Q-65
+- Refs: R12.3
+- Status: answered
+- Asked: 2026-12-05
+- Question: Quién escribe el registro (R12.3): a) automático en el worker y en grun hold --app, y el servidor con una llamada explícita de la aplicación; b) todo automático, añadiendo el nombre de la app a server.App y registrando en write_state
+- Recommendation: a) worker (Worker.run) y grun hold --app automáticos; el servidor, con registry.registered(app, port=, data=) que la aplicación pone alrededor de su servidor (write_state no conoce el nombre de la app ni su ciclo de vida); los papeles del mismo proceso se unen en un registro
+- Answer: ok (a)
+- Answered: 2026-12-05
+
+## Q-66
+- Refs: R12.3
+- Status: answered
+- Asked: 2026-12-05
+- Question: Cómo saber que el proceso de un registro o espera vive (R12.3): a) solo kill(pid, 0), como serve.json; b) además la hora de arranque del proceso guardada en el registro
+- Recommendation: b) kill(pid, 0) y además pidStart (campo 22 de /proc/<pid>/stat) guardado en el registro: un pid reutilizado no pasa por vivo ni da un puerto repetido falso; sin /proc, solo kill
+- Answer: ok (b)
+- Answered: 2026-12-05
+
+## Q-67
+- Refs: R12.3
+- Status: answered
+- Asked: 2026-12-05
+- Question: Quién limpia los registros de procesos muertos (R12.3): a) el propio proceso al salir y, al registrarse, los muertos de su misma aplicación; doctor avisa del resto; b) nadie: doctor avisa y la persona los borra
+- Recommendation: a) cada proceso borra el suyo al salir limpio; al registrarse, una aplicación borra los registros muertos de esa misma aplicación; status los oculta y doctor avisa de los que queden. status y doctor no borran nada (lectura pura, D-15)
+- Answer: ok (a)
+- Answered: 2026-12-05
+
+## Q-68
+- Refs: R12.3
+- Status: answered
+- Asked: 2026-12-05
+- Question: gw-opt-tokens T1: pedir /clear tras cada tramo revisado y subido de una tarea repartida (no solo al cerrar la tarea)?
+- Recommendation: sí: nota del proyecto ahora y propuesta al flujo en la retro
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-69
+- Refs: R12.3
+- Status: answered
+- Asked: 2026-12-05
+- Question: gw-opt-tokens T2: proponer al flujo un aviso del gancho cuando la sesión principal hace Read entero de un archivo de más de ~150 líneas?
+- Recommendation: sí, al flujo (no se parchea la copia local)
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-70
+- Refs: R12.3
+- Status: answered
+- Asked: 2026-12-05
+- Question: retro R1: los lectores de archivos que escriben otros procesos (registro, candados, estado de la máquina) a un gw-worker opus, con la lista de registros hostiles en el encargo?
+- Recommendation: sí: fila en selector.cases y lista en gw-orchestrate-dealer.md
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-71
+- Refs: R12.3
+- Status: answered
+- Asked: 2026-12-05
+- Question: retro R2: tarea de barrido de leves de grun/hold.py y tests/test_hold.py (pending.md líneas 30, 31, 33, 34, 35) para 0.7?
+- Recommendation: sí: barrido de hold.py y test_hold.py (5 leves) en 0.7
+- Answer: ok
+- Answered: 2026-12-05

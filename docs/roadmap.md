@@ -80,7 +80,7 @@ copia de `machine_lock.py`» no tiene objeto y la prueba de gimg de la versión 
 |---|---|---|
 | R12.1 | **Diseño:** inventario de ejecución, ADR 0001, DDD borrador 3 (§9, D-18..D-26), glosario y este roadmap. Sin código | hecho en la rama (Q-35..Q-44 respondidas) |
 | R12.2 | **`grun hold gpu -- <orden>`** (D-22): titular escrito, descriptores heredados por la orden, espera cancelable, `--timeout`, `--evict-ollama` (D-7); invariante 18 | hecho en la rama (`docs/tasks/R12.2.md`) |
-| R12.3 | **Registro y `grun status`** (D-23): `grun.app/0`, esperas en `<state>/waiting/`, `grun.status/0` en texto y JSON; `grun doctor` avisa de puertos repetidos y registros muertos | pendiente |
+| R12.3 | **Registro y `grun status`** (D-23): `grun.app/0`, esperas en `<state>/waiting/`, `grun.status/0` en texto y JSON; `grun doctor` avisa de puertos repetidos y registros muertos | hecho en la rama (`docs/tasks/R12.3.md`) |
 | R12.4 | **Plazas** (D-20, D-21): `grun.slot/1`, `resources.json`, recurso `cpu`, varios recursos en orden fijo en `grun hold`; invariantes 15-17 | pendiente |
 | R12.5 | **Política de Ollama** (D-24): documento de la política; `grun doctor` y `grun status` avisan de modelos cargados sin titular de `gpu` | pendiente |
 
@@ -107,6 +107,7 @@ tarea externa):
 |---|---|---|
 | R13.1 | **`grun.quota/1`** (D-25) y `grun quota take <proveedor> --cost N`: contador por ventana con `flock`; límites de cada proveedor con su fecha y su fuente | pendiente |
 | R13.2 | **Cliente de referencia en TypeScript** en el documento del protocolo, para el cambio de proveedor de WMF (`backend/src/lib/aiProviders/orchestrator.ts`) | pendiente |
+| R13.3 | **Barrido de leves de `grun hold`** (retro de R12.3, R2): en `grun/hold.py`, Ctrl-C antes del `fork` de `Popen` (`sigpending()`) y Ctrl-C de terminal justo tras acabar la orden; en `tests/test_hold.py`, los tres tests que pasan sin su arreglo (coma decimal, `128+n`, descriptor heredado). Las cinco entradas de `pending.md` de R12.2 sobre `hold`; Q-55 queda fuera (diseño) | pendiente |
 
 ## Bloqueos externos
 
