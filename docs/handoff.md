@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/registro-status` (desde `origin/main`, 2026-12-05; trae `c2c8f66` de `claude/hold-gpu`) |
-| **Fase / tarea** | R12.3 (registro y `grun status`, D-23): Q-64..Q-67 respondidas. Tramo A (registro `grun.app/0`, esperas `grun.wait/0` en `machine_lock.hold`, registro de worker y `grun hold --app`) en `34de05f`, CI en verde; revisado sin graves ni medios, 3 leves en `pending.md`. Decididas en la sesión (dudas del tramo A): nombre de app inválido no se registra y no avisa; papel desconocido es `ValueError`; un registro corrupto cuenta como `dead_record` en el tramo B. R12.2 en `main` (PR #20). Presupuesto de compactaciones: 1 |
+| **Fase / tarea** | R12.3 (registro y `grun status`, D-23) hecha en la rama: tramo A `34de05f`, tramo B `28415f9`, arreglos de su revisión `6926829` (`Findings: 5`); leves restantes en `pending.md`. Detalle en `docs/tasks/R12.3.md`, «Hecho». R12.2 en `main` (PR #20). Presupuesto de compactaciones: 1 |
 | **Último punto estable** | En `main`: R12.2 (`grun hold`, PR #20, fusión `8f63399`; confirmada por la persona el 2026-12-05, CI en verde en `b002901`). |
-| **Siguiente paso** | Tramo B de R12.3 (`grun status`, `grun.status/0`, avisos de `doctor`, textos es/en) a un `gw-worker` `sonnet medium`, con revisión de su diff. Pendientes aparte: R11.1 e instalador con Freya en `pending.md`. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (552 tests) con `check.sh` en el tramo A; CI en verde en `34de05f`. |
+| **Siguiente paso** | Ir a `main` con R12.3 solo con confirmación de la persona: fase 2 (`gw-opt-tokens` y `retro`, presentadas a la persona), fase 3 (`merge-main.py`, `check.sh`, `reviewed.sh`, PR con la skill `pr`). La revisión de código ya está hecha por tramos (A, B y los arreglos, revisados en la sesión). Pendientes aparte: R11.1 e instalador con Freya en `pending.md`. |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde con `check.sh` sobre `6926829`; CI en verde en `28415f9`. |
 
 ## Autoría
 
