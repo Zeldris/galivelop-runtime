@@ -776,3 +776,6 @@
 {"agent":"main","branch":"claude/plazas","cacheRead":129048,"cacheWrite":492,"date":"2026-12-05","input":4,"model":"claude-sonnet-5-5","output":240,"recorded":"2026-12-05T21:38:02Z","refs":[],"session":"b77bdb5a"}
 {"agent":"main","branch":"claude/cierre-r12-4","cacheRead":784486,"cacheWrite":4643,"date":"2026-12-05","input":16,"model":"claude-sonnet-5-5","output":2808,"recorded":"2026-12-05T21:57:18Z","refs":["R12.4"],"session":"b77bdb5a"}
 {"agent":"main","branch":"claude/cierre-r12-4","cacheRead":269401,"cacheWrite":1383,"date":"2026-12-05","input":4,"model":"claude-sonnet-5-5","output":269,"recorded":"2026-12-05T21:57:28Z","refs":["R12.4"],"session":"b77bdb5a"}
+{"agent":"main","branch":"claude/politica-ollama","cacheRead":531484,"cacheWrite":71876,"date":"2026-12-05","input":18,"model":"claude-sonnet-5-5","output":7004,"recorded":"2026-12-05T22:11:45Z","refs":["R12.5"],"session":"76931648"}
+{"agent":"main","branch":"claude/politica-ollama","cacheRead":192253,"cacheWrite":4303,"date":"2026-12-05","input":6,"model":"claude-sonnet-5-5","output":418,"recorded":"2026-12-05T22:11:55Z","refs":["R12.5"],"session":"76931648"}
+{"agent":"main","branch":"claude/politica-ollama","cacheRead":99836,"cacheWrite":355,"date":"2026-12-05","input":2,"model":"claude-sonnet-5-5","output":75,"recorded":"2026-12-05T22:12:46Z","refs":["R12.5"],"session":"76931648"}

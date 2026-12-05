@@ -716,7 +716,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-80
 - Refs: R12.5
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: R12.5: cuando hay modelos de Ollama cargados y nadie tiene gpu, ¿qué es en grun doctor? a) un aviso que no cambia el código de salida; b) un problema (salida 1)
 - Recommendation: a) aviso sin cambiar el código de salida: doctor gana una lista warnings aparte de problems (WMF deja el narrador cargado entre turnos a propósito, así que con b doctor saldría en 1 a menudo); b) problema de doctor, código de salida 1
+- Answer: a
+- Answered: 2026-12-05
