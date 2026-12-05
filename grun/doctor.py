@@ -12,7 +12,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import fsutil, i18n, machine_lock, paths, registry
+from . import fsutil, i18n, paths, registry, slots
 from .errors import GrunError
 
 STATES = ("queued", "running", "done", "failed", "cancelled")  # as in `queue.STATES`
@@ -78,14 +78,16 @@ def _running(entries) -> list:
 
 
 def diagnose(data, *, app: str | None = None) -> dict:
-    """The state of the machine lock, the queue of `data`, its orphans and its locks. A pure read (see the module)."""
+    """The state of the machine lock, the queue of `data`, its orphans, its locks, the resources and Ollama, with the
+    ``problems`` and the ``warnings`` (Ollama with models and ``gpu`` free, D-24: never a problem, Q-80). A pure
+    read (see the module): Ollama is asked only ``GET /api/ps``, on a local host, with a short timeout."""
     data = Path(data)
+    from . import status  # here: `status` imports this module
     problems = []
-    busy = machine_lock.busy()
-    holder = machine_lock.holder() if busy else None
-    if busy and holder is None:  # `holder` probes again: the lock changed in between
-        busy = machine_lock.busy()
-        holder = machine_lock.holder() or {} if busy else None
+    # gpu, Ollama (one GET /api/ps, local only) and gpu again if Ollama has models: the probe that `machine`,
+    # `resources` and the warning share (D-24, Q-80)
+    ollama, (busy, holder), models = status.ollama_check(slots.probe("gpu", 0))
+    warnings = [{"code": "doctor.ollama_without_gpu", "params": {"models": ", ".join(models)}}] if models else []
     machine = {"path": str(paths.machine_lock_path()), "busy": busy, "holder": holder}
     if busy and holder == {}:
         problems.append({"code": "doctor.machine_holder_unknown", "params": {"path": machine["path"]}})
@@ -121,7 +123,6 @@ def diagnose(data, *, app: str | None = None) -> dict:
     if orphans:
         problems.append({"code": "doctor.orphans", "params": {"count": len(orphans),
                                                                "ids": ", ".join(str(i) for i in orphans)}})
-    from . import status  # here: `status` imports this module
     resources, found = status.resources(gpu=(busy, holder))
     problems += [{"code": "doctor.slot_busy_undetermined",
                   "params": {"resource": name, "slot": s["slot"], "path": str(paths.slot_path(name, s["slot"]))}}
@@ -129,7 +130,7 @@ def diagnose(data, *, app: str | None = None) -> dict:
                  if s["busy"] is None and s["slot"] < res["capacity"]]  # above it: grun hold never uses it (Q-77)
     problems += [{"code": "doctor." + f["code"], "params": f["params"]} for f in found + registry.findings()]
     return {"app": app, "machine": machine, "queue": queue, "orphans": orphans, "locks": locks,
-            "resources": resources, "problems": problems}
+            "resources": resources, "ollama": ollama, "problems": problems, "warnings": warnings}
 
 
 def render(report: dict, lang: str | None = None) -> str:
@@ -173,12 +174,20 @@ def render(report: dict, lang: str | None = None) -> str:
     for lock in report.get("locks", ()):
         state = "unknown" if lock["held"] is None else "held" if lock["held"] else "free" if lock["exists"] else "absent"
         lines.append(t("doctor.lock_" + state, name=lock["name"], path=lock["path"]))
+    o = report.get("ollama")
+    if o:
+        lines.append(t("status.ollama_up", url=o["url"], models=", ".join(o["loaded"]) or t("status.none"))
+                     if o["reachable"] else t("status.ollama_down", url=o["url"]))
     problems = report.get("problems", [])
     if problems:
         lines.append(t("doctor.problems"))
         lines += ["- " + t(p["code"], **p["params"]) for p in problems]
     else:
         lines.append(t("doctor.ok"))
+    warnings = report.get("warnings") or []
+    if warnings:  # never a problem: they do not change the exit code (Q-80)
+        lines.append(t("doctor.warnings"))
+        lines += ["- " + t(w["code"], **w["params"]) for w in warnings]
     return "\n".join(lines)
 
 
@@ -191,7 +200,7 @@ class _Parser(argparse.ArgumentParser):
 
 def main(argv=None) -> int:
     """``python -m grun doctor --data <dir> [--json] [--lang xx]``. Exit 0 without problems, 1 with problems, 2 on bad
-    usage. A `GrunError` becomes a problem, never a traceback."""
+    usage; the warnings never change it (Q-80). A `GrunError` becomes a problem, never a traceback."""
     parser = _Parser(prog="grun")
     sub = parser.add_subparsers(dest="command", required=True)
     cmd = sub.add_parser("doctor", help="report the machine lock, the queue, the orphans and the locks")
@@ -207,7 +216,8 @@ def main(argv=None) -> int:
         report = diagnose(Path(args.data))
     except GrunError as exc:
         report = {"app": None, "machine": None, "queue": None, "orphans": [], "locks": [],
-                  "resources": None, "problems": [{"code": "doctor.error", "params": {"message": exc.message(lang)}}]}
+                  "resources": None, "ollama": None, "warnings": [],
+                  "problems": [{"code": "doctor.error", "params": {"message": exc.message(lang)}}]}
     if args.json:
         print(_json(report))
     else:

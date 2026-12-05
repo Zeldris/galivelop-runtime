@@ -377,7 +377,9 @@ Lo que entra con la [ADR 0001](../adr/0001-coordinar-toda-la-maquina.md). Parte 
   [`docs/tasks/R12.2.md`](../tasks/R12.2.md) y, para varios recursos, [`docs/tasks/R12.4.md`](../tasks/R12.4.md). Es la puerta para shell, cargo, scripts y backends en otros lenguajes;
   `flock(1)` (D-3) sigue valiendo para `gpu`, pero no escribe el titular.
 - **Ollama** (D-24): una sola instancia en `127.0.0.1:11434`, `keep_alive` por petición, y el desalojo de D-7 al
-  tomar `gpu`.
+  tomar `gpu`. La política, para quien llama desde cualquier repo, en [`docs/protocol/ollama.md`](../protocol/ollama.md);
+  `grun doctor` da el aviso de modelos cargados sin nadie en `gpu` en su lista `warnings`, que no cambia su código de
+  salida (Q-80).
 
 ### 9.3 Invariantes nuevas
 
@@ -429,6 +431,6 @@ Tomadas el 2026-12-05 (R12.1): la persona acepta la ampliación a toda la máqui
 - **D-21.** Orden fijo de toma: `gpu`, `cpu`, los recursos añadidos en orden alfabético (Q-74) y las cuotas; se sueltan al revés.
 - **D-22.** `grun hold <recurso>... -- <orden>` es la puerta para todo lo que no vendoriza `grun` (shell, cargo, TypeScript, Rust): toma en orden, hereda los descriptores al hijo, escribe el titular y devuelve el código de la orden. *(R12.2, Q-50..Q-54: hijo y no `exec`; 75 tope, 125 fallo de `grun`, 126/127, 128+N por señal; `--timeout` en segundos solo para la espera; `--evict-ollama` opcional.)*
 - **D-23.** Registro en `<state>/apps/` (uno por proceso) y `<state>/waiting/`; `grun status` (`grun.status/0`) lo junta con las plazas, las colas y Ollama, y avisa de puertos repetidos. El ADE y GVTerm lo pintan; `grun` no tiene pantalla propia de la máquina. *(R12.3, Q-64..Q-67.)*
-- **D-24.** Ollama: una sola instancia en `127.0.0.1:11434`; el `keep_alive` va en cada petición y nunca se fija a `-1` para todo el servidor; al tomar `gpu`, el desalojo de D-7. La instala y arranca la unidad `galivelop-ollama.service` de gdev, la única de la máquina; el instalador de WMF usa ese Ollama cuando ya existe y `scripts/abrir-opencode.sh` no arranca otro (Q-41).
+- **D-24.** Ollama: una sola instancia en `127.0.0.1:11434`; el `keep_alive` va en cada petición y nunca se fija a `-1` para todo el servidor; al tomar `gpu`, el desalojo de D-7. La instala y arranca la unidad `galivelop-ollama.service` de gdev, la única de la máquina; el instalador de WMF usa ese Ollama cuando ya existe y `scripts/abrir-opencode.sh` no arranca otro (Q-41). Política para quien llama: [`docs/protocol/ollama.md`](../protocol/ollama.md); `grun status` y `grun doctor` avisan de modelos cargados con `gpu` libre, sin cambiar el código de salida de `doctor` (R12.5, Q-80).
 - **D-25.** Cuotas de APIs (dirección; se cierra en su versión): un contador por proveedor y ventana en `<state>/quota/<proveedor>.json`, tomado con `flock`; la aplicación pide gasto antes de llamar y espera o falla con `quota.exhausted`. Los límites de cada proveedor caducan: se escriben con su fecha y su fuente. Protocolo `grun.quota/1`.
 - **D-26.** Claude Code se mide, no se pone en cola: no hay forma fiable de pausar una sesión desde fuera. El gasto de todos los repos lo suma Galivelop-workflow, dueño del ledger y de `gw-metrics`; `grun status` solo lo muestra si existe (Q-43).
