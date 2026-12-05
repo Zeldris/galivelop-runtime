@@ -91,6 +91,8 @@ def _holder_text(lang) -> str:
     record = machine_lock.holder()
     if not record:
         return i18n.t("hold.holder_unknown", lang)
+    if record.get("app") is None:  # a holder without --app (or flock(1) with a record of its own)
+        return i18n.t("hold.holder_no_app", lang, pid=record.get("pid"))
     return i18n.t("hold.holder", lang, app=record.get("app"), pid=record.get("pid"))
 
 
@@ -119,7 +121,8 @@ class _Signals:
 def _blocked():
     """`FORWARD` and SIGCHLD blocked for the block, which gets the mask from before and a list. Before the mask is
     restored, the signals of `FORWARD` still pending (arrived after the last `sigtimedwait`) are taken and their
-    siginfo appended to that list, so they are neither delivered on restore nor lost; a pending SIGCHLD is dropped."""
+    siginfo appended to that list, so they are neither delivered on restore nor lost. A pending SIGCHLD is left for
+    the restored mask (a caller in the same process may have its own handler)."""
     old = signal.pthread_sigmask(signal.SIG_BLOCK, FORWARD + (signal.SIGCHLD,))
     late = []
     try:
@@ -127,11 +130,10 @@ def _blocked():
     finally:
         try:
             while True:
-                info = signal.sigtimedwait(FORWARD + (signal.SIGCHLD,), 0)
+                info = signal.sigtimedwait(FORWARD, 0)
                 if info is None:
                     break
-                if info.si_signo != signal.SIGCHLD:
-                    late.append(info)
+                late.append(info)
         finally:
             signal.pthread_sigmask(signal.SIG_SETMASK, old)
 
@@ -139,22 +141,27 @@ def _blocked():
 def _run(order, sigs: _Signals, mask, lang):
     """Start the order with the lock descriptors and the signal `mask` grun hold started with (set in the child
     between fork and exec), forward the signals a process sent us; (its code, the signal of `FORWARD` that killed it
-    or ``None``)."""
+    or ``None``, whether it was started). As ``flock(1)``, the order also gets every descriptor grun hold inherited
+    (``cat <(...)``, the jobserver of ``make -j``, ``LISTEN_FDS``, ``3>file``): the lock ones are made inheritable and
+    nothing is closed (``pass_fds`` would force ``close_fds``). Python's own descriptors are not inheritable
+    (PEP 446)."""
+    for fd in machine_lock.held_fds():
+        os.set_inheritable(fd, True)
     try:
-        child = subprocess.Popen(order, pass_fds=machine_lock.held_fds(),
+        child = subprocess.Popen(order, close_fds=False,
                                  preexec_fn=lambda: signal.pthread_sigmask(signal.SIG_SETMASK, mask))
     except FileNotFoundError:
         _say("hold.not_found", lang, order=order[0])
-        return EXIT_NOTFOUND, None
+        return EXIT_NOTFOUND, None, False
     except OSError as exc:  # EACCES, ENOEXEC, a folder...
         _say("hold.not_executable", lang, order=order[0], reason=exc.strerror or str(exc))
-        return EXIT_NOEXEC, None
+        return EXIT_NOEXEC, None, False
     while True:
         code = child.poll()
         if code is not None:
             if code < 0:
-                return 128 - code, (-code if -code in FORWARD else None)
-            return code, None
+                return 128 - code, (-code if -code in FORWARD else None), True
+            return code, None, True
         info = sigs.poll(1.0)  # SIGCHLD wakes it as soon as the order exits
         if info is not None and info.si_signo != signal.SIGCHLD and info.si_code != SI_KERNEL:
             try:
@@ -206,7 +213,7 @@ def _main(argv):
         return EXIT_GRUN, None
     lang = i18n.normalise(args.lang) if args.lang else None
     if not hasattr(signal, "sigtimedwait"):  # macOS: grun hold is tested on Linux only
-        _say("hold.failed", lang, message="signal.sigtimedwait: not available here (grun hold needs Linux)")
+        _say("hold.failed", lang, message=GrunError("hold.no_sigtimedwait").message(lang))
         return EXIT_GRUN, None
     # An inherited SIG_IGN for SIGCHLD makes the kernel reap the order: Popen.poll() would see ECHILD and give 0.
     old_chld = signal.getsignal(signal.SIGCHLD)
@@ -231,6 +238,7 @@ def _hold(args, order, lang):
         if args.timeout != 0:
             _say("hold.waiting", lang, resource="gpu", holder=_holder_text(lang))
 
+    ran = False  # the order ran: a terminal signal that arrives late already reached it
     with _blocked() as (mask, late):
         try:
             with machine_lock.hold(should_cancel, on_wait, app=args.app):
@@ -241,29 +249,31 @@ def _hold(args, order, lang):
                         _say("hold.evicted", lang, models=", ".join(evicted))
                 if sigs.cancelled():
                     raise machine_lock.WaitCancelled()
-                code, killed_by = _run(order, sigs, mask, lang)
+                code, killed_by, ran = _run(order, sigs, mask, lang)
         except machine_lock.WaitCancelled:
             if sigs.got is None:  # not a signal: the deadline
                 _say("hold.timeout", lang, resource="gpu", timeout=args.timeout_text)
-                return EXIT_TIMEOUT, None
-            _say("hold.cancelled", lang, signal=signal.Signals(sigs.got).name)
-            return 128 + sigs.got, sigs.got
+                code, killed_by = EXIT_TIMEOUT, None
+            else:
+                _say("hold.cancelled", lang, signal=signal.Signals(sigs.got).name)
+                code, killed_by = 128 + sigs.got, sigs.got
         except GrunError as exc:
             _say("hold.failed", lang, message=exc.message(lang))
-            return EXIT_GRUN, None
+            code, killed_by = EXIT_GRUN, None
         except OSError as exc:
             if taken:
                 raise
             # flock failed for another reason than "busy" (ENOLCK on some network file systems...)
-            failure = GrunError("machine_lock.unavailable", path=str(paths.machine_lock_path()),
+            failure = GrunError("hold.lock_failed", path=str(paths.machine_lock_path()),
                                 reason=exc.strerror or str(exc))
             _say("hold.failed", lang, message=failure.message(lang))
-            return EXIT_GRUN, None
+            code, killed_by = EXIT_GRUN, None
     if killed_by is not None:
         return code, killed_by
-    # A signal a process sent after the last sigtimedwait could not be forwarded: it ends grun hold as in a cancel.
-    # One the kernel generated (terminal) already reached the order, which survived it: it is dropped.
-    sent = [info.si_signo for info in late if info.si_code != SI_KERNEL]
-    if sent:
-        return 128 + sent[0], sent[0]
+    # A signal that arrived after the last sigtimedwait (whatever the path) could not be forwarded nor cancel
+    # anything: it ends grun hold as a cancel does. One the kernel generated (terminal) while the order ran already
+    # reached the order, which survived it: it is dropped.
+    late_sigs = [info.si_signo for info in late if not (ran and info.si_code == SI_KERNEL)]
+    if late_sigs:
+        return 128 + late_sigs[0], late_sigs[0]
     return code, None

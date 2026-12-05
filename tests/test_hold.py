@@ -29,8 +29,10 @@ class HoldBase(LockBase):
         return dict(os.environ, **dict({"PYTHONPATH": str(ROOT), "LC_ALL": "C", "GALIVELOP_LANG": "en"}, **extra))
 
     def run_hold(self, *args, env=None, timeout=30):
-        return subprocess.run([PY, "-m", "grun", "hold", *args], capture_output=True, text=True, cwd=str(ROOT),
-                              env=env or self.env(), timeout=timeout)
+        """`grun hold` in its own session, killed by group in the cleanup."""
+        argv = [PY, "-m", "grun", "hold", *args]
+        code, out, err = self.run_session(*argv, env=env, timeout=timeout)
+        return subprocess.CompletedProcess(argv, code, out, err)
 
     def start_hold(self, *args, env=None):
         """`grun hold` in its own session (signals from the test come from `kill`, not from a terminal)."""
@@ -54,6 +56,39 @@ class HoldBase(LockBase):
         self.addCleanup(self._reap, proc)
         out, err = proc.communicate(timeout=timeout)
         return proc.returncode, out, err
+
+    @staticmethod
+    def read_line(stream, timeout=10.0):
+        """A line of `stream`, or the test fails after `timeout` s (a bare readline() hangs the run on a regression)."""
+        line = []
+        reader = threading.Thread(target=lambda: line.append(stream.readline()), daemon=True)
+        reader.start()
+        reader.join(timeout)
+        if not line:
+            raise AssertionError("no line in %.1f s" % timeout)
+        return line[0]
+
+    def orders_in_own_group(self):
+        """Orders that `hold.main` starts in this process get their own session and are killed by group in the
+        cleanup (REVIEW.md), as those started through `start_hold`."""
+        real = subprocess.Popen
+
+        def popen(*args, **kwargs):
+            kwargs.setdefault("start_new_session", True)
+            proc = real(*args, **kwargs)
+            self.addCleanup(self._kill_group, proc.pid)
+            return proc
+
+        patch = mock.patch.object(hold.subprocess, "Popen", popen)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    @staticmethod
+    def _kill_group(pgid):
+        try:
+            os.killpg(pgid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
 
     def wait_for(self, predicate, timeout=10.0):
         deadline = time.monotonic() + timeout
@@ -146,7 +181,7 @@ class WaitTests(HoldBase):
     def test_the_wait_names_the_holder_and_then_runs(self):
         with machine_lock.hold(app="other"):
             proc = self.start_hold("gpu", "--", PY, "-c", "print('ran')")
-            line = proc.stderr.readline()
+            line = self.read_line(proc.stderr)
             self.assertIn("other", line)
             self.assertIn(str(os.getpid()), line)
         out, _ = proc.communicate(timeout=10)
@@ -156,7 +191,7 @@ class WaitTests(HoldBase):
     def test_a_signal_while_waiting_cancels_without_running(self):
         with machine_lock.hold(app="other"):
             proc = self.start_hold("gpu", "--", PY, "-c", "open(%r, 'w').close()" % str(self.marker()))
-            proc.stderr.readline()  # it is waiting
+            self.read_line(proc.stderr)  # it is waiting
             os.kill(proc.pid, signal.SIGTERM)
             _, err = proc.communicate(timeout=10)
             self.assertEqual(proc.returncode, -signal.SIGTERM, err)
@@ -185,9 +220,8 @@ class SignalTests(HoldBase):
         start = ("import os, signal, sys; signal.pthread_sigmask(signal.SIG_BLOCK, [signal.SIGUSR1]); "
                  "os.execv(sys.executable, [sys.executable, '-m', 'grun', 'hold', 'gpu', '--', sys.executable, '-c', %r])"
                  % show)
-        res = subprocess.run([PY, "-c", start], capture_output=True, text=True, cwd=str(ROOT), env=self.env(),
-                             timeout=30)
-        self.assertEqual(res.stdout, "[%d]\n" % signal.SIGUSR1, res.stderr)
+        _, out, err = self.run_session(PY, "-c", start)
+        self.assertEqual(out, "[%d]\n" % signal.SIGUSR1, err)
 
 
 class UsageTests(HoldBase):
@@ -209,7 +243,7 @@ class UsageTests(HoldBase):
                 self.assertGrunFailure(self.run_hold("gpu", "--timeout", value, "--", "true"), value)
 
     def test_a_bad_option_is_125(self):
-        self.assertEqual(self.run_hold("gpu", "--nope", "--", "true").returncode, 125)
+        self.assertGrunFailure(self.run_hold("gpu", "--nope", "--", "true"), "--nope")
 
     def test_an_order_that_is_not_found_is_127(self):
         res = self.run_hold("gpu", "--", str(self.tmp / "missing"))
@@ -244,6 +278,10 @@ class UsageTests(HoldBase):
 
 class EvictTests(HoldBase):
     """--evict-ollama, run in this process so the wait for Ollama can be short."""
+
+    def setUp(self):
+        super().setUp()
+        self.orders_in_own_group()
 
     def main(self, *argv):
         old = signal.pthread_sigmask(signal.SIG_BLOCK, [])
@@ -298,6 +336,7 @@ class InProcess(HoldBase):
 
     def setUp(self):
         super().setUp()
+        self.orders_in_own_group()
         env = mock.patch.dict(os.environ, {"GALIVELOP_LANG": "en"})
         env.start()
         self.addCleanup(env.stop)
@@ -327,6 +366,22 @@ class InProcess(HoldBase):
         return (PY, "-c", "open(%r, 'w').close()" % str(self.marker()))
 
 
+class DescriptorTests(HoldBase):
+    def test_the_order_keeps_the_descriptors_grun_hold_inherited(self):
+        # Revisión, punto 2: pass_fds forced close_fds, so `3>file`, `<(...)`, a make jobserver were lost.
+        out_file = self.tmp / "fd9"  # not 3: os.open may give 3, and dup2 onto itself keeps it non-inheritable
+        start = ("import os, sys; fd = os.open(%r, os.O_WRONLY | os.O_CREAT, 0o600); os.dup2(fd, 9); "
+                 "os.execv(sys.executable, [sys.executable, '-m', 'grun', 'hold', 'gpu', '--', sys.executable, "
+                 "'-c', 'import os; os.write(9, b\"via fd 9\")'])" % str(out_file))
+        code, _, err = self.run_session(PY, "-c", start)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(out_file.read_text(), "via fd 9")
+
+    def test_the_order_still_holds_the_lock_descriptor(self):
+        res = self.run_hold("gpu", "--", PY, "-c", SHOW_LOCK)
+        self.assertIs(json.loads(res.stdout)["busy"], True, res.stderr)
+
+
 class SigchldTests(HoldBase):
     def test_an_inherited_ignored_sigchld_does_not_eat_the_code(self):
         # With SIGCHLD ignored the kernel reaps the order and Popen.poll() sees ECHILD (it gave 0).
@@ -337,6 +392,7 @@ class SigchldTests(HoldBase):
         self.assertEqual(code, 3, err)
 
     def test_in_process_the_ignored_sigchld_of_the_caller_is_restored(self):
+        self.orders_in_own_group()
         old = signal.signal(signal.SIGCHLD, signal.SIG_IGN)
         self.addCleanup(signal.signal, signal.SIGCHLD, old)
         with mock.patch("sys.stderr", io.StringIO()):
@@ -375,7 +431,8 @@ class DieBySignalTests(HoldBase):
         for sig in (signal.SIGINT, signal.SIGQUIT, signal.SIGHUP):
             with self.subTest(sig=sig.name):
                 code, _, err = self.run_session(PY, "-m", "grun", "hold", "gpu", "--", PY, "-c",
-                                                "import os, signal; signal.signal(%d, signal.SIG_DFL); "
+                                                "import os, resource, signal; signal.signal(%d, signal.SIG_DFL); "
+                                                "resource.setrlimit(resource.RLIMIT_CORE, (0, 0)); "
                                                 "os.kill(os.getpid(), %d)" % (sig, sig))
                 self.assertEqual(code, -sig, err)
                 self.assertNotIn("Traceback", err)
@@ -398,6 +455,7 @@ class InProcessSignalTests(InProcess):
         self.assertIs(machine_lock.busy(), False)
 
     def test_a_signal_before_taking_the_lock_cancels_without_running(self):
+        got = self.catch(signal.SIGTERM)
         old = signal.pthread_sigmask(signal.SIG_BLOCK, [signal.SIGTERM])
         self.addCleanup(signal.pthread_sigmask, signal.SIG_SETMASK, old)
         self.to_me(signal.SIGTERM)  # pending before grun hold blocks anything
@@ -405,8 +463,61 @@ class InProcessSignalTests(InProcess):
         self.assertIn("cancelled by SIGTERM", self.err.getvalue())
         self.assertFalse(self.marker().exists())
         self.assertIs(machine_lock.busy(), False)
+        self.assertEqual(got, [])
+
+    def other_holds(self, app="other"):
+        """Another thread of this process holds the lock (a new descriptor: it conflicts) until the cleanup."""
+        taken, done = threading.Event(), threading.Event()
+
+        def other():
+            with machine_lock.hold(app=app):
+                taken.set()
+                done.wait(30)
+
+        thread = threading.Thread(target=other)
+        thread.start()
+        self.addCleanup(thread.join)
+        self.addCleanup(done.set)
+        self.assertTrue(taken.wait(10))
+
+    def say_then(self, when, sig):
+        """`hold._say` that sends `sig` to this thread right after writing the message `when`."""
+        real_say = hold._say
+
+        def say(key, lang, **params):
+            real_say(key, lang, **params)
+            if key == when:
+                self.to_me(sig)
+
+        return mock.patch.object(hold, "_say", say)
+
+    def test_a_signal_while_writing_the_timeout_is_not_lost(self):
+        # Revisión A, hallazgo 1: the early exits (75, 125) looked at no late signal; it was dropped and grun hold
+        # gave 75 instead of ending by it.
+        got = self.catch(signal.SIGTERM)
+        self.other_holds()
+        with self.say_then("hold.timeout", signal.SIGTERM):
+            self.assertEqual(self.main("gpu", "--timeout", "0", "--", *self.order()), 128 + signal.SIGTERM)
+        self.assertIn("still busy", self.err.getvalue())
+        self.assertFalse(self.marker().exists())
+        self.assertEqual(got, [])
+
+    def test_a_signal_while_writing_a_grun_failure_is_not_lost(self):
+        got = self.catch(signal.SIGINT)
+        failure = OSError(errno.ENOLCK, os.strerror(errno.ENOLCK))
+        with self.say_then("hold.failed", signal.SIGINT), \
+                mock.patch.object(machine_lock.fcntl, "flock", side_effect=failure):
+            self.assertEqual(self.main("gpu", "--", *self.order()), 128 + signal.SIGINT)
+        self.assertEqual(got, [])
+
+    def test_a_holder_without_app_is_named_by_its_pid(self):
+        self.other_holds(app=None)
+        self.assertEqual(self.main("gpu", "--timeout", "0.2", "--", *self.order()), hold.EXIT_TIMEOUT)
+        self.assertIn("held by pid %d, without an application name" % os.getpid(), self.err.getvalue())
+        self.assertNotIn("None", self.err.getvalue())
 
     def test_a_signal_while_waiting_gives_128_plus_n(self):
+        got = self.catch(signal.SIGINT)
         taken, done = threading.Event(), threading.Event()
 
         def other():
@@ -430,6 +541,7 @@ class InProcessSignalTests(InProcess):
             self.assertEqual(self.main("gpu", "--", *self.order()), 128 + signal.SIGINT)
         self.assertIn("cancelled by SIGINT", self.err.getvalue())
         self.assertFalse(self.marker().exists())
+        self.assertEqual(got, [])
 
     def test_a_signal_after_the_last_sigtimedwait_is_not_left_pending(self):
         # It arrives once the order has exited: before the fix it was delivered on restoring the mask (death by
@@ -486,7 +598,7 @@ class PlatformTests(InProcess):
         del signal.sigtimedwait
         self.addCleanup(setattr, signal, "sigtimedwait", real)
         self.assertEqual(self.main("gpu", "--", *self.order()), hold.EXIT_GRUN)
-        self.assertIn("sigtimedwait", self.err.getvalue())
+        self.assertIn("has no signal.sigtimedwait", self.err.getvalue())
         self.assertNotIn("Traceback", self.err.getvalue())
         self.assertFalse(self.marker().exists())
 
@@ -494,6 +606,7 @@ class PlatformTests(InProcess):
         failure = OSError(errno.ENOLCK, os.strerror(errno.ENOLCK))
         with mock.patch.object(machine_lock.fcntl, "flock", side_effect=failure):
             self.assertEqual(self.main("gpu", "--", *self.order()), hold.EXIT_GRUN)
+        self.assertIn("cannot lock the machine lock", self.err.getvalue())
         self.assertIn(os.strerror(errno.ENOLCK), self.err.getvalue())
         self.assertIn("gpu.lock", self.err.getvalue())
         self.assertFalse(self.marker().exists())
