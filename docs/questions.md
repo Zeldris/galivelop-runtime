@@ -641,3 +641,75 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: sí: barrido de hold.py y test_hold.py (5 leves) en 0.7
 - Answer: ok
 - Answered: 2026-12-05
+
+## Q-72
+- Refs: R12.4
+- Status: answered
+- Asked: 2026-12-05
+- Question: R12.4: ¿qué titular escribe la plaza de gpu? a) grun.lock/1 como hoy; b) grun.slot/1 (lock/1 + resource y slot)
+- Recommendation: a: gpu.lock sigue escribiendo grun.lock/1 sin cambios (WMF lo lee y la invariante 6 lo protege); grun.slot/1 es solo para las plazas de <state>/slots/
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-73
+- Refs: R12.4
+- Status: answered
+- Asked: 2026-12-05
+- Question: R12.4: si <state>/resources.json está roto o tiene valores no válidos, ¿qué hace quien pide una plaza? a) falla; b) usa las capacidades de serie y avisa
+- Recommendation: a: error claro (machine.bad_resources, 125 en grun hold) sin tomar nada; solo si no existe el archivo valen las de serie
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-74
+- Refs: R12.4
+- Status: answered
+- Asked: 2026-12-05
+- Question: R12.4: ¿en qué orden se toman los recursos que añada la persona? a) tras gpu y cpu, alfabético; b) en el orden en que salen en resources.json
+- Recommendation: a: gpu, cpu y después los añadidos por la persona por orden alfabético; gpu siempre capacidad 1 (otro valor es error)
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-75
+- Refs: R12.4
+- Status: answered
+- Asked: 2026-12-05
+- Question: R12.4: si la persona baja una capacidad mientras hay titulares, ¿vale documentarlo? a) sí, se documenta; b) quien entra mira todas las plazas existentes y cuenta las ocupadas
+- Recommendation: a: la capacidad se lee al empezar a pedir; bajarla con titulares dentro puede dejar de momento más titulares que la nueva cifra: se documenta, sin vigilar plazas sobrantes
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-76
+- Refs: R12.4
+- Status: answered
+- Asked: 2026-12-05
+- Question: R12.4: en grun hold, ¿--evict-ollama sin gpu, recursos repetidos y --timeout con varios recursos? a) como la recomendación; b) otra cosa
+- Recommendation: a: --evict-ollama sin gpu en la lista es error de uso (125); un recurso repetido en la lista se toma una vez; --timeout cubre la toma de todos y, si vence, se sueltan las ya tomadas
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-77
+- Refs: R12.4
+- Status: answered
+- Asked: 2026-12-05
+- Question: Si se baja la capacidad de un recurso con alguien dentro de una plaza alta (Q-75), grun status y grun doctor no muestran esa plaza. ¿Se listan también las plazas altas ocupadas?
+- Recommendation: a) sí: listarlas mientras sigan ocupadas, con un aviso status.slot_over_capacity (lectura pura de slots/<recurso>/); b) no: dejarlo como dice hoy el protocolo (solo 0..capacidad-1)
+- Answer: a
+- Answered: 2026-12-05
+
+## Q-78
+- Refs: R12.4
+- Status: answered
+- Asked: 2026-12-05
+- Question: retro T1: ¿revisar con sonnet el cierre del bloque cuando todos los tramos ya se revisaron con opus (2,3 M en R12.4)?
+- Recommendation: sí: sonnet en el cierre cuando todos los tramos ya se revisaron con opus
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-79
+- Refs: R12.4
+- Status: answered
+- Asked: 2026-12-05
+- Question: retro S1: ¿tarea R13.4 en 0.7 para barrer las 5 leves de grun/status.py?
+- Recommendation: sí: R13.4 en 0.7 con las 5 leves de grun/status.py
+- Answer: ok
+- Answered: 2026-12-05

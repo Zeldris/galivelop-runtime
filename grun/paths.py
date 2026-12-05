@@ -78,6 +78,23 @@ def machine_lock_path() -> Path:
     return state_dir() / "gpu.lock"
 
 
+def resources_path() -> Path:
+    """The capacities of the machine's resources: ``<state>/resources.json`` (``grun.resources/0``). Written by the
+    person, never by `grun`."""
+    return state_dir() / "resources.json"
+
+
+def slots_dir() -> Path:
+    """``<state>/slots``: one folder per resource other than ``gpu``."""
+    return state_dir() / "slots"
+
+
+def slot_path(resource: str, index: int) -> Path:
+    """Slot `index` of `resource` (not ``gpu``, which is `machine_lock_path`): ``<state>/slots/<resource>/<i>.lock``.
+    Never deleted nor replaced. `resource` must already be a `registry.safe_name`."""
+    return slots_dir() / resource / ("%d.lock" % index)
+
+
 def queue_path(data: Path) -> Path:
     """The queue of an application: ``<data>/queue.json``."""
     return Path(data) / "queue.json"

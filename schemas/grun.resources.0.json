@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "grun.resources/0",
+  "title": "grun.resources/0 (provisional: R12.4)",
+  "description": "<state>/resources.json: the capacity (number of slots) of each resource of the machine (D-20). Written by the person, never by grun. Defaults: gpu 1, cpu 1; the file adds resources or changes capacities. gpu only admits 1. Anything invalid makes grun refuse to take any resource (machine.bad_resources); a missing file means the defaults. Read only if it is a regular file of at most 64 KiB, without blocking. Duplicate keys are invalid. Unknown fields are ignored.",
+  "type": "object",
+  "required": ["schema", "capacity"],
+  "properties": {
+    "schema": {"const": "grun.resources/0"},
+    "capacity": {
+      "type": "object",
+      "propertyNames": {"pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"},
+      "properties": {"gpu": {"const": 1}},
+      "additionalProperties": {"type": "integer", "minimum": 1, "maximum": 64}
+    }
+  }
+}

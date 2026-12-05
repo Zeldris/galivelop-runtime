@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "grun.slot/1",
+  "title": "grun.slot/1 (provisional, no fingerprint: D-13)",
+  "description": "The holder record that grun writes into <state>/slots/<resource>/<i>.lock while it holds that slot (R12.4, D-20): the fields of grun.lock/1 plus resource and slot. Written in place through the locked descriptor and emptied before letting go. Informative only (invariant 17): the slot is the flock. The file may be empty (a holder that writes nothing, e.g. flock(1)) or hold something else; a reader must accept both. gpu keeps grun.lock/1 in gpu.lock. Readers must ignore unknown fields.",
+  "type": "object",
+  "required": ["schema", "app", "pid", "entry", "since", "resource", "slot"],
+  "properties": {
+    "schema": {"const": "grun.slot/1"},
+    "app": {"type": ["string", "null"]},
+    "pid": {"type": "integer", "minimum": 1},
+    "entry": {"type": ["string", "integer", "null"]},
+    "since": {"type": "string", "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"},
+    "resource": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"},
+    "slot": {"type": "integer", "minimum": 0}
+  }
+}

@@ -121,8 +121,15 @@ def diagnose(data, *, app: str | None = None) -> dict:
     if orphans:
         problems.append({"code": "doctor.orphans", "params": {"count": len(orphans),
                                                                "ids": ", ".join(str(i) for i in orphans)}})
-    problems += [{"code": "doctor." + f["code"], "params": f["params"]} for f in registry.findings()]
-    return {"app": app, "machine": machine, "queue": queue, "orphans": orphans, "locks": locks, "problems": problems}
+    from . import status  # here: `status` imports this module
+    resources, found = status.resources(gpu=(busy, holder))
+    problems += [{"code": "doctor.slot_busy_undetermined",
+                  "params": {"resource": name, "slot": s["slot"], "path": str(paths.slot_path(name, s["slot"]))}}
+                 for name, res in resources.items() if name != "gpu" for s in res["slots"]
+                 if s["busy"] is None and s["slot"] < res["capacity"]]  # above it: grun hold never uses it (Q-77)
+    problems += [{"code": "doctor." + f["code"], "params": f["params"]} for f in found + registry.findings()]
+    return {"app": app, "machine": machine, "queue": queue, "orphans": orphans, "locks": locks,
+            "resources": resources, "problems": problems}
 
 
 def render(report: dict, lang: str | None = None) -> str:
@@ -160,6 +167,9 @@ def render(report: dict, lang: str | None = None) -> str:
                 lines.append(t("doctor.queue_running", ids=", ".join(str(i) for i in queue["running"])))
         if queue["paused"]:
             lines.append(t("doctor.queue_paused"))
+    if report.get("resources"):
+        from . import status  # here: `status` imports this module
+        lines += status.resource_lines(report["resources"], t)
     for lock in report.get("locks", ()):
         state = "unknown" if lock["held"] is None else "held" if lock["held"] else "free" if lock["exists"] else "absent"
         lines.append(t("doctor.lock_" + state, name=lock["name"], path=lock["path"]))
@@ -197,7 +207,7 @@ def main(argv=None) -> int:
         report = diagnose(Path(args.data))
     except GrunError as exc:
         report = {"app": None, "machine": None, "queue": None, "orphans": [], "locks": [],
-                  "problems": [{"code": "doctor.error", "params": {"message": exc.message(lang)}}]}
+                  "resources": None, "problems": [{"code": "doctor.error", "params": {"message": exc.message(lang)}}]}
     if args.json:
         print(_json(report))
     else:

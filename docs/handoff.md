@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/registro-status` (desde `origin/main`, 2026-12-05; trae `c2c8f66` de `claude/hold-gpu`) |
-| **Fase / tarea** | R12.3 (registro y `grun status`, D-23) hecha en la rama: tramo A `34de05f`, tramo B `28415f9`, arreglos de su revisión `6926829` (`Findings: 5`); leves restantes en `pending.md`. Detalle en `docs/tasks/R12.3.md`, «Hecho». R12.2 en `main` (PR #20). Presupuesto de compactaciones: 1 |
-| **Último punto estable** | En `main`: R12.2 (`grun hold`, PR #20, fusión `8f63399`; confirmada por la persona el 2026-12-05, CI en verde en `b002901`). |
-| **Siguiente paso** | R12.3 en `main` por el PR #21 (fusión confirmada por la persona el 2026-12-05; CI en verde en `05e683a`; retro `docs/records/retro-2026-12-05-r12-3.md` aplicada). Siguiente tarea: R12.4 (plazas, D-20, D-21) en una rama nueva desde `origin/main`, o R13.3 (barrido de `grun hold`) / R11.1 si la persona lo prefiere. Pendientes aparte: instalador con Freya en `pending.md`. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde con `check.sh` sobre `6926829`; CI en verde en `28415f9`. |
+| **Rama** | `claude/plazas` (desde `origin/main` `a4bbce4`, 2026-12-05) |
+| **Fase / tarea** | R12.4 (plazas, D-20, D-21; ficha `docs/tasks/R12.4.md`) hecho en la rama: tramos A y B revisados y bloque cerrado contra la ficha (sin graves ni medios; docs al día; leves en `pending.md`). R12.3 en `main` (PR #21, fusión `a4bbce4`). Presupuesto de compactaciones: 1 |
+| **Último punto estable** | En `main`: R12.3 (registro y `grun status`, PR #21, fusión `a4bbce4`; confirmada por la persona el 2026-12-05, CI en verde en `05e683a`). |
+| **Siguiente paso** | R12.4 en pull request a `main` (tres fases hechas; Q-77 (a) revisada sin graves ni medios, leves en `pending.md`). Falta: CI en verde y confirmación de la persona para fusionar. Pendiente aparte: test inestable (`pending.md`) e instalador con Freya. |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde con `check.sh` sobre el cierre de R12.4 antes del pull request. |
 
 ## Autoría
 

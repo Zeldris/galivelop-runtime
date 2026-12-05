@@ -1,25 +1,28 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "grun.status/0",
-  "title": "grun.status/0 (provisional: R12.3)",
-  "description": "The report of `grun status --json`: the holder and the live waits of the gpu, the live application records with their queue counters, Ollama, and the warnings. A pure read; informative only (invariant 17). Readers must ignore unknown fields.",
+  "title": "grun.status/0 (provisional: R12.3, resources: R12.4)",
+  "description": "The report of `grun status --json`: the holder and the live waits of the gpu and of every other known resource (its slots), the live application records with their queue counters, Ollama, and the warnings. A pure read; informative only (invariant 17). Readers must ignore unknown fields.",
   "type": "object",
   "required": ["schema", "resources", "apps", "ollama", "warnings"],
   "properties": {
     "schema": {"const": "grun.status/0"},
     "resources": {
+      "description": "Keyed by resource name, in the fixed order (gpu, cpu, then alphabetically). `gpu` is always there; every other known resource (`cpu` unless resources.json is broken, plus the ones it adds) follows `#/$defs/resource`. A broken resources.json is the warning `status.bad_resources` and only `gpu` is listed.",
       "type": "object",
       "required": ["gpu"],
       "properties": {
         "gpu": {
           "type": "object",
-          "required": ["busy", "holder", "waits"],
+          "required": ["busy", "holder", "capacity", "waits"],
           "properties": {
             "busy": {"type": ["boolean", "null"]},
             "holder": {"type": "object"},
+            "capacity": {"const": 1},
             "waits": {"type": "array", "items": {"$ref": "#/$defs/wait"}}
           }
-        }
+        },
+        "cpu": {"$ref": "#/$defs/resource"}
       }
     },
     "apps": {"type": "array", "items": {"$ref": "#/$defs/app"}},
@@ -38,13 +41,34 @@
         "type": "object",
         "required": ["code", "params"],
         "properties": {
-          "code": {"enum": ["status.port_repeated", "status.dead_record"]},
+          "code": {"enum": ["status.port_repeated", "status.dead_record", "status.bad_resources", "status.slot_over_capacity"]},
           "params": {"type": "object"}
         }
       }
     }
   },
   "$defs": {
+    "resource": {
+      "description": "A resource other than gpu: its capacity, its slots 0 to capacity - 1 followed by the higher ones (below 64) still held after the capacity was lowered, each with the warning `status.slot_over_capacity` (a regular file there that cannot be probed is listed with `busy` null and no warning; free ones and anything that is not a regular file are left out) (`busy` null: cannot be probed; `holder` null when free or unknown, {} when held without a valid grun.slot/1 record) and its live waits.",
+      "type": "object",
+      "required": ["capacity", "slots", "waits"],
+      "properties": {
+        "capacity": {"type": "integer", "minimum": 1},
+        "slots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["slot", "busy", "holder"],
+            "properties": {
+              "slot": {"type": "integer", "minimum": 0},
+              "busy": {"type": ["boolean", "null"]},
+              "holder": {"type": ["object", "null"]}
+            }
+          }
+        },
+        "waits": {"type": "array", "items": {"$ref": "#/$defs/wait"}}
+      }
+    },
     "wait": {
       "type": "object",
       "required": ["app", "pid", "resource", "entry", "since"],
