@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/hold-gpu` (desde `origin/main`, 2026-12-05) |
-| **Fase / tarea** | R12.2 (`grun hold gpu -- <orden>`, D-22) hecha y en `main` (PR #20). Revisión de fase 1 y tandas A y B arregladas; leves restantes en `pending.md` (barrido aplazado al cierre de R12 o a R12.4, Q-63). Retro `docs/records/retro-2026-12-05-r12-2-hold.md` aprobada y aplicada. `0.1`-`0.4`, R5, R6.1-R6.4, R7.1-R10, R12.1 y R12.2 en `main`. Presupuesto de compactaciones: 1 |
+| **Rama** | `claude/registro-status` (desde `origin/main`, 2026-12-05; trae `c2c8f66` de `claude/hold-gpu`) |
+| **Fase / tarea** | R12.3 (registro y `grun status`, D-23): ficha `docs/tasks/R12.3.md` escrita; preguntas de diseño Q-64..Q-67 abiertas. R12.2 en `main` (PR #20); leves de `hold.py` en `pending.md` (barrido al cierre de R12 o en R12.4, Q-63). `0.1`-`0.4`, R5, R6.1-R6.4, R7.1-R10, R12.1 y R12.2 en `main`. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | En `main`: R12.2 (`grun hold`, PR #20, fusión `8f63399`; confirmada por la persona el 2026-12-05, CI en verde en `b002901`). |
-| **Siguiente paso** | R12.3 (registro y `grun status`, D-23) en una rama nueva desde `origin/main`: ficha y preguntas de diseño; la implementación, a un `gw-worker` (notas de `gw-opt-tokens`). Pendientes aparte: R11.1 e instalador con Freya en `pending.md`. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (532 tests) con `check.sh` sobre `b38bba0`; `tests-for.py --run` corre los tests del módulo (`testMap`). |
+| **Siguiente paso** | Respuestas a Q-64..Q-67 (`questions.py answer`); con ellas, ficha y DDD §9.2/D-23 al día y la implementación a un `gw-worker` (`sonnet medium`; `opus` para `machine_lock`, que es candado) con el encargo de la ficha. Pendientes aparte: R11.1 e instalador con Freya en `pending.md`. |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (532 tests) en la rama nueva sobre `c2c8f66`; `tests-for.py --run` corre los tests del módulo (`testMap`). |
 
 ## Autoría
 

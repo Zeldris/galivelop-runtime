@@ -569,3 +569,31 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: aplazar: barrido de las 5 leves de hold.py/test_hold.py al cerrar R12 o dentro de R12.4
 - Answer: ok
 - Answered: 2026-12-05
+
+## Q-64
+- Refs: R12.3
+- Status: open
+- Asked: 2026-12-05
+- Question: Registro de aplicaciones (R12.3): a) uno por aplicación, <state>/apps/<app>.json, como dice §9.2; b) uno por proceso, <state>/apps/<app>-<pid>.json
+- Recommendation: b) uno por proceso, apps/<app>-<pid>.json: dos instancias de la misma aplicación (dos worktrees, servidor y worker en procesos distintos) no se pisan; el puerto repetido se ve; DDD §9.2 cambia el nombre
+
+## Q-65
+- Refs: R12.3
+- Status: open
+- Asked: 2026-12-05
+- Question: Quién escribe el registro (R12.3): a) automático en el worker y en grun hold --app, y el servidor con una llamada explícita de la aplicación; b) todo automático, añadiendo el nombre de la app a server.App y registrando en write_state
+- Recommendation: a) worker (Worker.run) y grun hold --app automáticos; el servidor, con registry.registered(app, port=, data=) que la aplicación pone alrededor de su servidor (write_state no conoce el nombre de la app ni su ciclo de vida); los papeles del mismo proceso se unen en un registro
+
+## Q-66
+- Refs: R12.3
+- Status: open
+- Asked: 2026-12-05
+- Question: Cómo saber que el proceso de un registro o espera vive (R12.3): a) solo kill(pid, 0), como serve.json; b) además la hora de arranque del proceso guardada en el registro
+- Recommendation: b) kill(pid, 0) y además pidStart (campo 22 de /proc/<pid>/stat) guardado en el registro: un pid reutilizado no pasa por vivo ni da un puerto repetido falso; sin /proc, solo kill
+
+## Q-67
+- Refs: R12.3
+- Status: open
+- Asked: 2026-12-05
+- Question: Quién limpia los registros de procesos muertos (R12.3): a) el propio proceso al salir y, al registrarse, los muertos de su misma aplicación; doctor avisa del resto; b) nadie: doctor avisa y la persona los borra
+- Recommendation: a) cada proceso borra el suyo al salir limpio; al registrarse, una aplicación borra los registros muertos de esa misma aplicación; status los oculta y doctor avisa de los que queden. status y doctor no borran nada (lectura pura, D-15)
