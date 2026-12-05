@@ -1,5 +1,7 @@
 """R12.2: `grun hold gpu -- <orden>` (D-22, docs/tasks/R12.2.md): it takes `gpu`, runs the order as a child that
 inherits the lock, and never eats its exit code (invariant 18)."""
+import errno
+import io
 import json
 import os
 import signal
@@ -7,6 +9,7 @@ import socket
 import stat
 import subprocess
 import sys
+import threading
 import time
 import unittest
 from unittest import mock
@@ -44,6 +47,14 @@ class HoldBase(LockBase):
             pass
         proc.communicate()
 
+    def run_session(self, *argv, env=None, timeout=30):
+        """`argv` in its own session, killed by group in the cleanup: (returncode, stdout, stderr)."""
+        proc = subprocess.Popen(list(argv), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=str(ROOT),
+                                env=env or self.env(), start_new_session=True)
+        self.addCleanup(self._reap, proc)
+        out, err = proc.communicate(timeout=timeout)
+        return proc.returncode, out, err
+
     def wait_for(self, predicate, timeout=10.0):
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
@@ -64,8 +75,10 @@ class ExitCodeTests(HoldBase):
         self.assertEqual(self.run_hold("gpu", "--", PY, "-c", "raise SystemExit(3)").returncode, 3)
 
     def test_an_order_killed_by_a_signal_gives_128_plus_n(self):
+        # As a command, grun hold dies by the same signal (the shell shows 128+N and knows it was a signal).
         res = self.run_hold("gpu", "--", PY, "-c", "import os, signal; os.kill(os.getpid(), signal.SIGTERM)")
-        self.assertEqual(res.returncode, 128 + signal.SIGTERM)
+        self.assertEqual(res.returncode, -signal.SIGTERM, res.stderr)
+        self.assertIs(machine_lock.busy(), False)
 
     def test_the_output_of_the_order_is_its_own(self):
         res = self.run_hold("gpu", "--", PY, "-c", "import sys; print('out'); print('err', file=sys.stderr)")
@@ -146,8 +159,8 @@ class WaitTests(HoldBase):
             proc.stderr.readline()  # it is waiting
             os.kill(proc.pid, signal.SIGTERM)
             _, err = proc.communicate(timeout=10)
-            self.assertEqual(proc.returncode, 128 + signal.SIGTERM)
-            self.assertIn("cancelled", err)
+            self.assertEqual(proc.returncode, -signal.SIGTERM, err)
+            self.assertIn("cancelled by SIGTERM", err)
             self.assertIn("not run", err)
             self.assertEqual(machine_lock.holder()["app"], "other")  # it took nothing
         self.assertFalse(self.marker().exists())
@@ -278,6 +291,212 @@ class EvictTests(HoldBase):
         fake = self.fake()
         self.assertEqual(self.main("gpu", "--", "true"), 0)
         self.assertEqual(fake.requests, [])
+
+
+class InProcess(HoldBase):
+    """`hold.main` called from Python: 128+N instead of dying, and the mask and SIGCHLD of the caller restored."""
+
+    def setUp(self):
+        super().setUp()
+        env = mock.patch.dict(os.environ, {"GALIVELOP_LANG": "en"})
+        env.start()
+        self.addCleanup(env.stop)
+        self.err = io.StringIO()
+        err = mock.patch("sys.stderr", self.err)
+        err.start()
+        self.addCleanup(err.stop)
+
+    def main(self, *argv):
+        old = signal.pthread_sigmask(signal.SIG_BLOCK, [])
+        try:
+            return hold.main(list(argv))
+        finally:
+            self.assertEqual(signal.pthread_sigmask(signal.SIG_SETMASK, old), old)  # mask restored
+
+    def catch(self, sig):
+        """A handler for `sig` while the test runs, so a regression delivers it here instead of killing the run."""
+        got = []
+        old = signal.signal(sig, lambda signo, frame: got.append(signo))
+        self.addCleanup(signal.signal, sig, old)
+        return got
+
+    def to_me(self, sig):
+        signal.pthread_kill(threading.get_ident(), sig)
+
+    def order(self):
+        return (PY, "-c", "open(%r, 'w').close()" % str(self.marker()))
+
+
+class SigchldTests(HoldBase):
+    def test_an_inherited_ignored_sigchld_does_not_eat_the_code(self):
+        # With SIGCHLD ignored the kernel reaps the order and Popen.poll() sees ECHILD (it gave 0).
+        start = ("import os, signal, sys; signal.signal(signal.SIGCHLD, signal.SIG_IGN); "
+                 "os.execv(sys.executable, [sys.executable, '-m', 'grun', 'hold', 'gpu', '--', sys.executable, "
+                 "'-c', 'raise SystemExit(3)'])")
+        code, _, err = self.run_session(PY, "-c", start)
+        self.assertEqual(code, 3, err)
+
+    def test_in_process_the_ignored_sigchld_of_the_caller_is_restored(self):
+        old = signal.signal(signal.SIGCHLD, signal.SIG_IGN)
+        self.addCleanup(signal.signal, signal.SIGCHLD, old)
+        with mock.patch("sys.stderr", io.StringIO()):
+            self.assertEqual(hold.main(["gpu", "--", PY, "-c", "raise SystemExit(3)"]), 3)
+        self.assertEqual(signal.getsignal(signal.SIGCHLD), signal.SIG_IGN)
+
+
+class DieBySignalTests(HoldBase):
+    """As a command, a signal that killed the order or cancelled the wait kills grun hold too (as GNU timeout)."""
+
+    def test_bash_sees_128_plus_n(self):
+        _, out, err = self.run_session(
+            "bash", "-c", '"$@"; echo "status $?"', "_", PY, "-m", "grun", "hold", "gpu", "--", PY, "-c",
+            "import os, signal; os.kill(os.getpid(), signal.SIGINT)")
+        self.assertEqual(out, "status %d\n" % (128 + signal.SIGINT), err)
+
+    def test_ctrl_c_stops_a_bash_loop(self):
+        # Ctrl-C as the terminal does it: SIGINT to the whole group. bash stops the loop only if its child died by
+        # SIGINT; with grun hold exiting 130 it took the signal as handled by the order and went on.
+        order = ("import os, sys, time\n"
+                 "if os.path.exists(%r): sys.exit(0)\n"
+                 "open(%r, 'w').close()\n"
+                 "time.sleep(30)\n" % (str(self.marker()), str(self.marker())))
+        proc = subprocess.Popen(["bash", "-c", 'for i in 1 2; do "$@"; done; echo looped', "_", PY, "-m", "grun",
+                                 "hold", "gpu", "--", PY, "-c", order], stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, text=True, cwd=str(ROOT), env=self.env(),
+                                start_new_session=True)
+        self.addCleanup(self._reap, proc)
+        self.wait_for(self.marker().exists)
+        os.killpg(proc.pid, signal.SIGINT)
+        out, err = proc.communicate(timeout=20)
+        self.assertEqual(out, "", err)
+        self.assertEqual(proc.returncode, -signal.SIGINT, err)
+
+    def test_an_order_killed_by_sigint_sigquit_or_sighup_kills_grun_hold_by_it(self):
+        for sig in (signal.SIGINT, signal.SIGQUIT, signal.SIGHUP):
+            with self.subTest(sig=sig.name):
+                code, _, err = self.run_session(PY, "-m", "grun", "hold", "gpu", "--", PY, "-c",
+                                                "import os, signal; signal.signal(%d, signal.SIG_DFL); "
+                                                "os.kill(os.getpid(), %d)" % (sig, sig))
+                self.assertEqual(code, -sig, err)
+                self.assertNotIn("Traceback", err)
+                self.assertIs(machine_lock.busy(), False)
+
+    def test_an_order_killed_by_another_signal_gives_128_plus_n_without_dying(self):
+        code, _, err = self.run_session(PY, "-m", "grun", "hold", "gpu", "--", PY, "-c",
+                                        "import os, signal; os.kill(os.getpid(), signal.SIGUSR1)")
+        self.assertEqual(code, 128 + signal.SIGUSR1, err)
+
+    def test_an_order_that_exits_with_130_is_not_a_signal(self):
+        code, _, err = self.run_session(PY, "-m", "grun", "hold", "gpu", "--", PY, "-c", "raise SystemExit(130)")
+        self.assertEqual(code, 130, err)
+
+
+class InProcessSignalTests(InProcess):
+    def test_an_order_killed_by_sigterm_gives_143(self):
+        code = self.main("gpu", "--", PY, "-c", "import os, signal; os.kill(os.getpid(), signal.SIGTERM)")
+        self.assertEqual(code, 128 + signal.SIGTERM)
+        self.assertIs(machine_lock.busy(), False)
+
+    def test_a_signal_before_taking_the_lock_cancels_without_running(self):
+        old = signal.pthread_sigmask(signal.SIG_BLOCK, [signal.SIGTERM])
+        self.addCleanup(signal.pthread_sigmask, signal.SIG_SETMASK, old)
+        self.to_me(signal.SIGTERM)  # pending before grun hold blocks anything
+        self.assertEqual(self.main("gpu", "--", *self.order()), 128 + signal.SIGTERM)
+        self.assertIn("cancelled by SIGTERM", self.err.getvalue())
+        self.assertFalse(self.marker().exists())
+        self.assertIs(machine_lock.busy(), False)
+
+    def test_a_signal_while_waiting_gives_128_plus_n(self):
+        taken, done = threading.Event(), threading.Event()
+
+        def other():
+            with machine_lock.hold(app="other"):
+                taken.set()
+                done.wait(30)
+
+        thread = threading.Thread(target=other)
+        thread.start()
+        self.addCleanup(thread.join)
+        self.addCleanup(done.set)
+        self.assertTrue(taken.wait(10))
+        real_say = hold._say
+
+        def say(key, lang, **params):  # the signal arrives once it is waiting
+            real_say(key, lang, **params)
+            if key == "hold.waiting":
+                self.to_me(signal.SIGINT)
+
+        with mock.patch.object(hold, "_say", say):
+            self.assertEqual(self.main("gpu", "--", *self.order()), 128 + signal.SIGINT)
+        self.assertIn("cancelled by SIGINT", self.err.getvalue())
+        self.assertFalse(self.marker().exists())
+
+    def test_a_signal_after_the_last_sigtimedwait_is_not_left_pending(self):
+        # It arrives once the order has exited: before the fix it was delivered on restoring the mask (death by
+        # SIGTERM, KeyboardInterrupt) and the code was the order's.
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            with self.subTest(sig=sig.name):
+                got = self.catch(sig)
+                real_run = hold._run
+
+                def run(*args, sig=sig):
+                    result = real_run(*args)
+                    self.to_me(sig)
+                    return result
+
+                with mock.patch.object(hold, "_run", run):
+                    self.assertEqual(self.main("gpu", "--", PY, "-c", "pass"), 128 + sig)
+                self.assertEqual(got, [])
+                self.assertEqual(signal.sigpending() & {sig}, set())
+                self.assertIs(machine_lock.busy(), False)
+
+
+class GroupSignalTests(HoldBase):
+    def test_a_signal_to_the_group_is_also_forwarded_to_the_order(self):
+        # Q-55 (c), the current behaviour: a signal sent to the group (SI_USER) reaches the order directly, as a
+        # member of the group, and grun hold forwards it again, so the order gets it twice. Two standard signals can
+        # merge while the first is pending, so the forwarded copy is seen alone: the order leaves the group
+        # (os.setsid) and must still get SIGTERM, sent by grun hold.
+        code = ("import os, signal\n"
+                "os.setsid()\n"
+                "signal.pthread_sigmask(signal.SIG_BLOCK, [signal.SIGTERM])\n"
+                "open(%r, 'w').write(str(os.getpid()))\n"
+                "info = signal.sigtimedwait([signal.SIGTERM], 10)\n"
+                "print(info and info.si_pid, flush=True)\n" % str(self.marker()))
+        proc = self.start_hold("gpu", "--", PY, "-c", code)
+        self.wait_for(lambda: self.marker().exists() and self.marker().read_text())
+        order = int(self.marker().read_text())
+        self.addCleanup(self._kill_order, order)
+        os.killpg(proc.pid, signal.SIGTERM)  # the order is no longer in this group
+        out, err = proc.communicate(timeout=20)
+        self.assertEqual(out, "%d\n" % proc.pid, err)  # forwarded by grun hold
+        self.assertEqual(proc.returncode, 0, err)
+
+    @staticmethod
+    def _kill_order(pid):
+        try:
+            os.killpg(pid, signal.SIGKILL)  # the order leads its own session
+        except (ProcessLookupError, PermissionError):
+            pass
+
+
+class PlatformTests(InProcess):
+    def test_without_sigtimedwait_it_is_125_with_a_message(self):
+        real = signal.sigtimedwait
+        del signal.sigtimedwait
+        self.addCleanup(setattr, signal, "sigtimedwait", real)
+        self.assertEqual(self.main("gpu", "--", *self.order()), hold.EXIT_GRUN)
+        self.assertIn("sigtimedwait", self.err.getvalue())
+        self.assertNotIn("Traceback", self.err.getvalue())
+        self.assertFalse(self.marker().exists())
+
+    def test_a_flock_failure_that_is_not_busy_is_125_with_a_message(self):
+        failure = OSError(errno.ENOLCK, os.strerror(errno.ENOLCK))
+        with mock.patch.object(machine_lock.fcntl, "flock", side_effect=failure):
+            self.assertEqual(self.main("gpu", "--", *self.order()), hold.EXIT_GRUN)
+        self.assertIn(os.strerror(errno.ENOLCK), self.err.getvalue())
+        self.assertIn("gpu.lock", self.err.getvalue())
+        self.assertFalse(self.marker().exists())
 
 
 if __name__ == "__main__":

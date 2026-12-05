@@ -8,7 +8,7 @@ def main() -> int:
     if len(sys.argv) > 1 and sys.argv[1] == "vendor":
         return vendor.main(sys.argv[2:])
     if len(sys.argv) > 1 and sys.argv[1] == "hold":
-        return hold.main(sys.argv[2:])
+        return hold.cli(sys.argv[2:])
     return doctor.main()
 
 
