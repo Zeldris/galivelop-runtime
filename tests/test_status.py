@@ -12,7 +12,7 @@ from unittest import mock
 
 from grun import doctor, fsutil, paths, registry, slots, status
 from tests import jsonschema_lite as js
-from tests.fake_ollama import FakeOllama
+from tests.fake_ollama import FakeOllama, hanging_url
 from tests.test_machine_lock import ROOT
 from tests.test_registry import RegistryBase
 
@@ -481,6 +481,124 @@ class MainTests(StatusBase):
     def test_main_creates_nothing(self):
         self.run_main("--lang", "en")
         self.assertFalse((self.tmp / "state").exists())
+
+
+class OllamaWarningTests(StatusBase):
+    """R12.5 point 2: the warning `status.ollama_without_gpu` (D-24); Ollama is always a fake here."""
+
+    MODELS = [{"name": "llama3", "size": 5}, {"name": "qwen", "size": 7}]
+
+    def collect(self, url):
+        with mock.patch.dict(os.environ, {"GRUN_OLLAMA_URL": url}):
+            return status.collect()
+
+    def ollama_warnings(self, report):
+        return [w for w in report["warnings"] if w["code"] == "status.ollama_without_gpu"]
+
+    def take_gpu(self):
+        """Hold the gpu lock from another open file description of this process (it conflicts with the probes)."""
+        path = paths.machine_lock_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(str(path), os.O_RDWR | os.O_CREAT, 0o600)
+        self.addCleanup(os.close, fd)
+        fcntl.flock(fd, fcntl.LOCK_EX)
+
+    def assert_control(self):
+        """With gpu free, a valid answer warns: an absence checked after it means something without the fix."""
+        with FakeOllama(models=self.MODELS) as fake:
+            self.assertEqual(len(self.ollama_warnings(self.collect(fake.url))), 1)
+
+    def test_models_loaded_and_gpu_free_is_a_warning(self):
+        with FakeOllama(models=self.MODELS) as fake:
+            report = self.collect(fake.url)
+            self.assertEqual(fake.paths(), [("GET", "/api/ps")])  # one read, nothing else
+        self.assertEqual(js.errors(report, SCHEMA, SCHEMA), [])
+        self.assertIs(report["resources"]["gpu"]["busy"], False)
+        self.assertEqual(self.ollama_warnings(report),
+                         [{"code": "status.ollama_without_gpu", "params": {"models": "llama3, qwen"}}])
+        self.assertIn("Ollama has models loaded (llama3, qwen) and nobody holds gpu", status.render(report, "en"))
+        self.assertIn("Ollama tiene modelos cargados (llama3, qwen) y nadie tiene gpu", status.render(report, "es"))
+
+    def test_gpu_busy_is_no_warning(self):
+        self.assert_control()
+        self.take_gpu()
+        with FakeOllama(models=self.MODELS) as fake:
+            report = self.collect(fake.url)
+        self.assertIs(report["resources"]["gpu"]["busy"], True)
+        self.assertEqual(report["ollama"]["loaded"], ["llama3", "qwen"])
+        self.assertEqual(self.ollama_warnings(report), [])
+
+    def test_gpu_that_cannot_be_probed_is_no_warning(self):
+        self.assert_control()
+        with FakeOllama(models=self.MODELS) as fake, mock.patch("grun.machine_lock.busy", return_value=None):
+            report = self.collect(fake.url)
+        self.assertIsNone(report["resources"]["gpu"]["busy"])
+        self.assertEqual(self.ollama_warnings(report), [])
+
+    def test_gpu_taken_between_the_two_reads_is_not_reported_and_the_report_agrees(self):
+        self.assert_control()
+        with FakeOllama(models=self.MODELS, on_ps=lambda count: self.take_gpu()) as fake:
+            report = self.collect(fake.url)
+        self.assertIs(report["resources"]["gpu"]["busy"], True)  # the second probe, the one the warning used
+        self.assertEqual(report["resources"]["gpu"]["holder"], {})
+        self.assertEqual(self.ollama_warnings(report), [])
+        self.assertEqual(js.errors(report, SCHEMA, SCHEMA), [])
+
+    def test_no_model_in_memory_is_no_warning(self):
+        self.assert_control()
+        with FakeOllama(models=[{"name": "llama3", "size": 0}]) as fake:
+            report = self.collect(fake.url)
+        self.assertEqual((report["ollama"]["reachable"], self.ollama_warnings(report)), (True, []))
+
+    def test_model_names_are_escaped_in_text_and_raw_in_json(self):
+        with FakeOllama(models=[{"name": "evil\x1b[31m\u202e", "size": 1}]) as fake:
+            report = self.collect(fake.url)
+        self.assertEqual(self.ollama_warnings(report)[0]["params"]["models"], "evil\x1b[31m\u202e")
+        text = status.render(report, "en")
+        self.assertNotIn("\x1b", text)
+        self.assertNotIn("\u202e", text)
+        self.assertIn("evil\\x1b[31m\\u202e", text)
+
+    def assert_no_warning(self, url, reachable):
+        """A valid answer warns (so the test means something without the fix); the hostile one at `url` does not
+        and does not raise."""
+        self.assert_control()
+        report = self.collect(url)
+        self.assertEqual((report["ollama"]["reachable"], report["ollama"]["loaded"]), (reachable, []))
+        self.assertEqual(self.ollama_warnings(report), [])
+        self.assertEqual(js.errors(report, SCHEMA, SCHEMA), [])
+
+    def test_ollama_down_is_no_warning(self):
+        self.assert_no_warning(os.environ["GRUN_OLLAMA_URL"], False)
+
+    def test_a_huge_answer_is_no_warning(self):
+        body = json.dumps({"models": self.MODELS, "pad": "x" * (1024 * 1024)}).encode()
+        with FakeOllama(ps_body=body) as fake:
+            self.assert_no_warning(fake.url, True)
+
+    def test_an_answer_that_is_not_json_is_no_warning(self):
+        with FakeOllama(ps_body=b"\xff<html>not json") as fake:
+            self.assert_no_warning(fake.url, True)
+
+    def test_an_answer_of_wrong_types_is_no_warning(self):
+        for body in ([1, 2], {"models": "llama3"}, {"models": ["llama3"]}, {"models": [{"name": 5, "size": 1}]},
+                     {"models": [{"name": "llama3", "size": "big"}]}, {"models": [{"name": "llama3", "size": True}]}):
+            with self.subTest(body=body), FakeOllama(ps_body=json.dumps(body).encode()) as fake:
+                self.assert_no_warning(fake.url, True)
+
+    def test_a_redirect_is_not_followed_and_is_no_warning(self):
+        with FakeOllama(models=self.MODELS) as target, FakeOllama(redirect=target.url) as fake:
+            self.assert_no_warning(fake.url, False)
+            self.assertEqual(target.requests, [])
+
+    def test_a_server_that_hangs_is_no_warning_within_the_timeout(self):
+        with hanging_url() as url, mock.patch.object(status, "TIMEOUT_S", 0.2):
+            self.assert_no_warning(url, False)
+
+    def test_a_non_local_url_is_never_asked_and_is_no_warning(self):
+        with mock.patch.object(status.ollama, "_request", wraps=status.ollama._request) as request:
+            self.assert_no_warning("http://example.com:11434", False)
+        self.assertEqual(request.call_count, 1)  # only the valid control answer
 
 
 if __name__ == "__main__":

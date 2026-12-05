@@ -55,22 +55,31 @@ def _request(url, path, body=None, timeout=10.0):
         return resp.read(MAX_BYTES + 1)
 
 
-def loaded(url, timeout: float = 2.0) -> list:
-    """Names of the models Ollama has in memory (``size > 0``); any network or JSON error is ``[]``."""
+def names(raw) -> list:
+    """Names of the models in memory (``size > 0``) in the body `raw` of an ``/api/ps`` answer; a body that is too
+    big, not JSON or of an odd shape is ``[]``, never an exception."""
     try:
-        raw = _request(url, "/api/ps", timeout=timeout)
         if len(raw) > MAX_BYTES:
             return []
         models = json.loads(raw.decode("utf-8")).get("models")
-        names = []
+        out = []
         for item in models if isinstance(models, list) else ():
             size = item.get("size")
             name = item.get("name") or item.get("model")
             if isinstance(name, str) and isinstance(size, (int, float)) and not isinstance(size, bool) and size > 0:
-                names.append(name)
-        return names
-    except Exception:  # network (OSError, HTTPException), bad JSON or an odd shape: nothing is loaded
+                out.append(name)
+        return out
+    except Exception:  # bad JSON, too deep, or an odd shape: nothing is loaded
         return []
+
+
+def loaded(url, timeout: float = 2.0) -> list:
+    """Names of the models Ollama has in memory (``size > 0``); any network or JSON error is ``[]``."""
+    try:
+        raw = _request(url, "/api/ps", timeout=timeout)
+    except Exception:  # network (OSError, HTTPException): nothing is loaded
+        return []
+    return names(raw)
 
 
 def unload(url, name, timeout: float = 10.0) -> None:
