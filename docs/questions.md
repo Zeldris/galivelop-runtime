@@ -506,3 +506,24 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: arreglar 1-4 y, con ellos, 5 (regla de REVIEW.md), 8 (va con el 3), 6, 7, 10, 12 y 13 (baratos, en las mismas líneas); 9 y 11 a pending.md; un subagente gw-worker opus (señales y candado)
 - Answer: ok
 - Answered: 2026-12-05
+
+## Q-57
+- Refs: R12.2
+- Status: open
+- Asked: 2026-12-05
+- Question: R12.2, gw-opt-tokens P1: ¿apuntar que la implementación de un módulo nuevo con el diseño cerrado va a un gw-worker y la sesión principal solo planea y revisa? (sesión de implementación: 49 llamadas, contexto medio 116 k, techo 158 k, a 2 k de la compactación; 5,68 M de entrada)
+- Recommendation: sí: nota en .claude/gw/gw-opt-tokens.md; la regla ya está en gw-orchestrate-dealer, falta aplicarla
+
+## Q-58
+- Refs: R12.2
+- Status: open
+- Asked: 2026-12-05
+- Question: R12.2, gw-opt-tokens P2: ¿apuntar que la sesión principal no hace cat de varios archivos enteros al empezar (ADR, machine_lock.py, protocolo, __main__.py: 7 k que se arrastraron 310 k; ddd.md + ollama.py + errors.py, 181 k) sino grep -n de firmas y secciones, y el worker lee entero?
+- Recommendation: sí: misma nota, junto a la de R9
+
+## Q-59
+- Refs: R12.2
+- Status: open
+- Asked: 2026-12-05
+- Question: R12.2, gw-opt-tokens P3: ¿apuntar la referencia medida de R12.2 (14,6 M de entrada entre sesiones y subagentes, todo Opus)?
+- Recommendation: sí: referencia medida de R12.2 en gw-opt-tokens.md
