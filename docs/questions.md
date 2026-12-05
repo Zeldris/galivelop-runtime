@@ -443,3 +443,38 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: ok: W1 y W2 se apuntan en la retro para gw-harvest, sin tocar nada aquí
 - Answer: ok
 - Answered: 2026-12-05
+
+## Q-50
+- Refs: R12.2
+- Status: open
+- Asked: 2026-12-05
+- Question: R12.2: ¿grun hold lanza la orden como hijo y espera, o la sustituye con exec (misma pid, sin limpieza al acabar)?
+- Recommendation: hijo: grun hold espera a la orden, le reenvía SIGINT/SIGTERM/SIGHUP/SIGQUIT, vacía el titular al acabar y devuelve su código (128+N si murió por señal, como el shell); si grun muere con kill -9, el hijo sigue con el candado (invariante 3)
+
+## Q-51
+- Refs: R12.2
+- Status: open
+- Asked: 2026-12-05
+- Question: R12.2: ¿qué códigos propios devuelve grun hold cuando no llega a lanzar la orden?
+- Recommendation: 75 tope vencido (el mismo que la receta flock -E 75 de grun.lock/1, para que cambiar de flock a grun hold no cambie el código); 125 fallo de grun (uso incorrecto, recurso desconocido, candado inaccesible, Ollama que no suelta); 126/127 orden no ejecutable / no encontrada (como env y timeout); espera cancelada por señal: 128+N, y se reescribe la invariante 18 para decir que lo distingue el mensaje y que la orden no corrió
+
+## Q-52
+- Refs: R12.2
+- Status: open
+- Asked: 2026-12-05
+- Question: R12.2: ¿--timeout en segundos y solo para la espera?
+- Recommendation: sí: segundos con punto decimal (sin depender del idioma), solo cuenta la espera, no la orden; --timeout 0 prueba una vez sin esperar (como flock -n)
+
+## Q-53
+- Refs: R12.2
+- Status: open
+- Asked: 2026-12-05
+- Question: R12.2: ¿cómo se comporta --evict-ollama?
+- Recommendation: sí: con --evict-ollama, tras tomar gpu descarga todos los modelos (modo unload de D-7, URL de GRUN_OLLAMA_URL o la de serie) y espera hasta 15 s; si quedan, suelta gpu sin lanzar y sale 125 con engine.ollama_loaded; Ollama apagado = nada que descargar. Sin la opción no se toca Ollama (que sea por defecto lo decide R12.5)
+
+## Q-54
+- Refs: R12.2
+- Status: open
+- Asked: 2026-12-05
+- Question: R12.2: ¿forma de la orden y alcance?
+- Recommendation: sí: python3 -m grun hold gpu [--app A] [--timeout S] [--evict-ollama] -- <orden>; solo gpu hasta R12.4 (cpu da recurso desconocido); un aviso en stderr al empezar a esperar con el titular; sin ejecutable grun instalado en esta tarea (es del instalador)
