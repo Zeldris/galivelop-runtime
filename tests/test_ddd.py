@@ -9,7 +9,7 @@ from pathlib import Path
 
 DDD = Path(__file__).resolve().parent.parent / "docs" / "design" / "ddd.md"
 SECTIONS = ["Propósito", "Lenguaje", "Contextos acotados", "Modelo", "Invariantes", "Alcance",
-            "Escalera de hitos", "Preguntas abiertas"]
+            "Escalera de hitos", "Preguntas abiertas", "Ampliación: la máquina"]
 
 
 class DddTest(unittest.TestCase):
