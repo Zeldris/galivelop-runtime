@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/politica-ollama` (desde `origin/main` `13edeac` + el cierre de R12.4, 2026-12-05) |
-| **Fase / tarea** | R12.5 (política de Ollama, D-24): diseño en `docs/tasks/R12.5.md`. Presupuesto de compactaciones: 1. |
+| **Fase / tarea** | R12.5 (política de Ollama, D-24): hecha y revisada en la rama (`docs/tasks/R12.5.md`; fusión `c936262`; 5 leves en `pending.md`). Compactaciones: 0 de 1. |
 | **Último punto estable** | En `main`: R12.4 (plazas y recursos, PR #22, fusión `13edeac`; confirmada por la persona el 2026-12-05, CI en verde en `3ab1e5a`). |
-| **Siguiente paso** | Q-80 respondida (a): implementar R12.5 con un `gw-worker` (opus medium) en worktree, revisarlo y fusionarlo. Pendiente aparte: R13.3 y R13.4 (barridos de leves), test inestable (`pending.md`) e instalador con Freya. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde al empezar la rama (701 tests, 2026-12-05). |
+| **Siguiente paso** | Fases antes de `main` de R12.5: fase 2 (`gw-opt-tokens` y `retro`, presentadas a la persona) y cierre. Pendiente aparte: R13.3 y R13.4 (barridos de leves), test inestable (`pending.md`) e instalador con Freya. |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde sobre la fusión `c936262` (2026-12-05). |
 
 ## Autoría
 
