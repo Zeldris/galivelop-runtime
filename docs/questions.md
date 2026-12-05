@@ -722,3 +722,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) aviso sin cambiar el código de salida: doctor gana una lista warnings aparte de problems (WMF deja el narrador cargado entre turnos a propósito, así que con b doctor saldría en 1 a menudo); b) problema de doctor, código de salida 1
 - Answer: a
 - Answered: 2026-12-05
+
+## Q-81
+- Refs: R12.5
+- Status: open
+- Asked: 2026-12-05
+- Question: Retro R12.5, P1: ¿fijar GRUN_OLLAMA_URL a un puerto cerrado para toda la suite de tests en un solo sitio, con un test que falle si falta?
+- Recommendation: sí, ahora en esta rama: es pequeño y protege el Ollama real de la máquina
+
+## Q-82
+- Refs: R12.5
+- Status: open
+- Asked: 2026-12-05
+- Question: Retro R12.5, S1: ¿añadir al barrido R13.4 las leves que dejó la revisión de R12.5?
+- Recommendation: sí: ampliar la fila R13.4, sin tarea nueva
