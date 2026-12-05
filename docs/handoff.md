@@ -11,7 +11,7 @@
 | **Rama** | `claude/coordinacion-maquina` (desde `origin/main`, 2026-12-05) |
 | **Fase / tarea** | R12.1 (diseño de la ampliación a toda la máquina, ADR 0001): hecho en la rama; Q-35..Q-44 respondidas y llevadas a D-24, D-26 y el roadmap. `0.1`-`0.4`, R5, R6.1-R6.4, R7.1-R10 en `main`. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | En `main`: R9.2 (barrido de leves de `launcher.py` y `worker.py`, PR #17, `29a9206`). |
-| **Siguiente paso** | PR de R12.1 a `main` (confirmado por la persona el 2026-12-05). Fase 1 hecha (diff trivial, 0 hallazgos). Fase 2: retro `docs/records/retro-2026-12-05-r12-1.md` presentada (P1-P4, W1-W2), **falta la decisión de la persona**: escribirla en su línea `**Estado:**`, aplicar P1/P2 aprobadas en `.claude/gw/gw-opt-tokens.md`. Fase 3: `reviewed.sh`, `git push`, descripción con la skill `pr`, `gh pr create`. Después R12.2 (`grun hold gpu`); R11.1 en `pending.md`. |
+| **Siguiente paso** | PR de R12.1 a `main` (confirmado por la persona el 2026-12-05). Fase 1 hecha (diff trivial, 0 hallazgos). Fase 2: retro `docs/records/retro-2026-12-05-r12-1.md` presentada (P1-P4, W1-W2), **falta la decisión de la persona** (Q-45..Q-49 en `docs/questions.md`): escribirla en su línea `**Estado:**`, aplicar P1/P2 aprobadas en `.claude/gw/gw-opt-tokens.md`. Fase 3: `reviewed.sh`, `git push`, descripción con la skill `pr`, `gh pr create`. Después R12.2 (`grun hold gpu`); R11.1 en `pending.md`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (485 tests), también con `LANG=es_ES.UTF-8` desde el arreglo de `test_lock_protocol`. |
 
 ## Autoría
