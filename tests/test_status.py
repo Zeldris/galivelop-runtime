@@ -1,14 +1,16 @@
 """R12.3: `grun status` (`grun.status/0`, docs/tasks/R12.3.md, DDD §9.2): text and JSON, the live records with their
 queue counters, the gpu holder and waits, Ollama, the two warnings, and a pure read. Linux only."""
 import io
+import fcntl
 import json
 import os
 import socket
+import threading
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
 
-from grun import doctor, fsutil, paths, registry, status
+from grun import doctor, fsutil, paths, registry, slots, status
 from tests import jsonschema_lite as js
 from tests.fake_ollama import FakeOllama
 from tests.test_machine_lock import ROOT
@@ -51,7 +53,7 @@ class CollectTests(StatusBase):
     def test_empty_machine_is_valid_and_has_no_warnings(self):
         report = status.collect()
         self.assertEqual(js.errors(report, SCHEMA, SCHEMA), [])
-        self.assertEqual(report["resources"]["gpu"], {"busy": False, "holder": {}, "waits": []})
+        self.assertEqual(report["resources"]["gpu"], {"busy": False, "holder": {}, "capacity": 1, "waits": []})
         self.assertEqual((report["apps"], report["warnings"]), ([], []))
 
     def test_collect_is_a_pure_read(self):
@@ -216,6 +218,147 @@ class HostileTests(StatusBase):
     def test_huge_pid_alive_is_false_not_an_exception(self):
         self.assertFalse(registry.alive(10 ** 20, None))
         self.assertFalse(registry.alive(2 ** 70, 5))
+
+
+class ResourceTests(StatusBase):
+    """R12.4 point 5: `resources` lists gpu (with `capacity`) and every known resource with its slots and waits."""
+
+    def resources_json(self, text):
+        path = paths.resources_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def lock_slot(self, resource, index, content=b""):
+        """Hold slot `index` of `resource` from another open file (flock is per open file), with `content`."""
+        path = paths.slot_path(resource, index)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+        fd = os.open(str(path), os.O_RDWR)
+        self.addCleanup(os.close, fd)
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    def record(self, index, **extra):
+        return json.dumps(dict({"schema": "grun.slot/1", "app": "gimg", "pid": os.getpid(), "pidStart": None,
+                                "entry": 4, "since": "2026-01-01T00:00:00Z", "resource": "cpu", "slot": index},
+                               **extra)).encode("utf-8")
+
+    def wait_for(self, resource):
+        pid = self.live_pid()
+        fsutil.write_json(paths.state_dir() / "waiting" / ("%d-%s.json" % (pid, resource)), {
+            "schema": "grun.wait/0", "app": "gvoice", "pid": pid, "pidStart": registry.pid_start(pid),
+            "resource": resource, "entry": 3, "since": "2026-01-01T00:00:00Z"}, mode=0o600)
+        return pid
+
+    def collect(self):
+        """`status.collect` in a thread with a deadline: a hostile file must never hang it."""
+        out = []
+        t = threading.Thread(target=lambda: out.append(status.collect()), daemon=True)
+        t.start()
+        t.join(10)
+        self.assertFalse(t.is_alive(), "collect hung")
+        report = out[0]
+        self.assertEqual(js.errors(report, SCHEMA, SCHEMA), [])
+        for name, res in report["resources"].items():
+            if name != "gpu":
+                self.assertEqual(js.errors(res, SCHEMA["$defs"]["resource"], SCHEMA), [], name)
+        return report
+
+    def tree(self):
+        return sorted(str(p) for p in self.tmp.rglob("*"))
+
+    def test_empty_state_lists_cpu_and_creates_nothing(self):
+        report = self.collect()
+        self.assertEqual(list(report["resources"]), ["gpu", "cpu"])
+        self.assertEqual(report["resources"]["cpu"], {"capacity": 1, "waits": [],
+                                                      "slots": [{"slot": 0, "busy": False, "holder": None}]})
+        self.assertFalse((self.tmp / "state").exists())
+
+    def test_known_resources_with_slots_holders_and_waits_in_the_fixed_order(self):
+        self.resources_json('{"schema": "grun.resources/0", "capacity": {"net": 1, "cpu": 2}}')
+        pid = self.wait_for("cpu")
+        with slots.hold("cpu", app="gimg", entry="e1"):
+            before = self.tree()
+            report = self.collect()
+            self.assertEqual(self.tree(), before)
+        self.assertEqual(list(report["resources"]), ["gpu", "cpu", "net"])
+        self.assertEqual(report["resources"]["gpu"]["capacity"], 1)
+        cpu = report["resources"]["cpu"]
+        self.assertEqual(cpu["capacity"], 2)
+        self.assertEqual([(s["slot"], s["busy"]) for s in cpu["slots"]], [(0, True), (1, False)])
+        self.assertEqual((cpu["slots"][0]["holder"]["app"], cpu["slots"][0]["holder"]["entry"]), ("gimg", "e1"))
+        self.assertEqual([(w["pid"], w["resource"]) for w in cpu["waits"]], [(pid, "cpu")])
+        self.assertEqual(report["resources"]["gpu"]["waits"], [])
+        self.assertEqual(report["resources"]["net"]["capacity"], 1)
+        text = status.render(report, "en")
+        self.assertIn("cpu: 1 of 2 slots free", text)
+        self.assertIn("slot 0: held by gimg (entry e1", text)
+        self.assertIn("waiting for cpu: gvoice", text)
+        self.assertIn("cpu: 1 de 2 plazas libres", status.render(report, "es"))
+
+    def test_broken_resources_json_is_a_warning_and_gpu_is_still_shown(self):
+        self.resources_json('{"schema": "grun.resources/0", "capacity": {"cpu": 0}}')
+        report = self.collect()
+        self.assertEqual(list(report["resources"]), ["gpu"])
+        self.assertEqual(report["resources"]["gpu"]["busy"], False)
+        self.assertEqual(report["warnings"], [{"code": "status.bad_resources", "params": {
+            "path": str(paths.resources_path()), "field": "capacity.cpu"}}])
+        self.assertIn("is not valid (capacity.cpu)", status.render(report, "en"))
+        self.assertIn("gpu: free", status.render(report, "en"))
+
+    def test_a_symlink_as_slot_is_unknown(self):
+        paths.slot_path("cpu", 0).parent.mkdir(parents=True)
+        os.symlink(str(self.tmp / "elsewhere"), str(paths.slot_path("cpu", 0)))
+        slot = self.collect()["resources"]["cpu"]["slots"][0]
+        self.assertEqual((slot["busy"], slot["holder"]), (None, None))
+        self.assertFalse((self.tmp / "elsewhere").exists())
+
+    def test_a_fifo_as_slot_is_unknown_and_does_not_hang(self):
+        paths.slot_path("cpu", 0).parent.mkdir(parents=True)
+        os.mkfifo(str(paths.slot_path("cpu", 0)))
+        report = self.collect()
+        self.assertEqual(report["resources"]["cpu"]["slots"][0]["busy"], None)
+        self.assertIn("slot 0: state unknown", status.render(report, "en"))
+
+    def test_a_directory_as_slot_is_unknown(self):
+        paths.slot_path("cpu", 0).mkdir(parents=True)
+        self.assertEqual(self.collect()["resources"]["cpu"]["slots"][0]["busy"], None)
+
+    def test_an_unreadable_slots_folder_is_unknown(self):
+        if os.geteuid() == 0:
+            self.skipTest("root reads any folder")
+        paths.slot_path("cpu", 0).parent.mkdir(parents=True)
+        paths.slot_path("cpu", 0).parent.chmod(0)
+        self.addCleanup(paths.slot_path("cpu", 0).parent.chmod, 0o700)
+        self.assertEqual(self.collect()["resources"]["cpu"]["slots"][0]["busy"], None)
+
+    def test_a_corrupt_holder_is_held_without_record(self):
+        self.lock_slot("cpu", 0, b"\xff{not json")
+        report = self.collect()
+        self.assertEqual(report["resources"]["cpu"]["slots"][0], {"slot": 0, "busy": True, "holder": {}})
+        self.assertIn("slot 0: held (the holder left no record)", status.render(report, "en"))
+
+    def test_a_huge_holder_is_held_without_record(self):
+        self.lock_slot("cpu", 0, self.record(0) + b" " * (slots.MAX_HOLDER_BYTES + 1))
+        self.assertEqual(self.collect()["resources"]["cpu"]["slots"][0]["holder"], {})
+
+    def test_text_escapes_what_the_holder_wrote(self):
+        self.lock_slot("cpu", 0, self.record(0, app="g‮img\x9b", entry="e "))
+        report = self.collect()
+        self.assertEqual(report["resources"]["cpu"]["slots"][0]["holder"]["app"], "g‮img\x9b")
+        text = status.render(report, "en")
+        for bad in ("‮", "\x9b", " "):
+            self.assertNotIn(bad, text)
+        self.assertIn("g\\u202eimg\\x9b", text)
+
+    def test_slots_above_a_lowered_capacity_are_not_listed(self):
+        self.lock_slot("cpu", 1, self.record(1))  # capacity 2 before, 1 now: slot 1 stays and is not used
+        self.assertEqual([s["slot"] for s in self.collect()["resources"]["cpu"]["slots"]], [0])
+
+    def test_a_wait_for_an_unknown_resource_is_not_listed(self):
+        self.wait_for("net")
+        report = self.collect()
+        self.assertEqual(list(report["resources"]), ["gpu", "cpu"])
+        self.assertEqual(report["resources"]["cpu"]["waits"] + report["resources"]["gpu"]["waits"], [])
 
 
 class MainTests(StatusBase):
