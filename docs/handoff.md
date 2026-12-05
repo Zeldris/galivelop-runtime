@@ -11,7 +11,7 @@
 | **Rama** | `claude/registro-status` (desde `origin/main`, 2026-12-05; trae `c2c8f66` de `claude/hold-gpu`) |
 | **Fase / tarea** | R12.3 (registro y `grun status`, D-23) hecha en la rama: tramo A `34de05f`, tramo B `28415f9`, arreglos de su revisión `6926829` (`Findings: 5`); leves restantes en `pending.md`. Detalle en `docs/tasks/R12.3.md`, «Hecho». R12.2 en `main` (PR #20). Presupuesto de compactaciones: 1 |
 | **Último punto estable** | En `main`: R12.2 (`grun hold`, PR #20, fusión `8f63399`; confirmada por la persona el 2026-12-05, CI en verde en `b002901`). |
-| **Siguiente paso** | Ir a `main` con R12.3 (la persona dijo «siguiente», 2026-12-05). Fase 2 hecha: retro `docs/records/retro-2026-12-05-r12-3.md` aprobada y aplicada (Q-68..Q-71: fila de `selector.cases`, notas de `gw-orchestrate-dealer` y `gw-opt-tokens`, R13.3 en el roadmap). Fase 3: sin código en la fase 2, así que `merge-main.py`, `check.sh`, `reviewed.sh`, push y PR con la skill `pr`. Pendientes aparte: R11.1 e instalador con Freya en `pending.md`. |
+| **Siguiente paso** | R12.3 en `main` por el PR #21 (fusión confirmada por la persona el 2026-12-05; CI en verde en `05e683a`; retro `docs/records/retro-2026-12-05-r12-3.md` aplicada). Siguiente tarea: R12.4 (plazas, D-20, D-21) en una rama nueva desde `origin/main`, o R13.3 (barrido de `grun hold`) / R11.1 si la persona lo prefiere. Pendientes aparte: instalador con Freya en `pending.md`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde con `check.sh` sobre `6926829`; CI en verde en `28415f9`. |
 
 ## Autoría
