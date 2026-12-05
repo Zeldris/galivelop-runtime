@@ -125,6 +125,7 @@
   "status.resource": "{resource}: {free} de {capacity} plazas libres",
   "status.slot_busy": "  plaza {slot}: la tiene {app} (entrada {entry}, pid {pid}, desde {since})",
   "status.slot_busy_unknown": "  plaza {slot}: ocupada (el titular no dejó registro)",
+  "status.slot_over_capacity": "la plaza {slot} de {resource} sigue ocupada por encima de su capacidad {capacity}: se tomó antes de bajarla y se conserva hasta soltarla",
   "status.slot_unknown": "  plaza {slot}: estado desconocido (no se pudo comprobar)",
   "status.title": "grun status",
   "status.wait": "espera {resource}: {app} (entrada {entry}, pid {pid}, desde {since})",

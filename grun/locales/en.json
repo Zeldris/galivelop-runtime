@@ -125,6 +125,7 @@
   "status.resource": "{resource}: {free} of {capacity} slots free",
   "status.slot_busy": "  slot {slot}: held by {app} (entry {entry}, pid {pid}, since {since})",
   "status.slot_busy_unknown": "  slot {slot}: held (the holder left no record)",
+  "status.slot_over_capacity": "slot {slot} of {resource} is still held above its capacity {capacity}: it was taken before the capacity was lowered and is kept until released",
   "status.slot_unknown": "  slot {slot}: state unknown (could not be probed)",
   "status.title": "grun status",
   "status.wait": "waiting for {resource}: {app} (entry {entry}, pid {pid}, since {since})",

@@ -350,9 +350,91 @@ class ResourceTests(StatusBase):
             self.assertNotIn(bad, text)
         self.assertIn("g\\u202eimg\\x9b", text)
 
-    def test_slots_above_a_lowered_capacity_are_not_listed(self):
-        self.lock_slot("cpu", 1, self.record(1))  # capacity 2 before, 1 now: slot 1 stays and is not used
-        self.assertEqual([s["slot"] for s in self.collect()["resources"]["cpu"]["slots"]], [0])
+    def over(self, report):
+        return [w for w in report["warnings"] if w["code"] == "status.slot_over_capacity"]
+
+    def test_a_slot_held_above_a_lowered_capacity_is_listed_with_a_warning(self):
+        self.lock_slot("cpu", 1, self.record(1))  # capacity 2 before, 1 now: its holder keeps slot 1 (Q-75, Q-77)
+        before = self.tree()
+        report = self.collect()
+        self.assertEqual(self.tree(), before)
+        cpu = report["resources"]["cpu"]
+        self.assertEqual([(s["slot"], s["busy"]) for s in cpu["slots"]], [(0, False), (1, True)])
+        self.assertEqual((cpu["slots"][1]["holder"]["app"], cpu["slots"][1]["holder"]["slot"]), ("gimg", 1))
+        self.assertEqual(self.over(report), [{"code": "status.slot_over_capacity",
+                                              "params": {"resource": "cpu", "slot": 1, "capacity": 1}}])
+        text = status.render(report, "en")
+        self.assertIn("cpu: 1 of 1 slots free", text)
+        self.assertIn("slot 1: held by gimg (entry 4", text)
+        self.assertIn("slot 1 of cpu is still held above its capacity 1", text)
+        self.assertIn("la plaza 1 de cpu sigue ocupada por encima de su capacidad 1", status.render(report, "es"))
+
+    def test_a_busy_high_slot_does_not_change_the_free_count(self):
+        self.resources_json('{"schema": "grun.resources/0", "capacity": {"cpu": 2}}')
+        self.lock_slot("cpu", 0, self.record(0))
+        self.lock_slot("cpu", 5, self.record(5))
+        report = self.collect()
+        self.assertEqual([s["slot"] for s in report["resources"]["cpu"]["slots"]], [0, 1, 5])
+        self.assertIn("cpu: 1 of 2 slots free", status.render(report, "en"))
+
+    def test_a_released_high_slot_is_not_listed(self):
+        path = paths.slot_path("cpu", 1)
+        path.parent.mkdir(parents=True)
+        path.write_bytes(self.record(1))  # left behind by a holder that let go: free
+        self.lock_slot("cpu", 2, self.record(2))
+        report = self.collect()
+        self.assertEqual([s["slot"] for s in report["resources"]["cpu"]["slots"]], [0, 2])
+        self.assertEqual([w["params"]["slot"] for w in self.over(report)], [2])
+
+    def test_a_corrupt_holder_above_the_capacity_is_held_without_record(self):
+        self.lock_slot("cpu", 2, b"\xff{not json")
+        report = self.collect()
+        self.assertEqual(report["resources"]["cpu"]["slots"][1], {"slot": 2, "busy": True, "holder": {}})
+        self.assertEqual(len(self.over(report)), 1)
+        self.assertIn("slot 2: held (the holder left no record)", status.render(report, "en"))
+
+    def test_text_escapes_the_holder_of_a_high_slot(self):
+        self.lock_slot("cpu", 1, self.record(1, app="g\u202eimg\x9b"))
+        text = status.render(self.collect(), "en")
+        self.assertNotIn("\u202e", text)
+        self.assertIn("g\\u202eimg\\x9b", text)
+
+    def test_links_fifos_and_folders_above_the_capacity_are_left_out(self):
+        folder = paths.slot_path("cpu", 0).parent
+        folder.mkdir(parents=True)
+        os.symlink(str(self.tmp / "elsewhere"), str(paths.slot_path("cpu", 1)))
+        os.mkfifo(str(paths.slot_path("cpu", 2)))
+        paths.slot_path("cpu", 3).mkdir()
+        self.lock_slot("cpu", 4, self.record(4))
+        report = self.collect()
+        self.assertEqual([(s["slot"], s["busy"]) for s in report["resources"]["cpu"]["slots"]], [(0, False), (4, True)])
+        self.assertEqual([w["params"]["slot"] for w in self.over(report)], [4])
+        self.assertFalse((self.tmp / "elsewhere").exists())
+
+    def test_names_that_are_not_a_canonical_index_below_64_are_ignored(self):
+        for name in ("01.lock", "x.lock", "1.lock.bak", "-1.lock", "64.lock", "%d.lock" % 10 ** 30):
+            path = paths.slot_path("cpu", 0).parent / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"")
+            fd = os.open(str(path), os.O_RDWR)
+            self.addCleanup(os.close, fd)
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        self.lock_slot("cpu", 1, self.record(1))
+        report = self.collect()
+        self.assertEqual([s["slot"] for s in report["resources"]["cpu"]["slots"]], [0, 1])
+        self.assertEqual([w["params"]["slot"] for w in self.over(report)], [1])
+
+    def test_a_high_regular_slot_that_cannot_be_probed_is_unknown_without_warning(self):
+        if os.geteuid() == 0:
+            self.skipTest("root opens any file")
+        path = paths.slot_path("cpu", 1)
+        path.parent.mkdir(parents=True)
+        path.write_bytes(b"")
+        path.chmod(0)
+        report = self.collect()
+        self.assertEqual(report["resources"]["cpu"]["slots"][1], {"slot": 1, "busy": None, "holder": None})
+        self.assertEqual(self.over(report), [])
+        self.assertIn("slot 1: state unknown", status.render(report, "en"))
 
     def test_a_wait_for_an_unknown_resource_is_not_listed(self):
         self.wait_for("net")

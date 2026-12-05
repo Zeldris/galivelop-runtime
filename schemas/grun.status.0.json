@@ -41,7 +41,7 @@
         "type": "object",
         "required": ["code", "params"],
         "properties": {
-          "code": {"enum": ["status.port_repeated", "status.dead_record", "status.bad_resources"]},
+          "code": {"enum": ["status.port_repeated", "status.dead_record", "status.bad_resources", "status.slot_over_capacity"]},
           "params": {"type": "object"}
         }
       }
@@ -49,7 +49,7 @@
   },
   "$defs": {
     "resource": {
-      "description": "A resource other than gpu: its capacity, its slots 0 to capacity - 1 (`busy` null: cannot be probed; `holder` null when free or unknown, {} when held without a valid grun.slot/1 record) and its live waits.",
+      "description": "A resource other than gpu: its capacity, its slots 0 to capacity - 1 followed by the higher ones (below 64) still held after the capacity was lowered, each with the warning `status.slot_over_capacity` (a regular file there that cannot be probed is listed with `busy` null and no warning; free ones and anything that is not a regular file are left out) (`busy` null: cannot be probed; `holder` null when free or unknown, {} when held without a valid grun.slot/1 record) and its live waits.",
       "type": "object",
       "required": ["capacity", "slots", "waits"],
       "properties": {

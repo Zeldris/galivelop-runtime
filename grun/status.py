@@ -70,9 +70,10 @@ def _waits() -> dict:
 def resources(gpu=None):
     """``(resources, warnings)``: ``gpu`` (``busy``, ``holder``, ``capacity``, ``waits``) and every other known
     resource (``capacity``, ``slots`` from `slots.slots_status`, ``waits``), in the fixed order. A broken
-    ``resources.json`` is the warning ``bad_resources`` (``path``, ``field``) and only ``gpu`` is listed. Only the
-    slots ``0`` to ``capacity - 1`` are listed (a lowered capacity leaves the higher ones unused, see
-    docs/protocol/grun.slot.1.md). `gpu`, when given, is the ``(busy, holder)`` already probed (`grun doctor`
+    ``resources.json`` is the warning ``bad_resources`` (``path``, ``field``) and only ``gpu`` is listed. ``slots``
+    has the slots ``0`` to ``capacity - 1`` and, after them, the higher ones still held after the capacity was
+    lowered (`slots.over_capacity`, Q-77; not a warning here: `grun doctor` would make it a problem, and it is an
+    allowed state, Q-75). `gpu`, when given, is the ``(busy, holder)`` already probed (`grun doctor`
     probes it once). A pure read, shared by `grun status` and `grun doctor`: it creates nothing."""
     warnings = []
     try:
@@ -88,7 +89,8 @@ def resources(gpu=None):
                    "waits": waits.get("gpu", [])}}
     for name, capacity in known:
         if name != "gpu":
-            out[name] = {"capacity": capacity, "slots": slots.slots_status(name, capacity),
+            out[name] = {"capacity": capacity,
+                         "slots": slots.slots_status(name, capacity) + slots.over_capacity(name, capacity),
                          "waits": waits.get(name, [])}
     return out, warnings
 
@@ -109,19 +111,24 @@ def collect() -> dict:
                      "port": registry._port(record.get("port")), "data": _data(record.get("data")),
                      "since": _text(record.get("since")), "queue": _queue(record.get("data"))})
     warnings = [{"code": "status." + f["code"], "params": f["params"]} for f in found + registry.findings()]
+    warnings += [{"code": "status.slot_over_capacity",
+                  "params": {"resource": name, "slot": s["slot"], "capacity": res["capacity"]}}
+                 for name, res in resources_.items() if name != "gpu"
+                 for s in res["slots"] if s["slot"] >= res["capacity"] and s["busy"] is True]
     return {"schema": SCHEMA, "resources": resources_,
             "apps": apps, "ollama": _ollama(), "warnings": warnings}
 
 
 def resource_lines(resources, t) -> list:
-    """The text of every resource but ``gpu``: one line per resource, one per held or unknown slot, one per wait.
-    `t` makes every value printable (the holder and the waits are written by others)."""
+    """The text of every resource but ``gpu``: one line per resource, one per held or unknown slot (also those above
+    the capacity, which never count as free nor in use of the capacity), one per wait. `t` makes every value
+    printable (the holder and the waits are written by others)."""
     q = lambda v: "?" if v is None else v
     lines = []
     for name, res in resources.items():
         if name == "gpu":
             continue
-        free = sum(1 for s in res["slots"] if s["busy"] is False)
+        free = sum(1 for s in res["slots"] if s["busy"] is False and s["slot"] < res["capacity"])
         lines.append(t("status.resource", resource=name, free=free, capacity=res["capacity"]))
         for s in res["slots"]:
             h = s["holder"]

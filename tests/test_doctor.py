@@ -1,3 +1,4 @@
+import fcntl
 import io
 import json
 import os
@@ -367,6 +368,24 @@ class ResourceTests(DoctorBase):
         self.assertEqual(code, 1)
         self.assertIn("cannot tell whether anyone holds slot 0 of cpu", text)
         self.assertNotIn("doctor.", self.run_main("--lang", "es")[1])
+
+    def test_a_slot_held_above_the_capacity_is_listed_and_is_not_a_problem(self):
+        busy = paths.slot_path("cpu", 1)
+        busy.parent.mkdir(parents=True)
+        busy.write_bytes(b"")
+        fd = os.open(str(busy), os.O_RDWR)
+        self.addCleanup(os.close, fd)
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        unknown = paths.slot_path("cpu", 2)
+        unknown.write_bytes(b"")
+        unknown.chmod(0)
+        report = doctor.diagnose(self.data)
+        self.assertEqual([s["slot"] for s in report["resources"]["cpu"]["slots"]],
+                         [0, 1] if os.geteuid() == 0 else [0, 1, 2])
+        self.assertEqual(report["problems"], [])
+        text = doctor.render(report, "en")
+        self.assertIn("cpu: 1 of 1 slots free", text)
+        self.assertIn("slot 1: held (the holder left no record)", text)
 
     def test_broken_resources_json_is_a_problem_and_gpu_is_still_shown(self):
         self.state.mkdir(parents=True)

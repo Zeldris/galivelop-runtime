@@ -36,7 +36,7 @@ Un cliente que no sea `grun` debe leer las capacidades con estas mismas reglas o
 `<estado>/slots/<recurso>/<i>.lock`, con `i` de `0` a `N-1` (`N` la capacidad).
 
 - **Nunca se borran ni se sustituyen** (ni `rm`, ni `mv` encima, ni escritura atómica por reemplazo): dos titulares
-  tendrían candados sobre dos archivos distintos. Al bajar la capacidad, los de número alto se quedan y no se usan.
+  tendrían candados sobre dos archivos distintos. Al bajar la capacidad, los de número alto se quedan y no se toman.
 - `grun` crea la carpeta y los archivos (modo `0600`) al pedir el recurso. Los abre sin bloquear y sin seguir enlaces:
   una plaza que no es un archivo regular (un FIFO, un enlace simbólico, una carpeta) es `slots.unavailable` y no se
   toma nada.
@@ -88,6 +88,13 @@ De un registro válido devuelve solo los campos de la tabla.
 Abrir el archivo existente sin crearlo, sin bloquear, y pedir `LOCK_SH | LOCK_NB`: «ocupado» es tomada, si no, libre.
 Sin archivo, libre. No regular, imposible de abrir o un `flock` que falla por otra razón: **desconocido**
 (`grun.slots.busy` da `None`), que no es libre.
+
+**Plazas por encima de la capacidad** (Q-77): `grun status` y `grun doctor` listan, tras las de `0` a `N-1`, las de
+número `N` a `63` que sigan ocupadas tras bajar la capacidad, y `grun status` avisa con `status.slot_over_capacity`
+(en `grun doctor` no es un problema: es un estado permitido, Q-75). Lectura pura: se mira cada `<i>.lock` de ese tramo
+con `lstat`, sin leer la carpeta; otro nombre (`01.lock`, `x.lock`, un número de 64 o más) no se mira nunca. Una libre
+no se lista; un enlace, un FIFO o una carpeta ahí no se abre ni se lista; un archivo regular que no se puede comprobar
+sale como desconocido, sin aviso ni problema. No cuentan en «libres de N».
 
 ## Varios recursos: orden fijo
 

@@ -526,6 +526,61 @@ class ReadTests(SlotBase):
         proc.kill()
 
 
+class OverCapacityTests(SlotBase):
+    """Q-77: the slots at or above a lowered capacity that are still held; bounded and a pure read."""
+
+    def test_nothing_without_the_folder_and_creates_nothing(self):
+        self.assertEqual(slots.over_capacity("cpu", 1), [])
+        self.assertEqual(slots.over_capacity("gpu", 1), [])
+        self.assertFalse(self.state.exists())
+
+    def test_a_slots_folder_that_is_a_file_lists_nothing(self):
+        paths.slot_path("cpu", 0).parent.parent.mkdir(parents=True)
+        paths.slot_path("cpu", 0).parent.write_bytes(b"")
+        self.assertEqual(slots.over_capacity("cpu", 1), [])
+
+    def test_an_unreadable_slots_folder_lists_nothing(self):
+        if os.geteuid() == 0:
+            self.skipTest("root reads any folder")
+        folder = paths.slot_path("cpu", 0).parent
+        folder.mkdir(parents=True)
+        (folder / "1.lock").write_bytes(b"")
+        folder.chmod(0)
+        self.addCleanup(folder.chmod, 0o700)
+        self.assertEqual(slots.over_capacity("cpu", 1), [])
+
+    def test_only_indices_from_the_capacity_below_64_are_looked_at(self):
+        seen = []
+        real = os.lstat
+        with mock.patch.object(slots.os, "lstat", side_effect=lambda p: seen.append(p) or real(p)):
+            slots.over_capacity("cpu", 3)
+        self.assertEqual(seen, [str(paths.slot_path("cpu", i)) for i in range(3, slots.MAX_CAPACITY)])
+
+    def test_only_regular_files_are_probed(self):
+        folder = paths.slot_path("cpu", 0).parent
+        folder.mkdir(parents=True)
+        os.mkfifo(str(folder / "1.lock"))
+        (folder / "2.lock").write_bytes(b"")
+        with mock.patch.object(slots, "probe", return_value=(True, {})) as probe:
+            self.assertEqual(slots.over_capacity("cpu", 1), [{"slot": 2, "busy": True, "holder": {}}])
+        probe.assert_called_once_with("cpu", 2)
+
+    def test_held_by_another_process_after_lowering(self):
+        self.resources({"cpu": 2})
+        paths.slot_path("cpu", 0).parent.mkdir(parents=True)
+        paths.slot_path("cpu", 0).write_bytes(b"")
+        other = os.open(str(paths.slot_path("cpu", 0)), os.O_RDWR)
+        self.addCleanup(os.close, other)
+        fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)  # slot 0 busy here: the next holder gets slot 1
+        proc2 = self.held_by_other("cpu")
+        self.resources({"cpu": 1})
+        (high,) = slots.over_capacity("cpu", 1)
+        self.assertEqual((high["slot"], high["busy"], high["holder"]["pid"]), (1, True, proc2.pid))
+        proc2.kill()
+        proc2.wait()
+        self.assertEqual(slots.over_capacity("cpu", 1), [])  # released: the file stays and is not listed
+
+
 class ProbeTests(SlotBase):
     """R12.4 review: one slot probed once, so `busy` and `holder` agree when the holder leaves in between."""
 

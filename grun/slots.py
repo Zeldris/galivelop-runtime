@@ -18,8 +18,8 @@
   ``machine.bad_order`` instead of risking a deadlock; between nested processes (``grun hold cpu -- grun hold gpu``)
   this cannot be seen.
 
-The reads (`capacities`, `known`, `busy`, `probe`, `holder`, `slots_status`) create nothing (D-15). Tested on Linux only
-(SteamOS)."""
+The reads (`capacities`, `known`, `busy`, `probe`, `holder`, `slots_status`, `over_capacity`) create nothing
+(D-15). Tested on Linux only (SteamOS)."""
 from __future__ import annotations
 
 import contextlib
@@ -430,3 +430,28 @@ def holder(resource: str, index: int):
 def slots_status(resource: str, capacity: int) -> list:
     """``[{"slot", "busy", "holder"}]`` for each of the `capacity` slots of `resource`, from `probe`. A pure read."""
     return [dict(zip(("slot", "busy", "holder"), (i,) + probe(resource, i))) for i in range(capacity)]
+
+
+def over_capacity(resource: str, capacity: int) -> list:
+    """The slots of `resource` (not ``gpu``) at or above `capacity` that are still held, as `slots_status` gives them
+    (Q-75, Q-77): a holder that took one before the capacity was lowered keeps it until it lets go. Only the names
+    ``<i>.lock`` with ``capacity <= i < MAX_CAPACITY`` are looked at (no higher one can ever be taken), one by one
+    and without reading the folder, so no other name (``01.lock``, ``x.lock``, a huge index) and no number of
+    entries can make it longer. A free one is left out. Only regular files (`os.lstat`, without following a link)
+    are probed: a link, FIFO or folder up there cannot be held through `hold` and is left out without opening it;
+    a regular one that cannot be probed (`busy` ``None``) is listed as unknown, like a normal slot. A missing,
+    non-folder or unreadable ``slots/<resource>`` lists nothing. A pure read: creates nothing."""
+    if resource == "gpu" or not registry.safe_name(resource):
+        return []
+    out = []
+    for index in range(max(capacity, 0), MAX_CAPACITY):
+        try:
+            regular = stat.S_ISREG(os.lstat(str(paths.slot_path(resource, index))).st_mode)
+        except OSError:  # missing (free), or the folder is missing, not a folder or cannot be searched
+            continue
+        if not regular:
+            continue
+        state, record = probe(resource, index)
+        if state is not False:
+            out.append({"slot": index, "busy": state, "holder": record})
+    return out
