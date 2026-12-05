@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/hold-gpu` (desde `origin/main`, 2026-12-05) |
-| **Fase / tarea** | R12.2 (`grun hold gpu -- <orden>`, D-22): implementada en la rama (`grun/hold.py`, `tests/test_hold.py`, ficha `docs/tasks/R12.2.md`; Q-50..Q-54 respondidas «ok»). Revisada (fase 1): 1 grave, 3 medios, 9 leves en la ficha, §Revisión; Q-55 y Q-56 abiertas (alcance de los arreglos). `0.1`-`0.4`, R5, R6.1-R6.4, R7.1-R10 y R12.1 en `main`. Presupuesto de compactaciones: 1 |
+| **Fase / tarea** | R12.2 (`grun hold gpu -- <orden>`, D-22): implementada en la rama (`grun/hold.py`, `tests/test_hold.py`, ficha `docs/tasks/R12.2.md`; Q-50..Q-54 respondidas «ok»). Revisada (fase 1): 1 grave, 3 medios, 9 leves en la ficha, §Revisión; Q-55 (c, documentar) y Q-56 (arreglar 1-8, 10, 12, 13; 9 y 11 a `pending.md`) respondidas «ok». `0.1`-`0.4`, R5, R6.1-R6.4, R7.1-R10 y R12.1 en `main`. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | En `main`: R12.1 (diseño de la ampliación a toda la máquina, ADR 0001, PR #19, `2f6ad21`; fusión confirmada por la persona el 2026-12-05, CI en verde). |
-| **Siguiente paso** | Con Q-55 y Q-56 respondidas: arreglos de la revisión de R12.2 (ficha `docs/tasks/R12.2.md`, §Revisión) a un `gw-worker` `opus` (señales y candado), commit con `Findings: <n>`; luego `gw-opt-tokens` y `retro`. Pendientes aparte: R11.1 e instalador con Freya en `pending.md`. |
+| **Siguiente paso** | Arreglos de la revisión de R12.2 (ficha `docs/tasks/R12.2.md`, §Revisión) a un `gw-worker` `opus` (señales y candado), commit con `Findings: <n>`; luego `gw-opt-tokens` y `retro`. Pendientes aparte: R11.1 e instalador con Freya en `pending.md`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (512 tests), también con `LANG=es_ES.UTF-8` desde el arreglo de `test_lock_protocol`. |
 
 ## Autoría

@@ -491,14 +491,18 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-55
 - Refs: R12.2
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: R12.2, revisión, hallazgo 4: ¿qué se hace con la señal al grupo que llega dos veces a la orden: (a) mirar /proc, (b) grupo propio y tcsetpgrp, (c) documentarlo?
 - Recommendation: c: documentarlo en la ficha y el DDD con un test de killpg; (a) no lo evita (la señal al grupo llega a la vez a los dos) y (b) con tcsetpgrp es el control de trabajos de un shell, mucho riesgo para R12.2; si algún consumidor lo sufre, (b) va a pending.md
+- Answer: ok
+- Answered: 2026-12-05
 
 ## Q-56
 - Refs: R12.2
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: R12.2, revisión: ¿qué arreglos entran en este PR?
 - Recommendation: arreglar 1-4 y, con ellos, 5 (regla de REVIEW.md), 8 (va con el 3), 6, 7, 10, 12 y 13 (baratos, en las mismas líneas); 9 y 11 a pending.md; un subagente gw-worker opus (señales y candado)
+- Answer: ok
+- Answered: 2026-12-05
