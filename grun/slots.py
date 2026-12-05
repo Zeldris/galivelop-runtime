@@ -226,10 +226,9 @@ def _hold_slot(resource, capacity, should_cancel, on_wait, poll_s, app, entry):
             time.sleep(poll_s)
         registry.remove_wait(waiting)
         waiting = None
-        for index, fd in opened:  # the free slots it did not take: closing them releases nothing
-            if fd != taken[1]:
-                os.close(fd)
-        opened = [taken]
+        for item in [i for i in opened if i != taken]:  # the free slots it did not take: closing them releases nothing
+            opened.remove(item)  # before closing: a signal here must not make the `finally` close a reused number
+            os.close(item[1])
         with _lock:
             _fds.append(taken[1])
         _write_holder(taken[1], resource, taken[0], app, entry)

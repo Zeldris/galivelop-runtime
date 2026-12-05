@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/plazas` (desde `origin/main` `a4bbce4`, 2026-12-05) |
-| **Fase / tarea** | R12.4 (plazas, D-20, D-21): ficha `docs/tasks/R12.4.md` (Q-72..Q-76 respondidas); tramo A hecho en la rama (`grun/slots.py`, esquemas, protocolo, `tests/test_slots.py`), sin revisar. R12.3 en `main` (PR #21, fusión `a4bbce4`). Presupuesto de compactaciones: 1 |
+| **Fase / tarea** | R12.4 (plazas, D-20, D-21; ficha `docs/tasks/R12.4.md`): tramo A hecho (`b4a3d23`, `grun/slots.py`) y revisado (1 medio arreglado, `Findings: 1`; 4 leves en `pending.md`); falta el tramo B. R12.3 en `main` (PR #21, fusión `a4bbce4`). Presupuesto de compactaciones: 1 |
 | **Último punto estable** | En `main`: R12.3 (registro y `grun status`, PR #21, fusión `a4bbce4`; confirmada por la persona el 2026-12-05, CI en verde en `05e683a`). |
-| **Siguiente paso** | Revisar el tramo A de R12.4 (`grun/slots.py`) con `gw-reviewer` `opus`, subir, pedir `/clear` y seguir con el tramo B. Pendiente aparte: instalador con Freya. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde con `check.sh` sobre `6926829`; CI en verde en `28415f9`. |
+| **Siguiente paso** | Tramo B de R12.4 (ficha, puntos 4 y 5: `grun hold` con varios recursos, `status`, `doctor`) a un `gw-worker` `opus medium`, partiendo de `grun/slots.py`; revisarlo con `gw-reviewer` `opus`. Pendiente aparte: instalador con Freya. |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde con `check.sh` sobre los arreglos del tramo A de R12.4; CI en verde en `b4a3d23`. |
 
 ## Autoría
 

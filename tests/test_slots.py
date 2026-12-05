@@ -226,6 +226,26 @@ class CapacityTests(SlotBase):
         self.assertEqual(self._code(slots.capacities), ("machine.bad_resources", "file"))
 
 
+class InterruptedCloseTests(SlotBase):
+    def test_a_signal_while_closing_the_free_slots_releases_the_taken_one(self):
+        self.resources({"cpu": 3})
+        real, fired = os.close, []
+
+        def close(fd):
+            slot = "/slots/cpu/" in os.readlink("/proc/self/fd/%d" % fd)
+            real(fd)
+            if slot and not fired:
+                fired.append(fd)
+                raise KeyboardInterrupt
+
+        with mock.patch("os.close", close):
+            with self.assertRaises(KeyboardInterrupt):  # not the EBADF of a second close
+                with slots.hold(["cpu"]):
+                    self.fail("the block must not run")
+        self.assertTrue(fired)
+        self.assertEqual([slots.busy("cpu", i) for i in range(3)], [False, False, False])
+
+
 class OrderTests(SlotBase):
     def test_fixed_order(self):
         self.assertEqual(slots.ordered(["zeta", "cpu", "alpha", "gpu", "cpu"]), ["gpu", "cpu", "alpha", "zeta"])

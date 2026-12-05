@@ -42,3 +42,7 @@ Lo que queda abierto; la bitácora solo apunta aquí. Se añade y se quita en es
 - Revisión del tramo B de R12.3, leve: `tests/test_status.py:50` nada comprueba que `status` no toma candados (D-15) y `assertNotIn(proc.pid, waits)` de `test_gpu_holder_and_live_waits` es vacuo; parchear `fsutil.lock` y `machine_lock.hold` para que fallen y comprobar el titular.
 - Revisión del tramo B de R12.3, leve: textos `status.*` y `doctor.*` de los avisos duplicados en `grun/locales/*.json`; test de paridad o clave común.
 - Revisión del tramo B de R12.3, observación: `grun/status.py:36` muestra `GRUN_OLLAMA_URL` tal cual (con `user:pass@` saldría en texto y JSON).
+- Revisión del tramo A de R12.4, leve: `schemas/grun.resources.0.json` y `grun.slot.1.json` aceptan `2.0` como entero y `1.0` como 1; `grun` y el protocolo los rechazan (decirlo en `description`).
+- Revisión del tramo A de R12.4, leve: `grun/slots.py` `_valid_record` da `{}` con `app`/`entry` de más de 1000 caracteres o `entry` fuera de ±(2^31-1), que `grun` sí escribe; ni `docs/protocol/grun.slot.1.md` ni el esquema ponen esas cotas.
+- Revisión del tramo A de R12.4, leve: `docs/protocol/grun.slot.1.md:28` dice que con `resources.json` roto no se toma nada, tampoco `gpu`; `grun/worker.py:249` toma `gpu` sin leerlo.
+- Revisión del tramo A de R12.4, leve: `docs/protocol/grun.slot.1.md` «Saber si una plaza está ocupada» no dice que la plaza se abre sin seguir enlaces (un enlace es «desconocido»).
