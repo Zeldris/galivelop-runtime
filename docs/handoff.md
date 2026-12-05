@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/registro-status` (desde `origin/main`, 2026-12-05; trae `c2c8f66` de `claude/hold-gpu`) |
-| **Fase / tarea** | R12.3 (registro y `grun status`, D-23): ficha `docs/tasks/R12.3.md` y DDD §9.2/D-23 con Q-64..Q-67 respondidas («seguimos tus recomendaciones»). Implementación repartida en dos tramos a `gw-worker`: A (registro, esperas en `machine_lock`, worker y `hold`; `opus medium`) y B (`grun status`, avisos de `doctor`; `sonnet medium`). R12.2 en `main` (PR #20). Presupuesto de compactaciones: 1 |
+| **Fase / tarea** | R12.3 (registro y `grun status`, D-23): Q-64..Q-67 respondidas. Tramo A (registro `grun.app/0`, esperas `grun.wait/0` en `machine_lock.hold`, registro de worker y `grun hold --app`) en `34de05f`, CI en verde; revisado sin graves ni medios, 3 leves en `pending.md`. Decididas en la sesión (dudas del tramo A): nombre de app inválido no se registra y no avisa; papel desconocido es `ValueError`; un registro corrupto cuenta como `dead_record` en el tramo B. R12.2 en `main` (PR #20). Presupuesto de compactaciones: 1 |
 | **Último punto estable** | En `main`: R12.2 (`grun hold`, PR #20, fusión `8f63399`; confirmada por la persona el 2026-12-05, CI en verde en `b002901`). |
-| **Siguiente paso** | Tramo A de R12.3 (ver ficha, «Qué entra»), con revisión de su diff; después el tramo B. Pendientes aparte: R11.1 e instalador con Freya en `pending.md`. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (532 tests) en la rama nueva sobre `c2c8f66`; `tests-for.py --run` corre los tests del módulo (`testMap`). |
+| **Siguiente paso** | Tramo B de R12.3 (`grun status`, `grun.status/0`, avisos de `doctor`, textos es/en) a un `gw-worker` `sonnet medium`, con revisión de su diff. Pendientes aparte: R11.1 e instalador con Freya en `pending.md`. |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (552 tests) con `check.sh` en el tramo A; CI en verde en `34de05f`. |
 
 ## Autoría
 
