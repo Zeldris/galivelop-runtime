@@ -1,9 +1,12 @@
-"""``grun hold gpu [--app A] [--timeout S] [--evict-ollama] -- <order> [args...]`` (D-22, docs/tasks/R12.2.md).
+"""``grun hold <resource>[,<resource>...] [--app A] [--timeout S] [--evict-ollama] -- <order> [args...]`` (D-22,
+docs/tasks/R12.2.md, docs/tasks/R12.4.md).
 
-The door to the machine lock for everything that does not vendor `grun` (shell, cargo, TypeScript, Rust): it takes
-`gpu` (`machine_lock.hold`, holder record with `app`), optionally unloads Ollama (D-7), runs the order as a child that
-inherits the lock descriptor (invariant 3) with the same stdin, stdout and stderr, and returns the order's exit code
-(invariant 18). Its own codes, only when the order was not run: `EXIT_TIMEOUT`, `EXIT_GRUN`, `EXIT_NOEXEC`,
+The door to the machine's resources for everything that does not vendor `grun` (shell, cargo, TypeScript, Rust): it
+takes one slot of each resource of the list (`slots.hold`: the fixed order whatever the order of the call, a repeated
+one once; `gpu` is the machine lock, holder record with `app`), optionally unloads Ollama (D-7, only with `gpu` in the
+list), runs the order as a child that inherits the descriptors of every slot (invariant 3) with the same stdin, stdout and stderr, and returns the order's exit code
+(invariant 18). `--timeout` is one budget for taking every resource; when it expires or a signal arrives, the ones
+already taken are released. Its own codes, only when the order was not run: `EXIT_TIMEOUT`, `EXIT_GRUN`, `EXIT_NOEXEC`,
 `EXIT_NOTFOUND`, and 128+N when signal N cancelled the wait. An order killed by signal N gives 128+N too, as in a
 shell; the message on stderr tells the two apart. Messages go to stderr only: stdout belongs to the order.
 
@@ -12,9 +15,9 @@ unloading they cancel; while the order runs they are forwarded to it, except tho
 Ctrl-\\, a terminal hangup: ``si_code == SI_KERNEL``), which already reached the order because it is in the same
 process group. A signal sent to the whole group (``killpg``, ``kill %1``, ``timeout``) therefore reaches the order
 twice: directly and forwarded (docs/tasks/R12.2.md, Q-55). The order starts with the signal mask grun hold started
-with. If this process is killed with SIGKILL, the order keeps running and keeps `gpu`. As a command (`cli`), when a
-signal of `FORWARD` killed the order or cancelled the wait, grun hold dies by the same signal after releasing the
-lock."""
+with. If this process is killed with SIGKILL, the order keeps running and keeps its slots. As a command (`cli`), when a
+signal of `FORWARD` killed the order or cancelled the wait, grun hold dies by the same signal after releasing its
+slots."""
 from __future__ import annotations
 
 import argparse
@@ -26,14 +29,13 @@ import subprocess
 import sys
 import time
 
-from . import i18n, machine_lock, ollama, paths, registry
+from . import i18n, machine_lock, ollama, paths, registry, slots
 from .errors import GrunError
 
 EXIT_TIMEOUT = 75  # the same as the `flock -E 75` recipe of grun.lock/1
-EXIT_GRUN = 125  # grun failed: bad usage, unknown resource, lock unavailable, Ollama that keeps its models
+EXIT_GRUN = 125  # grun failed: bad usage, unknown resource, bad resources.json, slot unavailable, Ollama that keeps them
 EXIT_NOEXEC = 126  # the order exists but cannot be executed
 EXIT_NOTFOUND = 127  # the order is not found
-RESOURCES = ("gpu",)  # more with R12.4
 FORWARD = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP, signal.SIGQUIT)
 SI_KERNEL = 0x80  # Linux: a signal the kernel generated (from the terminal), not sent by a process
 EVICT_WAIT_S = 15.0
@@ -70,11 +72,13 @@ def _parse(argv, lang):
     parser.add_argument("--evict-ollama", action="store_true")
     parser.add_argument("--lang")
     args = parser.parse_args(own)
-    names = [n for n in args.resources.split(",") if n]
-    unknown = [n for n in names if n not in RESOURCES]
-    if unknown or not names:
-        raise _Usage(i18n.t("error.hold.unknown_resource", lang, resource=args.resources,
-                            known=", ".join(RESOURCES)))
+    # Names separated by commas: an empty item (``gpu,``, ``,``) or one with blanks is a usage error, not skipped.
+    names = args.resources.split(",")
+    if any(not n or n != "".join(n.split()) for n in names):
+        raise _Usage(i18n.t("error.hold.bad_list", lang, resources=args.resources))
+    if args.evict_ollama and "gpu" not in names:
+        raise _Usage(i18n.t("error.hold.evict_without_gpu", lang))
+    args.names = names
     if args.timeout is not None:
         try:
             # float() reads a decimal point whatever the locale; a comma is refused
@@ -87,13 +91,21 @@ def _parse(argv, lang):
     return args, order
 
 
-def _holder_text(lang) -> str:
-    record = machine_lock.holder()
+def _one_holder(record, lang) -> str:
     if not record:
         return i18n.t("hold.holder_unknown", lang)
     if record.get("app") is None:  # a holder without --app (or flock(1) with a record of its own)
         return i18n.t("hold.holder_no_app", lang, pid=record.get("pid"))
     return i18n.t("hold.holder", lang, app=record.get("app"), pid=record.get("pid"))
+
+
+def _holder_text(resource, capacity, lang) -> str:
+    """Who holds `resource`: the holder of ``gpu``, or those of every busy slot of another one, separated by "; "."""
+    if resource == "gpu":
+        return _one_holder(machine_lock.holder(), lang)
+    records = [slots.holder(resource, i) for i in range(capacity)]
+    texts = [_one_holder(r, lang) for r in records if r is not None]
+    return "; ".join(texts) if texts else i18n.t("hold.holder_unknown", lang)
 
 
 class _Signals:
@@ -139,14 +151,15 @@ def _blocked():
 
 
 def _run(order, sigs: _Signals, mask, lang):
-    """Start the order with the lock descriptors and the signal `mask` grun hold started with (set in the child
-    between fork and exec), forward the signals a process sent us; (its code, the signal of `FORWARD` that killed it
-    or ``None``, whether it was started). As ``flock(1)``, the order also gets every descriptor grun hold inherited
-    (``cat <(...)``, the jobserver of ``make -j``, ``LISTEN_FDS``, ``3>file``): the lock ones are made inheritable and
+    """Start the order with the slot descriptors of this thread (`slots.thread_fds`: never those another thread of
+    the process holds, which the order would keep after that thread lets go) and the signal `mask` grun hold started
+    with (set in the child between fork and exec), forward the signals a process sent us; (its code, the signal of
+    `FORWARD` that killed it or ``None``, whether it was started). As ``flock(1)``, the order also gets every descriptor grun hold inherited
+    (``cat <(...)``, the jobserver of ``make -j``, ``LISTEN_FDS``, ``3>file``): the slot ones are made inheritable and
     nothing is closed (``pass_fds`` would force ``close_fds``). Python's own descriptors are not inheritable
-    (PEP 446). The lock descriptors get back their inheritable flag once the order started: ``machine_lock.hold`` is
+    (PEP 446). The slot descriptors get back their inheritable flag once the order started: ``slots.hold`` is
     reentrant, and one of a caller in this process must not leak into its later children."""
-    was = {fd: os.get_inheritable(fd) for fd in machine_lock.held_fds()}
+    was = {fd: os.get_inheritable(fd) for fd in slots.thread_fds()}
     try:
         for fd in was:
             os.set_inheritable(fd, True)
@@ -226,23 +239,38 @@ def _main(argv):
     if old_chld == signal.SIG_IGN:
         signal.signal(signal.SIGCHLD, signal.SIG_DFL)
     try:
-        return _hold(args, order, lang)
+        # Before taking anything: a broken resources.json is grun's failure; an unknown resource, bad usage.
+        try:
+            caps = slots.capacities()
+        except GrunError as exc:
+            _say("hold.failed", lang, message=exc.message(lang))
+            return EXIT_GRUN, None
+        unknown = [n for n in args.names if n not in caps]
+        if unknown:
+            reason = i18n.t("error.hold.unknown_resource", lang, resource=unknown[0],
+                            known=", ".join(slots.ordered(caps)))
+            _say("hold.usage", lang, reason=reason)
+            return EXIT_GRUN, None
+        return _hold(args, order, caps, lang)
     finally:
         if old_chld == signal.SIG_IGN:
             signal.signal(signal.SIGCHLD, old_chld)
 
 
-def _hold(args, order, lang):
+def _hold(args, order, caps, lang):
     sigs = _Signals()
+    # One deadline for taking every resource of the list (`slots.hold` asks the same `should_cancel` for each).
     deadline = None if args.timeout is None else time.monotonic() + args.timeout
-    taken = []  # not empty once the lock is held: an OSError before that is the lock's
+    taken = []  # not empty once every slot is held: an OSError before that is the taking's
+    waiting = []  # the resources it had to wait for, the last one is the one missing on a timeout
 
     def should_cancel():  # a signal first: with both, the signal is the reason
         return sigs.cancelled() or (deadline is not None and time.monotonic() >= deadline)
 
-    def on_wait():
+    def on_wait(resource):
+        waiting.append(resource)
         if args.timeout != 0:
-            _say("hold.waiting", lang, resource="gpu", holder=_holder_text(lang))
+            _say("hold.waiting", lang, resource=resource, holder=_holder_text(resource, caps.get(resource, 1), lang))
 
     ran = False  # the order ran: a terminal signal that arrives late already reached it
     # With --app, the process is registered as `hold` of that application while it runs (informative only: a
@@ -250,7 +278,7 @@ def _hold(args, order, lang):
     registration = registry.registered(args.app, "hold") if args.app else contextlib.nullcontext()
     with _blocked() as (mask, late), registration:
         try:
-            with machine_lock.hold(should_cancel, on_wait, app=args.app):
+            with slots.hold(args.names, should_cancel, on_wait, app=args.app):
                 taken.append(True)
                 if args.evict_ollama:
                     evicted = ollama.evict({}, sigs.cancelled, wait_s=EVICT_WAIT_S, poll_s=min(1.0, EVICT_WAIT_S))
@@ -261,12 +289,15 @@ def _hold(args, order, lang):
                 code, killed_by, ran = _run(order, sigs, mask, lang)
         except machine_lock.WaitCancelled:
             if sigs.got is None:  # not a signal: the deadline
-                _say("hold.timeout", lang, resource="gpu", timeout=args.timeout_text)
+                missing = waiting[-1] if waiting else ",".join(slots.ordered(args.names))
+                _say("hold.timeout", lang, resource=missing, timeout=args.timeout_text)
                 code, killed_by = EXIT_TIMEOUT, None
             else:
                 _say("hold.cancelled", lang, signal=signal.Signals(sigs.got).name)
                 code, killed_by = 128 + sigs.got, sigs.got
         except GrunError as exc:
+            if exc.code == "slots.lock_failed" and exc.params.get("path") == str(paths.machine_lock_path()):
+                exc = GrunError("hold.lock_failed", **exc.params)  # the message grun hold gpu always gave
             _say("hold.failed", lang, message=exc.message(lang))
             code, killed_by = EXIT_GRUN, None
         except OSError as exc:

@@ -51,7 +51,8 @@ _OPEN_FLAGS = os.O_NONBLOCK | getattr(os, "O_NOCTTY", 0) | getattr(os, "O_NOFOLL
 
 _lock = threading.Lock()
 _fds = []  # descriptors of the slots (not gpu) this process holds right now (see `held_fds`)
-_tls = threading.local()  # .held: the resources this thread holds through `hold`, in the order taken
+_tls = threading.local()  # .held: the resources this thread holds through `hold`, in the order taken; .fds: their
+#                           slot descriptors (not gpu)
 
 
 # -- capacities ------------------------------------------------------------------------------------------------------
@@ -153,6 +154,21 @@ def held_fds() -> tuple:
         return tuple(machine_lock.held_fds()) + tuple(_fds)
 
 
+def _thread_fds() -> list:
+    fds = getattr(_tls, "fds", None)
+    if fds is None:
+        fds = _tls.fds = []
+    return fds
+
+
+def thread_fds() -> tuple:
+    """The descriptors of the slots held by this thread only: ``gpu`` when this thread owns the machine lock (through
+    `hold` or `machine_lock.hold`) and the slots it took through `hold`. What a child started by this thread must
+    inherit: `held_fds` also gives those of other threads, which a child would keep after they let go."""
+    gpu = tuple(machine_lock.held_fds()) if machine_lock._owner == threading.get_ident() else ()
+    return gpu + tuple(_thread_fds())
+
+
 def _now() -> str:
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -231,6 +247,7 @@ def _hold_slot(resource, capacity, should_cancel, on_wait, poll_s, app, entry):
             os.close(item[1])
         with _lock:
             _fds.append(taken[1])
+        _thread_fds().append(taken[1])
         _write_holder(taken[1], resource, taken[0], app, entry)
         yield taken[0]
     finally:
@@ -239,6 +256,8 @@ def _hold_slot(resource, capacity, should_cancel, on_wait, poll_s, app, entry):
             with _lock:
                 if taken[1] in _fds:
                     _fds.remove(taken[1])
+            if taken[1] in _thread_fds():
+                _thread_fds().remove(taken[1])
             try:
                 os.ftruncate(taken[1], 0)  # still locked here: clear the record before letting go
             except OSError:

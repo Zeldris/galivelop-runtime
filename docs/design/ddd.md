@@ -369,8 +369,8 @@ Lo que entra con la [ADR 0001](../adr/0001-coordinar-toda-la-maquina.md). Parte 
   le llegan). Una señal que un proceso envía al grupo entero (`killpg`, `kill %1`, `timeout`, el SIGHUP de bash al
   cerrar, `KillMode=control-group`) le llega a la orden dos veces, directa y reenviada (Q-55: se documenta, no se
   evita). Como orden, si una de esas señales mató a la orden o canceló la espera, `grun hold` muere por ella tras soltar
-  el candado (como GNU `timeout`). Códigos propios en la invariante 18; detalle en
-  [`docs/tasks/R12.2.md`](../tasks/R12.2.md) (R12.2: solo `gpu`). Es la puerta para shell, cargo, scripts y backends en otros lenguajes;
+  sus plazas (como GNU `timeout`). Códigos propios en la invariante 18; detalle en
+  [`docs/tasks/R12.2.md`](../tasks/R12.2.md) y, para varios recursos, [`docs/tasks/R12.4.md`](../tasks/R12.4.md). Es la puerta para shell, cargo, scripts y backends en otros lenguajes;
   `flock(1)` (D-3) sigue valiendo para `gpu`, pero no escribe el titular.
 - **Ollama** (D-24): una sola instancia en `127.0.0.1:11434`, `keep_alive` por petición, y el desalojo de D-7 al
   tomar `gpu`.

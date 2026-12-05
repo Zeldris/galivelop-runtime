@@ -1,5 +1,7 @@
 """R12.2: `grun hold gpu -- <orden>` (D-22, docs/tasks/R12.2.md): it takes `gpu`, runs the order as a child that
-inherits the lock, and never eats its exit code (invariant 18)."""
+inherits the lock, and never eats its exit code (invariant 18). R12.4: `grun hold <recurso>[,<recurso>...]`
+(docs/tasks/R12.4.md, point 4): every known resource, one --timeout for all, the slots inherited (invariant 3)."""
+import contextlib
 import errno
 import io
 import json
@@ -14,7 +16,7 @@ import time
 import unittest
 from unittest import mock
 
-from grun import hold, machine_lock, paths
+from grun import hold, machine_lock, paths, slots
 from tests.fake_ollama import FakeOllama
 from tests.test_machine_lock import ROOT, LockBase
 
@@ -231,7 +233,9 @@ class UsageTests(HoldBase):
         self.assertIn(text, res.stderr)
 
     def test_an_unknown_resource_is_125(self):
-        self.assertGrunFailure(self.run_hold("cpu", "--", "true"), "cpu")
+        res = self.run_hold("nope", "--", "true")
+        self.assertGrunFailure(res, 'unknown resource "nope"')
+        self.assertIn("known: gpu, cpu", res.stderr)
 
     def test_no_order_is_125(self):
         self.assertGrunFailure(self.run_hold("gpu"), "--")
@@ -269,11 +273,12 @@ class UsageTests(HoldBase):
     def test_help_is_0_on_stdout(self):
         res = self.run_hold("--help")
         self.assertEqual(res.returncode, 0)
+        self.assertIn("grun hold <resource>[,<resource>...]", res.stdout)
         self.assertIn("grun hold gpu", res.stdout)
 
     def test_spanish_messages(self):
-        res = self.run_hold("cpu", "--", "true", env=self.env(GALIVELOP_LANG="es"))
-        self.assertIn("recurso", res.stderr)
+        res = self.run_hold("nope", "--", "true", env=self.env(GALIVELOP_LANG="es"))
+        self.assertIn("recurso desconocido «nope»", res.stderr)
 
 
 class EvictTests(HoldBase):
@@ -324,6 +329,12 @@ class EvictTests(HoldBase):
         sock.close()  # nothing listens there now
         with mock.patch.dict(os.environ, {"GRUN_OLLAMA_URL": "http://127.0.0.1:%d" % port}):
             self.assertEqual(self.main("gpu", "--evict-ollama", "--", "true"), 0)
+
+    def test_with_gpu_anywhere_in_the_list_it_unloads(self):
+        fake = self.fake()
+        with mock.patch("sys.stderr"):
+            self.assertEqual(self.main("cpu,gpu", "--evict-ollama", "--", "true"), 0)
+        self.assertTrue(any(body and body.get("keep_alive") == 0 for _, _, body in fake.requests))
 
     def test_without_the_option_ollama_is_not_touched(self):
         fake = self.fake()
@@ -644,6 +655,261 @@ class RegistryTests(HoldBase):  # R12.3: grun hold --app registers itself as `ho
         (paths.state_dir() / "apps").write_text("not a folder", encoding="utf-8")
         res = self.run_hold("gpu", "--app", "gimg", "--", PY, "-c", "raise SystemExit(3)")
         self.assertEqual((res.returncode, res.stderr), (3, ""))
+
+
+# -- R12.4: several resources (docs/tasks/R12.4.md, point 4) -------------------------------------------------------
+# Edge cases of processes and signals, one test each: the timeout expires waiting for the second resource (the first
+# is released); one budget for all of them; a signal while waiting for the second; a signal between two takings (both
+# free); a signal while releasing; grun hold killed with SIGKILL (the order keeps every slot, invariant 3); a thread
+# that already holds a later resource (machine.bad_order).
+
+# The order prints whether gpu and the slots of cpu and red are busy, seen from new descriptors.
+SHOW_SLOTS = ("import json; from grun import slots; "
+              "print(json.dumps({r: [slots.busy(r, i) for i in range(n)] "
+              "for r, n in (('gpu', 1), ('cpu', 2), ('red', 2))}), flush=True)")
+
+
+class ResourcesMixin:
+    def resources(self, text='{"schema": "grun.resources/0", "capacity": {"cpu": 2, "red": 2}}'):
+        paths.state_dir().mkdir(parents=True, exist_ok=True)
+        paths.resources_path().write_text(text, encoding="utf-8")
+
+    def nothing_held(self):
+        self.assertIs(machine_lock.busy(), False)
+        for resource, capacity in slots.known():
+            for index in range(capacity if resource != "gpu" else 0):
+                self.assertIs(slots.busy(resource, index), False, "%s %d" % (resource, index))
+
+
+class ListTests(ResourcesMixin, HoldBase):
+    def test_every_known_resource_is_accepted_and_held_by_the_order(self):
+        self.resources()
+        res = self.run_hold("gpu,cpu,red", "--app", "a", "--", PY, "-c", SHOW_SLOTS)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(json.loads(res.stdout), {"gpu": [True], "cpu": [True, False], "red": [True, False]})
+        for name in ("cpu", "red"):
+            with self.subTest(name=name):
+                self.assertEqual(self.run_hold(name, "--", "true").returncode, 0)
+        self.nothing_held()
+
+    def test_the_order_of_the_call_does_not_matter(self):
+        self.resources()
+        res = self.run_hold("red,cpu,gpu", "--", PY, "-c", SHOW_SLOTS)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(json.loads(res.stdout), {"gpu": [True], "cpu": [True, False], "red": [True, False]})
+
+    def test_a_repeated_resource_takes_one_slot(self):
+        self.resources()
+        res = self.run_hold("cpu,red,cpu", "--", PY, "-c", SHOW_SLOTS)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(json.loads(res.stdout), {"gpu": [False], "cpu": [True, False], "red": [True, False]})
+
+    def test_odd_lists_are_125_without_running(self):
+        for given in ("gpu,", ",", "", ",gpu", "gpu,,cpu", " gpu", "gpu, cpu", "gpu,cpu ", "gpu\tcpu"):
+            with self.subTest(given=given):
+                res = self.run_hold(given, "--", PY, "-c", "open(%r, 'w').close()" % str(self.marker()))
+                self.assertEqual(res.returncode, 125, res.stderr)
+                self.assertIn("is not a list of resources", res.stderr)
+                self.assertFalse(self.marker().exists())
+
+    def test_an_unknown_resource_in_a_list_takes_nothing(self):
+        res = self.run_hold("gpu,nope", "--", PY, "-c", "open(%r, 'w').close()" % str(self.marker()))
+        self.assertEqual(res.returncode, 125, res.stderr)
+        self.assertIn('unknown resource "nope"', res.stderr)
+        self.assertFalse(self.marker().exists())
+        self.assertFalse(paths.machine_lock_path().exists())  # it did not even open gpu
+
+    def test_a_broken_resources_file_is_125_and_takes_nothing(self):
+        self.resources("{")
+        res = self.run_hold("gpu", "--", PY, "-c", "open(%r, 'w').close()" % str(self.marker()))
+        self.assertEqual(res.returncode, 125, res.stderr)
+        self.assertIn("resources.json is not valid (json): nothing is taken", res.stderr)
+        self.assertFalse(self.marker().exists())
+        self.assertFalse(paths.machine_lock_path().exists())
+
+    def test_evict_ollama_without_gpu_is_125(self):
+        self.resources()
+        for given in ("cpu", "red,cpu"):
+            with self.subTest(given=given):
+                res = self.run_hold(given, "--evict-ollama", "--", PY, "-c",
+                                    "open(%r, 'w').close()" % str(self.marker()))
+                self.assertEqual(res.returncode, 125, res.stderr)
+                self.assertIn("--evict-ollama needs gpu", res.stderr)
+                self.assertFalse(self.marker().exists())
+
+    def test_killing_grun_hold_leaves_every_slot_with_the_order(self):
+        # Invariant 3: the order inherited the descriptor of every slot.
+        proc = self.start_hold("gpu,cpu", "--", PY, "-c",
+                               "import time; open(%r, 'w').close(); time.sleep(60)" % str(self.marker()))
+        self.wait_for(self.marker().exists)
+        os.kill(proc.pid, signal.SIGKILL)
+        proc.wait(timeout=10)
+        time.sleep(0.1)
+        self.assertEqual((machine_lock.busy(), slots.busy("cpu", 0)), (True, True))
+        os.killpg(proc.pid, signal.SIGKILL)  # the order, left in the session of grun hold
+        self.wait_for(lambda: machine_lock.busy() is False and slots.busy("cpu", 0) is False)
+
+    def test_the_wait_names_the_missing_resource_and_its_holder(self):
+        with slots.hold("cpu", app="other"):
+            proc = self.start_hold("gpu,cpu", "--", PY, "-c", "print('ran')")
+            line = self.read_line(proc.stderr)
+            self.assertIn("waiting for cpu (held by other, pid %d)" % os.getpid(), line)
+        out, err = proc.communicate(timeout=10)
+        self.assertEqual((proc.returncode, out), (0, "ran\n"), err)
+
+
+class ListInProcessTests(ResourcesMixin, InProcess):
+    def holds(self, resource, app="other", release_after=30.0):
+        """Another thread holds `resource` (new descriptors: it conflicts) for `release_after` s or until the cleanup."""
+        taken, done = threading.Event(), threading.Event()
+
+        def other():
+            with slots.hold(resource, app=app):
+                taken.set()
+                done.wait(release_after)
+
+        thread = threading.Thread(target=other)
+        thread.start()
+        self.addCleanup(thread.join)
+        self.addCleanup(done.set)
+        self.assertTrue(taken.wait(10))
+
+    def say_then(self, when, sig):
+        """`hold._say` that sends `sig` to this thread right after writing the message `when`."""
+        real_say = hold._say
+
+        def say(key, lang, **params):
+            real_say(key, lang, **params)
+            if key == when:
+                self.to_me(sig)
+
+        return mock.patch.object(hold, "_say", say)
+
+    def signal_in_slot(self, sig, when):
+        """`slots._hold_slot` that sends `sig` to this thread `when` ("before" taking or "after" releasing)."""
+        real = slots._hold_slot
+
+        @contextlib.contextmanager
+        def hold_slot(*args, **kwargs):
+            if when == "before":
+                self.to_me(sig)
+            with real(*args, **kwargs) as index:
+                yield index
+            if when == "after":
+                self.to_me(sig)
+
+        return mock.patch.object(slots, "_hold_slot", hold_slot)
+
+    def test_it_takes_them_in_the_fixed_order(self):
+        self.resources()
+        taken = []
+        real = slots._track
+
+        def track(name):
+            taken.append(name)
+            return real(name)
+
+        with mock.patch.object(slots, "_track", track):
+            self.assertEqual(self.main("red,cpu,gpu,cpu", "--", "true"), 0, self.err.getvalue())
+        self.assertEqual(taken, ["gpu", "cpu", "red"])
+        self.nothing_held()
+
+    def test_a_timeout_on_the_second_releases_the_first(self):
+        self.holds("cpu")
+        self.assertEqual(self.main("gpu,cpu", "--timeout", "0.2", "--", *self.order()), hold.EXIT_TIMEOUT)
+        self.assertIn("cpu still busy after 0.2 s", self.err.getvalue())
+        self.assertFalse(self.marker().exists())
+        self.assertIs(machine_lock.busy(), False)
+
+    def test_the_timeout_is_one_budget_for_all(self):
+        self.holds("gpu", release_after=0.8)
+        self.holds("cpu")
+        start = time.monotonic()
+        self.assertEqual(self.main("gpu,cpu", "--timeout", "1.2", "--", *self.order()), hold.EXIT_TIMEOUT)
+        elapsed = time.monotonic() - start
+        self.assertGreater(elapsed, 1.1)
+        self.assertLess(elapsed, 1.8)  # a budget per resource would wait 0.8 + 1.2 s
+        self.assertIn("waiting for gpu", self.err.getvalue())
+        self.assertIn("cpu still busy after 1.2 s", self.err.getvalue())
+        self.wait_for(lambda: machine_lock.busy() is False)
+
+    def test_a_signal_while_waiting_for_the_second_releases_the_first(self):
+        got = self.catch(signal.SIGTERM)
+        self.holds("cpu")
+        with self.say_then("hold.waiting", signal.SIGTERM):
+            self.assertEqual(self.main("gpu,cpu", "--", *self.order()), 128 + signal.SIGTERM)
+        self.assertIn("waiting for cpu", self.err.getvalue())
+        self.assertIn("cancelled by SIGTERM", self.err.getvalue())
+        self.assertFalse(self.marker().exists())
+        self.assertIs(machine_lock.busy(), False)
+        self.assertEqual(got, [])
+
+    def test_a_signal_between_two_takings_runs_nothing_and_releases_all(self):
+        got = self.catch(signal.SIGINT)
+        with self.signal_in_slot(signal.SIGINT, "before"):
+            self.assertEqual(self.main("gpu,cpu", "--", *self.order()), 128 + signal.SIGINT)
+        self.assertIn("cancelled by SIGINT", self.err.getvalue())
+        self.assertFalse(self.marker().exists())
+        self.nothing_held()
+        self.assertEqual(got, [])
+
+    def test_a_signal_while_releasing_is_not_lost(self):
+        got = self.catch(signal.SIGTERM)
+        with self.signal_in_slot(signal.SIGTERM, "after"):
+            self.assertEqual(self.main("gpu,cpu", "--", *self.order()), 128 + signal.SIGTERM)
+        self.assertTrue(self.marker().exists())  # the order ran; the signal came after
+        self.assertEqual(signal.sigpending() & {signal.SIGTERM}, set())
+        self.nothing_held()
+        self.assertEqual(got, [])
+
+    def test_a_thread_that_holds_a_later_resource_gets_bad_order(self):
+        with slots.hold("cpu"):
+            self.assertEqual(self.main("gpu", "--", *self.order()), hold.EXIT_GRUN)
+        self.assertIn('already holds "cpu" and asks for "gpu"', self.err.getvalue())
+        self.assertFalse(self.marker().exists())
+        self.nothing_held()
+
+    def test_the_order_does_not_inherit_a_slot_of_another_thread(self):
+        # Review of tramo B: the order inherited slots.held_fds(), those of the whole process, and kept a slot that
+        # another thread had let go (busy, with its record emptied) until the order ended.
+        self.resources()
+        for other, mine in (("red", "cpu"), ("gpu", "cpu"), ("red", "gpu")):
+            with self.subTest(other=other, mine=mine):
+                started, released, out = (self.tmp / ("%s-%s-%s" % (other, mine, n)) for n in ("s", "r", "o"))
+                path = paths.machine_lock_path() if other == "gpu" else paths.slot_path(other, 0)
+                order = ("import fcntl, os, time\n"  # once the other thread let go: is its slot still busy?
+                         "open(%r, 'w').close()\n"
+                         "while not os.path.exists(%r): time.sleep(0.02)\n"
+                         "fd = os.open(%r, os.O_RDONLY)\n"
+                         "try:\n    fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB); busy = 'free'\n"
+                         "except BlockingIOError:\n    busy = 'busy'\n"
+                         "open(%r, 'w').write(busy)\n" % (str(started), str(released), str(path), str(out)))
+
+                def hold_it():
+                    with slots.hold(other, app="other"):
+                        deadline = time.monotonic() + 30
+                        while not started.exists() and time.monotonic() < deadline:
+                            time.sleep(0.02)
+                    released.touch()
+
+                thread = threading.Thread(target=hold_it)
+                thread.start()
+                self.addCleanup(thread.join)
+                self.addCleanup(released.touch)
+                thread_holds = time.monotonic() + 10
+                while slots.busy(other, 0) is not True and time.monotonic() < thread_holds:
+                    time.sleep(0.02)
+                self.assertEqual(self.main(mine, "--", PY, "-c", order), 0, self.err.getvalue())
+                thread.join(10)
+                self.assertEqual(out.read_text(), "free")
+                self.nothing_held()
+
+    def test_a_gpu_flock_failure_keeps_the_message_of_grun_hold_gpu(self):
+        failure = OSError(errno.ENOLCK, os.strerror(errno.ENOLCK))
+        with mock.patch.object(machine_lock.fcntl, "flock", side_effect=failure):
+            self.assertEqual(self.main("cpu,gpu", "--", *self.order()), hold.EXIT_GRUN)
+        self.assertIn("cannot lock the machine lock", self.err.getvalue())
+        self.assertFalse(self.marker().exists())
 
 
 if __name__ == "__main__":
