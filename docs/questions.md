@@ -713,3 +713,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: sí: R13.4 en 0.7 con las 5 leves de grun/status.py
 - Answer: ok
 - Answered: 2026-12-05
+
+## Q-80
+- Refs: R12.5
+- Status: open
+- Asked: 2026-12-05
+- Question: R12.5: cuando hay modelos de Ollama cargados y nadie tiene gpu, ¿qué es en grun doctor? a) un aviso que no cambia el código de salida; b) un problema (salida 1)
+- Recommendation: a) aviso sin cambiar el código de salida: doctor gana una lista warnings aparte de problems (WMF deja el narrador cargado entre turnos a propósito, así que con b doctor saldría en 1 a menudo); b) problema de doctor, código de salida 1

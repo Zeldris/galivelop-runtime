@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/cierre-r12-4` (desde `origin/main` `13edeac`, 2026-12-05) |
-| **Fase / tarea** | R12.4 (plazas, D-20, D-21) en `main`. Sin tarea en curso. |
+| **Rama** | `claude/politica-ollama` (desde `origin/main` `13edeac` + el cierre de R12.4, 2026-12-05) |
+| **Fase / tarea** | R12.5 (política de Ollama, D-24): diseño en `docs/tasks/R12.5.md`. Presupuesto de compactaciones: 1. |
 | **Último punto estable** | En `main`: R12.4 (plazas y recursos, PR #22, fusión `13edeac`; confirmada por la persona el 2026-12-05, CI en verde en `3ab1e5a`). |
-| **Siguiente paso** | R12.5 (política de Ollama, D-24) en su propia rama desde `origin/main` (llevarse este commit de cierre). Pendiente aparte: R13.3 y R13.4 (barridos de leves), test inestable (`pending.md`) e instalador con Freya. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde con `check.sh` sobre el cierre de R12.4 antes del pull request. |
+| **Siguiente paso** | Respuesta de la persona a Q-80; después, implementar R12.5 con un `gw-worker` (opus medium). Pendiente aparte: R13.3 y R13.4 (barridos de leves), test inestable (`pending.md`) e instalador con Freya. |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde al empezar la rama (701 tests, 2026-12-05). |
 
 ## Autoría
 
