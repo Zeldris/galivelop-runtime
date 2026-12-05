@@ -28,3 +28,19 @@ mantiene al día (skill `domain-modeling`). El flujo nunca sobrescribe este arch
 ## Términos del proyecto
 
 <!-- **Término**: definición, y dónde vive en el código. -->
+
+Los términos de la cola, el worker y el candado (pedido, intento, entrada, titular…) están en el
+[DDD, §2](docs/design/ddd.md). Estos son los de la ampliación a toda la máquina (DDD §9, borrador 3); su código
+todavía no existe.
+
+- **Recurso** (`Resource`): algo de la máquina que no admite a todos a la vez: `gpu`, `cpu` o una cuota. Tiene
+  nombre y capacidad.
+- **Plaza** (`Slot`): uno de los N archivos de candado de un recurso (`<state>/slots/<recurso>/<i>.lock`); la de
+  `gpu` es `gpu.lock`. No se dice «turno de GPU»: el turno de Ollama es tomar la plaza de `gpu`.
+- **Capacidad**: cuántas plazas tiene un recurso en esta máquina (`<state>/resources.json`).
+- **Cuota** (`Quota`): un recurso que se mide en gasto por ventana de tiempo de un proveedor de API, no en plazas.
+- **Registro** (`Registry`): las aplicaciones registradas (`<state>/apps/`) y las esperas (`<state>/waiting/`).
+  Solo informa; nunca decide quién toma una plaza.
+- **Espera** (`Waiter`): un proceso que pide una plaza y aún no la tiene.
+- **Tarea externa**: lo que otro repo tiene que hacer para entrar en la coordinación; se apunta en el roadmap y no
+  se hace desde aquí. No se llama «pedido»: pedido es el `Order` de una aplicación.

@@ -308,3 +308,138 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: aprobar las cinco (P1 revisor sonnet salvo guardas y concurrencia; P2 al flujo; P3 y P4 aplicar; P5 barrido R8.1 para la próxima versión)
 - Answer: todas, según la recomendación
 - Answered: 2026-11-29
+
+## Q-35
+- Refs: R12.1
+- Status: answered
+- Asked: 2026-12-05
+- Question: Ampliación a todas las colas: ¿qué controla grun?
+- Recommendation: solo lo que corre en esta máquina; GitHub Actions, Render y las sesiones en la nube como mucho se muestran
+- Answer: según la recomendación
+- Answered: 2026-12-05
+
+## Q-36
+- Refs: R12.1
+- Status: answered
+- Asked: 2026-12-05
+- Question: Ampliación: ¿cómo se coordina entre aplicaciones?
+- Recommendation: sin servicio central: plazas por recurso como candados en el estado común, más un registro que lee grun status
+- Answer: según la recomendación
+- Answered: 2026-12-05
+
+## Q-37
+- Refs: R12.1
+- Status: answered
+- Asked: 2026-12-05
+- Question: Ampliación: ¿en qué orden entran los recursos?
+- Recommendation: GPU en todas las apps, luego política única de Ollama, luego CPU pesada, luego cuotas de APIs; Claude Code solo se mide
+- Answer: según la recomendación
+- Answered: 2026-12-05
+
+## Q-38
+- Refs: R12.1
+- Status: answered
+- Asked: 2026-12-05
+- Question: Ampliación: ¿cómo lo usan los consumidores que no son Python?
+- Recommendation: un protocolo publicado con esquema por recurso nuevo, como grun.lock/1
+- Answer: según la recomendación
+- Answered: 2026-12-05
+
+## Q-39
+- Refs: R12.1
+- Status: answered
+- Asked: 2026-12-05
+- Question: Ampliación: ¿quién muestra el estado de la máquina?
+- Recommendation: grun da los datos (JSON y grun status); el ADE (T18, T27) y GVTerm (T23) los pintan
+- Answer: según la recomendación
+- Answered: 2026-12-05
+
+## Q-40
+- Refs: R12.1
+- Status: answered
+- Asked: 2026-12-05
+- Question: ¿Qué se hace con el PR de R8.2 antes de empezar?
+- Recommendation: fusionar el PR de R8.2 con el CI en verde y abrir una rama de diseño nueva
+- Answer: según la recomendación; R8.2 ya estaba en main (PR #15), rama claude/coordinacion-maquina desde origin/main
+- Answered: 2026-12-05
+
+## Q-41
+- Refs: R12.1
+- Status: answered
+- Asked: 2026-12-05
+- Question: Ollama (D-24): ¿quién instala y arranca el único Ollama de la máquina?
+- Recommendation: la unidad galivelop-ollama.service de gdev es el único Ollama de esta máquina; el instalador de WMF usa el externo cuando lo hay (ya tiene ollama_externo) y abrir-opencode.sh no arranca otro
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-42
+- Refs: R12.1
+- Status: answered
+- Asked: 2026-12-05
+- Question: Puerto 8765, que usan gvoice y GVE: ¿cuál se mueve?
+- Recommendation: GVE se mueve (por ejemplo a 8766): se lanza con start.sh y ya acepta el puerto; gvoice se queda en 8765. R12.3 avisará de los choques futuros
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-43
+- Refs: R12.1
+- Status: answered
+- Asked: 2026-12-05
+- Question: Claude Code (D-26): ¿dónde se suma el gasto de todos los repos?
+- Recommendation: en Galivelop-workflow, dueño del ledger y de gw-metrics; grun status solo lo muestra si existe
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-44
+- Refs: R12.1
+- Status: answered
+- Asked: 2026-12-05
+- Question: Tareas externas: ¿cómo se entregan a cada repo?
+- Recommendation: cuando la pieza de grun está en main, la persona abre una sesión en ese repo con el texto de su tarea externa del roadmap; grun nunca escribe en otros repos
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-45
+- Refs: R12.1
+- Status: answered
+- Asked: 2026-12-05
+- Question: Retro R12.1, P1: ¿leer docs/design/ddd.md con grep de títulos y sed del rango, nunca entero?
+- Recommendation: sí: una línea en .claude/gw/gw-opt-tokens.md
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-46
+- Refs: R12.1
+- Status: answered
+- Asked: 2026-12-05
+- Question: Retro R12.1, P2: en un diseño con inventario grande, ¿escribir el inventario en el repo y pedir /clear antes de diseñar?
+- Recommendation: sí: una línea en .claude/gw/gw-opt-tokens.md
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-47
+- Refs: R12.1
+- Status: answered
+- Asked: 2026-12-05
+- Question: Retro R12.1, P3: ¿quitar los conectores MCP que este repo no usa (claude-artifacts, Claude_Docs, easel; ~14 k por llamada)?
+- Recommendation: quítalos tú por proyecto (/context o .claude/settings.local.json), no en la cuenta
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-48
+- Refs: R12.1
+- Status: answered
+- Asked: 2026-12-05
+- Question: Retro R12.1, P4: ¿sin barrido nuevo de leves (R11.1 ya aprobada los cubre)?
+- Recommendation: ok: sin barrido nuevo; R11.1 sigue en pending.md
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-49
+- Refs: R12.1
+- Status: answered
+- Asked: 2026-12-05
+- Question: Retro R12.1, W1-W2: ¿se pasan tal cual a Galivelop-workflow (change-size solo con código; Stop sin esperar CI en ramas intermedias)?
+- Recommendation: ok: W1 y W2 se apuntan en la retro para gw-harvest, sin tocar nada aquí
+- Answer: ok
+- Answered: 2026-12-05

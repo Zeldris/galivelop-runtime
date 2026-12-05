@@ -1,7 +1,7 @@
 # Roadmap: versiones de `grun`
 
 Reparto de la escalera de hitos del [DDD](design/ddd.md) (§7, R0-R6) en versiones de `grun`, con las decisiones
-D-1..D-17. Lo que se hace en otro repo (gimg, gvoice, WMF, GVE) no es una versión de `grun`: se apunta en la versión
+D-1..D-26. Lo que se hace en otro repo (gimg, gvoice, WMF, GVE) no es una versión de `grun`: se apunta en la versión
 de `grun` que lo hace posible.
 
 Mientras la versión sea `0.x`, cada versión menor puede romper la interfaz de Python; los esquemas `grun.*/N` con
@@ -17,6 +17,8 @@ una etiqueta `vX.Y.0`.
 | `0.3` | R4 | Base del servidor local (D-2), lanzador opcional `maybe_launch` (D-11), los ganchos de cola que necesita la imagen (D-6), `gimg doctor` llama a `grun doctor` (D-15). gimg borra su copia de `machine_lock.py` | Tests de gimg en verde con `grun` vendorizado e invariante 13 |
 | `0.4` | R5 | Turno de Ollama: protocolo `grun.lock/1` publicado (D-13) e integración de `flock(1)` en `ollamaQueue.ts` de WMF (D-3) | Prueba de imagen, voz y texto a la vez en la Deck (persona) |
 | `0.5` | R6 | `grun.run/1` publicado para GVE (D-13); `grun.trace/0` descartado (D-16); el turno de GVE (D-3) espera a que GVE llame a Ollama | GVE lo consume |
+| `0.6` | R12 | Máquina ([ADR 0001](adr/0001-coordinar-toda-la-maquina.md), DDD §9): `grun hold`, registro y `grun status`, plazas `grun.slot/1` con `cpu`, política de Ollama | gimg, gdev, WMF y GVE pasan por `gpu`, y una prueba en la Deck con los cuatro a la vez sin coincidir (persona) |
+| `0.7` | R13 | Cuotas de APIs: `grun.quota/1` y `grun quota` (D-25) | El cambio de proveedor de WMF lo consume |
 | `1.0` | — | Interfaz de Python estable: la primera versión tras `0.5` en la que no ha hecho falta romperla | La persona lo decide |
 
 ## `0.1` «Paquete grun» (R1)
@@ -68,6 +70,43 @@ copia de `machine_lock.py`» no tiene objeto y la prueba de gimg de la versión 
 | R6.2 | **Protocolo `grun.run/1`** (D-13): `schemas/grun.run.1.json`, `docs/protocol/grun.run.1.md`, el worker escribe `/1`; D-16 cerrada (no hay `grun.trace/0`); D-3 para GVE aplazada (hoy GVE no llama a Ollama). El lector `gve/grun.py` es de GVE | hecha (`docs/tasks/R6.2.md`) |
 | R6.3 | **Barrido de `grun/server.py`** (leves de la revisión de R4.1-R4.2 en `pending.md`): ventana de umask antes del `chmod` 0600 en `write_state`; OSError crudos y URL rancia en `single_instance`; `_dispatch_one` lee el cuerpo antes de enrutar (415 en vez de 404/405); `queue_preview` (ruta relativa contra el cwd, `image/png` fijo, sin tope); `Content-Length` con ceros; 405 sin `Allow`; `api.unexpected` con el texto de la excepción. Cada arreglo con `red-without-fix.sh` (P2 de la retro) | hecho (2026-11-28) |
 | R6.4 | **Leves de la revisión de bloque R6.3** (`grun/server.py`): `mkdir` del padre dentro del try de `serve.lock_failed`; `write_state` por `fsutil.write_json(mode=0o600)` (cierra el fd y hace fsync del directorio); `queue_preview` abre con `O_NONBLOCK` y rechaza lo no regular (FIFO); `api.preview_too_large` pasa de 413 a 500; `add_route` rechaza con `ValueError` un método fuera de `ALLOWED_METHODS`; `Allow` del 405 de `send_error` según las rutas del camino; claves i18n en orden; `_alive` documenta el pid reutilizado | hecho (2026-11-29) |
+
+## `0.6` «Máquina» (R12)
+
+`grun` pasa a coordinar todo lo que corre en la máquina ([ADR 0001](adr/0001-coordinar-toda-la-maquina.md),
+[inventario](design/inventario-ejecucion.md), DDD §9, D-18..D-26). Primero la GPU en todas las aplicaciones.
+
+| Id | Qué | Estado |
+|---|---|---|
+| R12.1 | **Diseño:** inventario de ejecución, ADR 0001, DDD borrador 3 (§9, D-18..D-26), glosario y este roadmap. Sin código | hecho en la rama (Q-35..Q-44 respondidas) |
+| R12.2 | **`grun hold gpu -- <orden>`** (D-22): titular escrito, descriptores heredados por la orden, espera cancelable, `--timeout`, `--evict-ollama` (D-7); invariante 18 | pendiente |
+| R12.3 | **Registro y `grun status`** (D-23): `grun.app/0`, esperas en `<state>/waiting/`, `grun.status/0` en texto y JSON; `grun doctor` avisa de puertos repetidos y registros muertos | pendiente |
+| R12.4 | **Plazas** (D-20, D-21): `grun.slot/1`, `resources.json`, recurso `cpu`, varios recursos en orden fijo en `grun hold`; invariantes 15-17 | pendiente |
+| R12.5 | **Política de Ollama** (D-24): documento de la política; `grun doctor` y `grun status` avisan de modelos cargados sin titular de `gpu` | pendiente |
+
+**Tareas externas** (las hace cada repo, no `grun`; Q-44: cuando la pieza de `grun` está en `main`, la persona abre una sesión en ese repo con el texto de su
+tarea externa):
+- **gimg:** tomar `gpu` (R2, D-17: sigue sin hacer en su `main`); con R12.3, registrarse.
+- **gdev:** bancos, tareas y `llama-server` dentro de `grun hold gpu` (o con `grun` vendorizado); su unidad de Ollama,
+  única de la máquina (D-24, Q-41).
+- **WMF:** `ollamaQueue.ts` y la cola de embeddings por `grun.lock/1` o `grun hold gpu` (R5, D-3);
+  `image-generator/scripts/generar.sh` con `grun hold gpu --evict-ollama`.
+- **GVE:** pasar del puerto 8765, que es de gvoice, a otro (8766, por ejemplo; Q-42); pasar por `gpu` cuando llame a Ollama.
+- **gworld:** comprobar que su copia de `grun.lock/1` cumple el protocolo, o vendorizar `grun`.
+- **Instalador-WMF-Tarkor:** usar el Ollama de la máquina cuando ya existe y no levantar un segundo (D-24, Q-41).
+- **`scripts/abrir-opencode.sh`** (en `Desarrollos`, fuera de los repos): quitar `OLLAMA_KEEP_ALIVE=-1` y no arrancar
+  otro Ollama (D-24, Q-41).
+- **Galivelop-workflow:** sumar el gasto de Claude Code de todos los repos (D-26, Q-43); el check pesado dentro de
+  `grun hold cpu`, cuando exista R12.4 (opcional).
+- **ADE (T18, T27) y GVTerm (T23):** leer `grun status --json`.
+- **forge:** su `QueuePort` y su `MachinePort` sobre `grun` cuando tenga código.
+
+## `0.7` «Cuotas» (R13)
+
+| Id | Qué | Estado |
+|---|---|---|
+| R13.1 | **`grun.quota/1`** (D-25) y `grun quota take <proveedor> --cost N`: contador por ventana con `flock`; límites de cada proveedor con su fecha y su fuente | pendiente |
+| R13.2 | **Cliente de referencia en TypeScript** en el documento del protocolo, para el cambio de proveedor de WMF (`backend/src/lib/aiProviders/orchestrator.ts`) | pendiente |
 
 ## Bloqueos externos
 

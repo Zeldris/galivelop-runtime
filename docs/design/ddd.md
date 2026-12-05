@@ -1,8 +1,13 @@
-# DDD: galivelop-runtime (borrador 2, 2026-11-26)
+# DDD: galivelop-runtime (borrador 3, 2026-12-05)
 
 > Borrador 2 (F-1): corregido y ampliado tras comprobarlo contra gimg, gvoice, gart, gmod, forge y WMF. Lo
 > comprobado, con sus rutas, está en [estado-actual.md](estado-actual.md). Las preguntas de §8 están respondidas
 > (todas con su recomendación) y recogidas en «Decisiones» (D-1..D-17).
+>
+> Borrador 3 (R12.1): `grun` pasa a coordinar todo lo que corre en la máquina, no solo la GPU
+> ([ADR 0001](../adr/0001-coordinar-toda-la-maquina.md)). La base es el
+> [inventario de ejecución](inventario-ejecucion.md); el modelo nuevo está en §9 y sus decisiones son D-18..D-26.
+> §1-§8 siguen valiendo salvo el alcance (§6).
 
 **Uso:** núcleo común de ejecución local para los generadores de Galivelop. Recoge lo que hoy está duplicado entre
 gimg y gvoice. gvoice copió de gimg su núcleo genérico con la marca «Copiado de gimg@<sha>» (decisión D7 de gvoice),
@@ -214,16 +219,22 @@ Cada una lleva su test.
 - turno de Ollama y desalojo;
 - rutas, límites, errores con i18n, escritura atómica y registro;
 - base del servidor local (si P-2 dice que sí);
-- `grun doctor`.
+- `grun doctor`;
+- desde el borrador 3 (§9): las plazas de cada recurso de la máquina (GPU, CPU pesada, cuotas de APIs), el registro
+  de aplicaciones y esperas, la política única de Ollama, `grun hold` y `grun status`.
 
 **Fuera:**
 - los motores (sd.cpp, qwentts.cpp): siguen en cada aplicación;
 - el formato de los pedidos de cada aplicación, y la composición de imagen de gimg;
-- la interfaz web, aunque el contrato de `/api/queue` que lee sí está dentro (invariante 13);
+- la interfaz web, aunque el contrato de `/api/queue` que lee sí está dentro (invariante 13); el estado de la
+  máquina lo pintan el ADE y GVTerm (D-23);
 - el catálogo y la descarga de modelos (son de gmod);
 - la planificación entre aplicaciones con prioridades globales (es de `galivelop-forge`);
 - Windows;
-- cualquier servicio en la nube.
+- cualquier servicio en la nube, y lo que corre fuera de la máquina (GitHub Actions, Render, sesiones en la nube):
+  `grun` puede mostrarlo, nunca ponerlo en cola (D-18);
+- llamar a APIs de fuera: una cuota la cuenta `grun`, pero la llamada la hace la aplicación (invariante 11);
+- poner en cola las sesiones de Claude Code: su gasto se mide (D-26).
 
 ## 7. Escalera de hitos
 
@@ -315,6 +326,64 @@ Cada una lleva su recomendación. Se responden por número en [`docs/questions.m
     **Recomendación:** sí, hacer R2 antes que R1, en el repo de gimg, con la marca «Copiado de gvoice@<sha>», que
     desaparece en R4.
 
+## 9. Ampliación: la máquina
+
+Lo que entra con la [ADR 0001](../adr/0001-coordinar-toda-la-maquina.md). Parte del
+[inventario de ejecución](inventario-ejecucion.md) y no cambia nada de §3-§5: lo amplía.
+
+### 9.1 Lenguaje
+
+| Término | Código | Significado |
+|---|---|---|
+| Recurso | `Resource` | Algo de la máquina que no admite a todos a la vez: `gpu`, `cpu` o una cuota. Tiene un nombre y una capacidad. |
+| Plaza | `Slot` | Uno de los N archivos de candado de un recurso. Quien tiene un `flock` exclusivo sobre una plaza es uno de sus titulares. `gpu` tiene una sola plaza, que es el `gpu.lock` de siempre. |
+| Capacidad | `capacity` | Cuántas plazas tiene un recurso en esta máquina. La fija la persona en `resources.json`; si no, vale la de serie. |
+| Cuota | `Quota` | Un recurso que no se mide en plazas sino en un gasto por ventana de tiempo (peticiones por minuto, tokens por día) de un proveedor de API. |
+| Registro | `Registry` | Lo que dice quién hay en la máquina: las aplicaciones registradas y las esperas. Es información; nunca decide quién toma una plaza. |
+| Espera | `Waiter` | Un proceso que quiere una plaza y no la tiene todavía: aplicación, recurso, pid y desde cuándo. |
+
+### 9.2 Modelo
+
+- **Recursos y sus archivos** (bajo `<state>`, el de D-1; ninguno se borra nunca, invariante 5):
+  - `gpu`: 1 plaza, `<state>/gpu.lock`, sin cambios de ruta ni de forma (invariante 6);
+  - `cpu` y los que añada la persona: N plazas, `<state>/slots/<recurso>/<i>.lock`, con `i` de 0 a N-1;
+  - cuotas: `<state>/quota/<proveedor>.json` (D-25, en su versión).
+- **Capacidad:** `<state>/resources.json` (`grun.resources/0`). De serie: `gpu` 1, `cpu` 1.
+- **Tomar una plaza:** se prueba cada plaza con `LOCK_NB`; si ninguna está libre, el proceso se apunta como espera y
+  sondea con la espera cancelable de `machine_lock`. Al tomarla, borra su espera y escribe el titular (el contenido
+  de `grun.lock/1` más `resource` y `slot`: `grun.slot/1`).
+- **Varios recursos:** se toman siempre en el orden fijo `gpu`, `cpu`, cuotas, y se sueltan al revés (D-21).
+- **Registro** (informativo, invariante 17):
+  - `<state>/apps/<app>.json` (`grun.app/0`): aplicación, pid, puerto, carpeta de datos, versión de `grun` y desde
+    cuándo. Lo escriben al arrancar el servidor y el worker de `grun`, y `grun hold --app`.
+  - `<state>/waiting/<pid>-<recurso>.json`: las esperas. Un archivo cuyo pid ya no vive no cuenta.
+- **`grun status`** (`grun.status/0`, en texto o `--json`): cada recurso con sus titulares y esperas, cada aplicación
+  con su puerto y los contadores de su cola, los modelos que Ollama tiene cargados y los avisos: dos aplicaciones en
+  el mismo puerto, registros de procesos muertos, modelos de Ollama cargados sin nadie en `gpu`.
+- **`grun hold <recurso>[,<recurso>...] [--app A] [--timeout S] [--evict-ollama] -- <orden>`:** toma las plazas en
+  orden, lanza la orden con sus descriptores heredados (invariante 3) y devuelve su código de salida. Una señal
+  durante la espera la cancela sin tomar nada. Es la puerta para shell, cargo, scripts y backends en otros lenguajes;
+  `flock(1)` (D-3) sigue valiendo para `gpu`, pero no escribe el titular.
+- **Ollama** (D-24): una sola instancia en `127.0.0.1:11434`, `keep_alive` por petición, y el desalojo de D-7 al
+  tomar `gpu`.
+
+### 9.3 Invariantes nuevas
+
+15. **Nunca más titulares que plazas:** con capacidad N, N+1 procesos que piden el recurso nunca lo tienen a la vez.
+    Test: N=2 y tres subprocesos con marcas de tiempo.
+16. **Orden fijo:** quien pide varios recursos los toma en el orden de D-21. Test: dos procesos que piden `gpu` y
+    `cpu` en órdenes distintos en la llamada terminan los dos, sin interbloqueo.
+17. **El registro no decide:** borrar o corromper `apps/`, `waiting/` o el titular no deja que dos procesos tengan la
+    misma plaza. Test: registro roto a mitad de una espera, y la invariante 15 se cumple.
+18. **`grun hold` no se come el código de salida:** devuelve el de la orden, y uno propio y distinto cuando no llega a
+    lanzarla (espera cancelada, tope, recurso desconocido), con su motivo en el mensaje. Test: órdenes que salen con
+    0, 3 y por señal, y una espera cancelada.
+
+### 9.4 Lo que hacen los demás repos
+
+`grun` no modifica otros repos. Lo que cada uno tiene que hacer para entrar se apunta en el
+[roadmap](../roadmap.md) como tarea externa, en la versión de `grun` que lo hace posible.
+
 ## Decisiones
 
 Tomadas el 2026-11-26 (F-1): la persona acepta las 17 recomendaciones de §8 (Q-1..Q-17 en [`docs/questions.md`](../questions.md)). D-n responde a P-n.
@@ -336,3 +405,16 @@ Tomadas el 2026-11-26 (F-1): la persona acepta las 17 recomendaciones de §8 (Q-
 - **D-15.** `grun doctor` cubre candado, cola, huérfanas y candados de aplicación; `gimg doctor` lo llama.
 - **D-16.** `grun.trace/0` queda fuera de R1-R4; se decide con GVE en R6 (a pendiente). *Decidido en R6.2 (2026-11-28): no se hace.*
 - **D-17.** R2 se adelanta a R1: gimg copia `machine_lock.py` de gvoice («Copiado de gvoice@<sha>», que desaparece en R4) y pasa `held_fds` a sd.cpp.
+
+Tomadas el 2026-12-05 (R12.1): la persona acepta la ampliación a toda la máquina (Q-35..Q-39,
+[ADR 0001](../adr/0001-coordinar-toda-la-maquina.md)). El detalle está en §9.
+
+- **D-18.** Alcance: todo lo que corre en esta máquina y compite por un recurso. Lo de fuera (GitHub Actions, Render, sesiones en la nube) se puede mostrar, nunca se pone en cola.
+- **D-19.** Sin demonio: cada recurso son plazas de `flock` bajo `<state>`, y el registro es información. Si un proceso muere, el sistema operativo suelta sus plazas.
+- **D-20.** Un recurso tiene N plazas en `<state>/slots/<recurso>/<i>.lock`, con la capacidad en `<state>/resources.json` (`gpu` 1 y `cpu` 1 de serie). `gpu` sigue siendo `gpu.lock`. Protocolo `grun.slot/1`.
+- **D-21.** Orden fijo de toma: `gpu`, `cpu`, cuotas; se sueltan al revés.
+- **D-22.** `grun hold <recurso>... -- <orden>` es la puerta para todo lo que no vendoriza `grun` (shell, cargo, TypeScript, Rust): toma en orden, hereda los descriptores al hijo, escribe el titular y devuelve el código de la orden.
+- **D-23.** Registro en `<state>/apps/` y `<state>/waiting/`; `grun status` (`grun.status/0`) lo junta con las plazas, las colas y Ollama, y avisa de puertos repetidos. El ADE y GVTerm lo pintan; `grun` no tiene pantalla propia de la máquina.
+- **D-24.** Ollama: una sola instancia en `127.0.0.1:11434`; el `keep_alive` va en cada petición y nunca se fija a `-1` para todo el servidor; al tomar `gpu`, el desalojo de D-7. La instala y arranca la unidad `galivelop-ollama.service` de gdev, la única de la máquina; el instalador de WMF usa ese Ollama cuando ya existe y `scripts/abrir-opencode.sh` no arranca otro (Q-41).
+- **D-25.** Cuotas de APIs (dirección; se cierra en su versión): un contador por proveedor y ventana en `<state>/quota/<proveedor>.json`, tomado con `flock`; la aplicación pide gasto antes de llamar y espera o falla con `quota.exhausted`. Los límites de cada proveedor caducan: se escriben con su fecha y su fuente. Protocolo `grun.quota/1`.
+- **D-26.** Claude Code se mide, no se pone en cola: no hay forma fiable de pausar una sesión desde fuera. El gasto de todos los repos lo suma Galivelop-workflow, dueño del ledger y de `gw-metrics`; `grun status` solo lo muestra si existe (Q-43).
