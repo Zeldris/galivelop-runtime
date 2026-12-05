@@ -144,12 +144,18 @@ def _run(order, sigs: _Signals, mask, lang):
     or ``None``, whether it was started). As ``flock(1)``, the order also gets every descriptor grun hold inherited
     (``cat <(...)``, the jobserver of ``make -j``, ``LISTEN_FDS``, ``3>file``): the lock ones are made inheritable and
     nothing is closed (``pass_fds`` would force ``close_fds``). Python's own descriptors are not inheritable
-    (PEP 446)."""
-    for fd in machine_lock.held_fds():
-        os.set_inheritable(fd, True)
+    (PEP 446). The lock descriptors get back their inheritable flag once the order started: ``machine_lock.hold`` is
+    reentrant, and one of a caller in this process must not leak into its later children."""
+    was = {fd: os.get_inheritable(fd) for fd in machine_lock.held_fds()}
     try:
-        child = subprocess.Popen(order, close_fds=False,
-                                 preexec_fn=lambda: signal.pthread_sigmask(signal.SIG_SETMASK, mask))
+        for fd in was:
+            os.set_inheritable(fd, True)
+        try:
+            child = subprocess.Popen(order, close_fds=False,
+                                     preexec_fn=lambda: signal.pthread_sigmask(signal.SIG_SETMASK, mask))
+        finally:
+            for fd, inheritable in was.items():
+                os.set_inheritable(fd, inheritable)
     except FileNotFoundError:
         _say("hold.not_found", lang, order=order[0])
         return EXIT_NOTFOUND, None, False

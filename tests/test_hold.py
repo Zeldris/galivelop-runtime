@@ -382,6 +382,17 @@ class DescriptorTests(HoldBase):
         self.assertIs(json.loads(res.stdout)["busy"], True, res.stderr)
 
 
+class CallerDescriptorTests(InProcess):
+    def test_the_callers_lock_descriptor_is_not_left_inheritable(self):
+        # Revisión de la tanda B, 2: machine_lock.hold is reentrant; set_inheritable(True) for the order must not
+        # leave the caller's descriptor inheritable for every later os.system or exec.
+        with machine_lock.hold(app="caller"):
+            fds = machine_lock.held_fds()
+            self.assertTrue(fds)
+            self.assertEqual(self.main("gpu", "--", "true"), 0, self.err.getvalue())
+            self.assertEqual([os.get_inheritable(fd) for fd in fds], [False] * len(fds))
+
+
 class SigchldTests(HoldBase):
     def test_an_inherited_ignored_sigchld_does_not_eat_the_code(self):
         # With SIGCHLD ignored the kernel reaps the order and Popen.poll() sees ECHILD (it gave 0).
