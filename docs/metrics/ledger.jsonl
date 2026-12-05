@@ -616,3 +616,4 @@
 {"agent":"main","branch":"claude/hold-gpu","cacheRead":82446,"cacheWrite":774,"date":"2026-12-05","input":2,"model":"claude-opus-5-5","output":42,"recorded":"2026-12-05T15:35:32Z","refs":[],"session":"27f10ba0"}
 {"agent":"main","branch":"claude/hold-gpu","cacheRead":166864,"cacheWrite":672,"date":"2026-12-05","input":6,"model":"claude-opus-5-5","output":252,"recorded":"2026-12-05T15:36:36Z","refs":[],"session":"27f10ba0"}
 {"agent":"main","branch":"claude/hold-gpu","cacheRead":583262,"cacheWrite":62323,"date":"2026-12-05","input":22,"model":"claude-opus-5-5","output":7558,"recorded":"2026-12-05T15:41:05Z","refs":[],"session":"43deceb2"}
+{"agent":"main","branch":"claude/hold-gpu","cacheRead":356636,"cacheWrite":6593,"date":"2026-12-05","input":8,"model":"claude-opus-5-5","output":2667,"recorded":"2026-12-05T15:42:22Z","refs":["R12.2"],"session":"43deceb2"}

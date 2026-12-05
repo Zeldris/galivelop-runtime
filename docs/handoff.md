@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/hold-gpu` (desde `origin/main`, 2026-12-05) |
-| **Fase / tarea** | R12.2 (`grun hold gpu -- <orden>`, D-22): diseño abierto, Q-50..Q-54 preguntadas a la persona (hijo o `exec`, códigos propios, `--timeout`, `--evict-ollama`, forma de la orden). `0.1`-`0.4`, R5, R6.1-R6.4, R7.1-R10 y R12.1 en `main`. Presupuesto de compactaciones: 1 |
+| **Fase / tarea** | R12.2 (`grun hold gpu -- <orden>`, D-22): implementada en la rama (`grun/hold.py`, `tests/test_hold.py`, ficha `docs/tasks/R12.2.md`; Q-50..Q-54 respondidas «ok»), sin revisar. `0.1`-`0.4`, R5, R6.1-R6.4, R7.1-R10 y R12.1 en `main`. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | En `main`: R12.1 (diseño de la ampliación a toda la máquina, ADR 0001, PR #19, `2f6ad21`; fusión confirmada por la persona el 2026-12-05, CI en verde). |
-| **Siguiente paso** | Con Q-50..Q-54 respondidas (`questions.py list --refs R12.2`): ficha `docs/tasks/R12.2.md` (DDD D-22, §9.2, invariante 18; reescribir la 18 si Q-51 se acepta), tests en rojo primero, `grun/hold.py` y `hold` en `grun/__main__.py`. Pendientes aparte: R11.1 e instalador con Freya en `pending.md`. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (485 tests), también con `LANG=es_ES.UTF-8` desde el arreglo de `test_lock_protocol`. |
+| **Siguiente paso** | Fase 1 antes de `main`: revisión del diff contra `origin/main` en un revisor limpio (`/code-review`, criterio de `REVIEW.md`; toca candados y señales: arreglos a `opus`), luego `gw-opt-tokens` y `retro`. Pendientes aparte: R11.1 e instalador con Freya en `pending.md`. |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (512 tests), también con `LANG=es_ES.UTF-8` desde el arreglo de `test_lock_protocol`. |
 
 ## Autoría
 

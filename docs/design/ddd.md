@@ -361,8 +361,10 @@ Lo que entra con la [ADR 0001](../adr/0001-coordinar-toda-la-maquina.md). Parte 
   con su puerto y los contadores de su cola, los modelos que Ollama tiene cargados y los avisos: dos aplicaciones en
   el mismo puerto, registros de procesos muertos, modelos de Ollama cargados sin nadie en `gpu`.
 - **`grun hold <recurso>[,<recurso>...] [--app A] [--timeout S] [--evict-ollama] -- <orden>`:** toma las plazas en
-  orden, lanza la orden con sus descriptores heredados (invariante 3) y devuelve su código de salida. Una señal
-  durante la espera la cancela sin tomar nada. Es la puerta para shell, cargo, scripts y backends en otros lenguajes;
+  orden, lanza la orden como hijo con sus descriptores heredados (invariante 3) y devuelve su código de salida. Una señal
+  durante la espera la cancela sin tomar nada; con la orden en marcha, se le reenvía (salvo las del terminal, que ya
+  le llegan). Códigos propios en la invariante 18; detalle en [`docs/tasks/R12.2.md`](../tasks/R12.2.md) (R12.2: solo
+  `gpu`). Es la puerta para shell, cargo, scripts y backends en otros lenguajes;
   `flock(1)` (D-3) sigue valiendo para `gpu`, pero no escribe el titular.
 - **Ollama** (D-24): una sola instancia en `127.0.0.1:11434`, `keep_alive` por petición, y el desalojo de D-7 al
   tomar `gpu`.
@@ -375,9 +377,11 @@ Lo que entra con la [ADR 0001](../adr/0001-coordinar-toda-la-maquina.md). Parte 
     `cpu` en órdenes distintos en la llamada terminan los dos, sin interbloqueo.
 17. **El registro no decide:** borrar o corromper `apps/`, `waiting/` o el titular no deja que dos procesos tengan la
     misma plaza. Test: registro roto a mitad de una espera, y la invariante 15 se cumple.
-18. **`grun hold` no se come el código de salida:** devuelve el de la orden, y uno propio y distinto cuando no llega a
-    lanzarla (espera cancelada, tope, recurso desconocido), con su motivo en el mensaje. Test: órdenes que salen con
-    0, 3 y por señal, y una espera cancelada.
+18. **`grun hold` no se come el código de salida:** devuelve el de la orden (128+N si murió por la señal N, como el
+    shell) y, cuando no llega a lanzarla, uno propio con su motivo en el mensaje: 75 tope vencido, 125 fallo de
+    `grun` (uso, recurso desconocido, candado inaccesible, Ollama que no suelta), 126/127 orden no ejecutable o no
+    encontrada, y 128+N si la señal N canceló la espera (ahí el mensaje dice que la orden no corrió; Q-51). Test:
+    órdenes que salen con 0, 3 y por señal, y una espera cancelada (`tests/test_hold.py`).
 
 ### 9.4 Lo que hacen los demás repos
 
@@ -413,7 +417,7 @@ Tomadas el 2026-12-05 (R12.1): la persona acepta la ampliación a toda la máqui
 - **D-19.** Sin demonio: cada recurso son plazas de `flock` bajo `<state>`, y el registro es información. Si un proceso muere, el sistema operativo suelta sus plazas.
 - **D-20.** Un recurso tiene N plazas en `<state>/slots/<recurso>/<i>.lock`, con la capacidad en `<state>/resources.json` (`gpu` 1 y `cpu` 1 de serie). `gpu` sigue siendo `gpu.lock`. Protocolo `grun.slot/1`.
 - **D-21.** Orden fijo de toma: `gpu`, `cpu`, cuotas; se sueltan al revés.
-- **D-22.** `grun hold <recurso>... -- <orden>` es la puerta para todo lo que no vendoriza `grun` (shell, cargo, TypeScript, Rust): toma en orden, hereda los descriptores al hijo, escribe el titular y devuelve el código de la orden.
+- **D-22.** `grun hold <recurso>... -- <orden>` es la puerta para todo lo que no vendoriza `grun` (shell, cargo, TypeScript, Rust): toma en orden, hereda los descriptores al hijo, escribe el titular y devuelve el código de la orden. *(R12.2, Q-50..Q-54: hijo y no `exec`; 75 tope, 125 fallo de `grun`, 126/127, 128+N por señal; `--timeout` en segundos solo para la espera; `--evict-ollama` opcional.)*
 - **D-23.** Registro en `<state>/apps/` y `<state>/waiting/`; `grun status` (`grun.status/0`) lo junta con las plazas, las colas y Ollama, y avisa de puertos repetidos. El ADE y GVTerm lo pintan; `grun` no tiene pantalla propia de la máquina.
 - **D-24.** Ollama: una sola instancia en `127.0.0.1:11434`; el `keep_alive` va en cada petición y nunca se fija a `-1` para todo el servidor; al tomar `gpu`, el desalojo de D-7. La instala y arranca la unidad `galivelop-ollama.service` de gdev, la única de la máquina; el instalador de WMF usa ese Ollama cuando ya existe y `scripts/abrir-opencode.sh` no arranca otro (Q-41).
 - **D-25.** Cuotas de APIs (dirección; se cierra en su versión): un contador por proveedor y ventana en `<state>/quota/<proveedor>.json`, tomado con `flock`; la aplicación pide gasto antes de llamar y espera o falla con `quota.exhausted`. Los límites de cada proveedor caducan: se escriben con su fecha y su fuente. Protocolo `grun.quota/1`.
