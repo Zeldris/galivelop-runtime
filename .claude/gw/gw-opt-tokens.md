@@ -18,6 +18,8 @@ las crea una vez; desde entonces son del proyecto.
 - No repetir `recover.py --state` si el gancho de inicio ya lo imprimió.
 - `handoff.py next-id` pide el prefijo con punto (`R8.`), no la letra; `merge-main.py` se niega con el ledger sin commitear y el `checkout` siguiente aborta.
 - Comprobar el CI una vez al cerrar el bloque, no tras cada commit intermedio que no va a `main`: cada despertar cuesta ~32 k arrastrados. El gancho `Stop` lo pide por commit: sin cambio en el flujo, se atiende con una sola comprobación al cerrar.
+- `docs/design/ddd.md` (~430 líneas): `grep -n '^## \|^### \|^- \*\*D-' docs/design/ddd.md` y `sed -n` del rango, nunca `head` ni `Read` entero (R12.1: 12 lecturas, 124 k arrastrados).
+- Un diseño que empieza con un inventario grande (varios subagentes `Explore`): escribir el inventario en el repo nada más volver los subagentes y pedir un `/clear` antes de escribir el diseño (R12.1: el primer tramo llegó a 167 k).
 - Para un barrido: `grep -n` de la leve en `pending.md` y leer solo el rango del script que nombra, no `cat` del script entero junto a `pending.md` (R9: ~79 k arrastrados). El worker sí lee el script entero.
 
 <!-- Lo que se ha visto que cuesta mucho en este proyecto (archivos grandes leídos enteros, salidas largas...). -->

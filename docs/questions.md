@@ -401,35 +401,45 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-45
 - Refs: R12.1
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: Retro R12.1, P1: ¿leer docs/design/ddd.md con grep de títulos y sed del rango, nunca entero?
 - Recommendation: sí: una línea en .claude/gw/gw-opt-tokens.md
+- Answer: ok
+- Answered: 2026-12-05
 
 ## Q-46
 - Refs: R12.1
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: Retro R12.1, P2: en un diseño con inventario grande, ¿escribir el inventario en el repo y pedir /clear antes de diseñar?
 - Recommendation: sí: una línea en .claude/gw/gw-opt-tokens.md
+- Answer: ok
+- Answered: 2026-12-05
 
 ## Q-47
 - Refs: R12.1
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: Retro R12.1, P3: ¿quitar los conectores MCP que este repo no usa (claude-artifacts, Claude_Docs, easel; ~14 k por llamada)?
 - Recommendation: quítalos tú por proyecto (/context o .claude/settings.local.json), no en la cuenta
+- Answer: ok
+- Answered: 2026-12-05
 
 ## Q-48
 - Refs: R12.1
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: Retro R12.1, P4: ¿sin barrido nuevo de leves (R11.1 ya aprobada los cubre)?
 - Recommendation: ok: sin barrido nuevo; R11.1 sigue en pending.md
+- Answer: ok
+- Answered: 2026-12-05
 
 ## Q-49
 - Refs: R12.1
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: Retro R12.1, W1-W2: ¿se pasan tal cual a Galivelop-workflow (change-size solo con código; Stop sin esperar CI en ramas intermedias)?
 - Recommendation: ok: W1 y W2 se apuntan en la retro para gw-harvest, sin tocar nada aquí
+- Answer: ok
+- Answered: 2026-12-05
