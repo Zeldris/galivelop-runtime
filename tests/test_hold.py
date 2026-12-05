@@ -623,5 +623,28 @@ class PlatformTests(InProcess):
         self.assertFalse(self.marker().exists())
 
 
+class RegistryTests(HoldBase):  # R12.3: grun hold --app registers itself as `hold`, without a port
+    SHOW = ("import json; from grun import registry; "
+            "print(json.dumps([r['record'] for r in registry.records()]), flush=True)")
+
+    def test_with_app_the_order_sees_the_hold_record_and_it_goes_after(self):
+        res = self.run_hold("gpu", "--app", "gimg", "--", PY, "-c", self.SHOW)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        [record] = json.loads(res.stdout)
+        self.assertEqual((record["app"], record["roles"], record["port"], record["data"]),
+                         ("gimg", ["hold"], None, None))
+        self.assertEqual(sorted((paths.state_dir() / "apps").iterdir()), [])
+
+    def test_without_app_nothing_is_registered(self):
+        res = self.run_hold("gpu", "--", PY, "-c", self.SHOW)
+        self.assertEqual((res.returncode, res.stdout), (0, "[]\n"), res.stderr)
+
+    def test_a_registry_that_cannot_be_written_keeps_the_code_of_the_order(self):
+        paths.state_dir().mkdir(parents=True)
+        (paths.state_dir() / "apps").write_text("not a folder", encoding="utf-8")
+        res = self.run_hold("gpu", "--app", "gimg", "--", PY, "-c", "raise SystemExit(3)")
+        self.assertEqual((res.returncode, res.stderr), (3, ""))
+
+
 if __name__ == "__main__":
     unittest.main()

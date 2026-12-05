@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "grun.wait/0",
+  "title": "grun.wait/0 (provisional: R12.3)",
+  "description": "A wait record, <state>/waiting/<pid>-<resource>.json: the process wants the resource and does not hold it yet. Written by grun.machine_lock.hold when the lock turns out busy and removed when it takes it, is cancelled or fails. Two threads of one process waiting for the same resource share the file. Informative only (invariant 17). Readers must ignore unknown fields.",
+  "type": "object",
+  "required": ["schema", "app", "pid", "pidStart", "resource", "entry", "since"],
+  "properties": {
+    "schema": {"const": "grun.wait/0"},
+    "app": {"type": ["string", "null"]},
+    "pid": {"type": "integer", "minimum": 1},
+    "pidStart": {"type": ["integer", "null"], "minimum": 0},
+    "resource": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"},
+    "entry": {"type": ["string", "integer", "null"]},
+    "since": {"type": "string", "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"}
+  }
+}

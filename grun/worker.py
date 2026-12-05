@@ -11,7 +11,7 @@ import signal
 import sys
 import time
 
-from . import i18n, limits, log, machine_lock, ollama, paths
+from . import i18n, limits, log, machine_lock, ollama, paths, registry
 from .engine import Cancelled, EngineError, EngineTimeout, Job
 from .errors import GrunError
 from .queue import make_error
@@ -137,19 +137,21 @@ class Worker:
 
     def run(self, once: bool = False) -> int:
         """Treat queued entries until there are none (or one, with `once`); returns how many. Raises only
-        ``worker.already_running`` or ``worker.lock_failed``."""
+        ``worker.already_running`` or ``worker.lock_failed``. While it runs, the process is registered as the
+        ``worker`` of `app` with its queue's data folder (`registry.registered`, informative only)."""
         fd = self._take_worker_lock()
         old = self._install_signals()
         count = 0
         try:
             try:
-                self._recover()
-                while True:
-                    if not self.run_once():
-                        break
-                    count += 1
-                    if once:
-                        break
+                with registry.registered(self.app, "worker", data=os.path.abspath(str(self.queue.data))):
+                    self._recover()
+                    while True:
+                        if not self.run_once():
+                            break
+                        count += 1
+                        if once:
+                            break
             except Exception as exc:  # the queue itself failed: stop, the entries stay for the next worker
                 self._stderr("error.worker.unexpected", message="%s: %s" % (type(exc).__name__, exc))
             return count

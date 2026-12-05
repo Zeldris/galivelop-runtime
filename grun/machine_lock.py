@@ -11,7 +11,10 @@ lock two different files); it is created with the state folder when missing.
 
 While held, the file contains the holder record (``grun.lock/1``, `schemas/grun.lock.1.json`), written in place through the locked descriptor
 (never an atomic replace: it would change the inode and break the lock). It is informative only: the lock is the
-``flock``, and a holder that writes nothing (e.g. ``flock(1)``) is still a holder."""
+``flock``, and a holder that writes nothing (e.g. ``flock(1)``) is still a holder.
+
+While it waits, `hold` writes a wait record (``grun.wait/0``, `registry.write_wait`, resource ``gpu``) and removes it
+when it takes the lock, is cancelled or fails. Informative too (invariant 17): the lock never reads it."""
 from __future__ import annotations
 
 import contextlib
@@ -22,7 +25,7 @@ import os
 import threading
 import time
 
-from . import paths
+from . import paths, registry
 from .errors import GrunError
 
 POLL_S = 0.05
@@ -54,7 +57,7 @@ def hold(should_cancel=None, on_wait=None, poll_s: float = POLL_S, *, app=None, 
     the holder record. Reentrant per thread: a ``with hold()`` nested in one of the same thread takes nothing more
     (it would wait for itself for ever) and ignores all its arguments: it never waits, so `should_cancel` and `on_wait`
     are not called, and the record keeps the outer `app` and `entry`. Another thread of the process waits as any
-    other holder."""
+    other holder. While waiting, a wait record (`registry.write_wait`) says so; the nested path writes none."""
     global _owner
     if _owner == threading.get_ident():
         yield
@@ -65,6 +68,7 @@ def hold(should_cancel=None, on_wait=None, poll_s: float = POLL_S, *, app=None, 
         fd = os.open(str(path), os.O_RDWR | os.O_CREAT, 0o600)
     except OSError as exc:
         raise GrunError("machine_lock.unavailable", path=str(path), reason=exc.strerror or str(exc))
+    waiting = None  # the wait record, while there is one
     try:
         waited = False
         while True:
@@ -74,16 +78,20 @@ def hold(should_cancel=None, on_wait=None, poll_s: float = POLL_S, *, app=None, 
             except BlockingIOError:
                 if not waited:
                     waited = True
+                    waiting = registry.write_wait("gpu", app, entry)
                     if on_wait is not None:
                         on_wait()
                 if should_cancel is not None and should_cancel():
                     raise WaitCancelled()
                 time.sleep(poll_s)
+        registry.remove_wait(waiting)
+        waiting = None
         _held.append(fd)
         _owner = threading.get_ident()
         _write_holder(fd, app, entry)
         yield
     finally:
+        registry.remove_wait(waiting)
         if fd in _held:
             _owner = None
             _held.remove(fd)
