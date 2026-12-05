@@ -533,3 +533,31 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: sí: referencia medida de R12.2 en gw-opt-tokens.md
 - Answer: ok
 - Answered: 2026-12-05
+
+## Q-60
+- Refs: R12.2
+- Status: open
+- Asked: 2026-12-05
+- Question: R12.2, retro P1: ¿añadir a REVIEW.md una sección corta con las cuatro trampas de un programa que envuelve una orden (SIGCHLD, descriptores heredados, morir por la misma señal, señal al grupo), que causaron el grave y los tres medios?
+- Recommendation: sí
+
+## Q-61
+- Refs: R12.2
+- Status: open
+- Asked: 2026-12-05
+- Question: R12.2, retro P2: ¿rellenar testMap en .claude/gw.json (grun/<m>.py -> tests/test_<m>.py; un test cambiado se corre él mismo; command: python3 -m unittest) para que el pre-push de rama y tests-for.py --run corran los tests del módulo?
+- Recommendation: sí
+
+## Q-62
+- Refs: R12.2
+- Status: open
+- Asked: 2026-12-05
+- Question: R12.2, retro P3 (al flujo): ¿proponer que el informe del gw-worker traiga la salida de red-without-fix.sh por cada test nuevo, y que el revisor marque uno sin ella?
+- Recommendation: sí, en la retro bajo «For Galivelop-workflow»
+
+## Q-63
+- Refs: R12.2
+- Status: open
+- Asked: 2026-12-05
+- Question: R12.2, retro P4: ¿cuándo se barren las leves de grun/hold.py y tests/test_hold.py?
+- Recommendation: aplazar: barrido de las 5 leves de hold.py/test_hold.py al cerrar R12 o dentro de R12.4
