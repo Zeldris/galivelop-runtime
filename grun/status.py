@@ -9,7 +9,8 @@ import os
 import sys
 from pathlib import Path
 
-from . import doctor, i18n, machine_lock, ollama, paths, registry
+from . import doctor, i18n, machine_lock, ollama, paths, registry, slots
+from .errors import GrunError
 
 SCHEMA = "grun.status/0"
 TIMEOUT_S = 2.0
@@ -51,18 +52,50 @@ def _ollama() -> dict:
     return {"url": url, "reachable": True, "loaded": ollama.loaded(url, TIMEOUT_S)}
 
 
-def collect() -> dict:
-    """The ``grun.status/0`` report. A pure read (see the module)."""
-    busy = machine_lock.busy()
-    holder = (machine_lock.holder() or {}) if busy else {}
-    waits = []
+def _waits() -> dict:
+    """``{resource: [wait]}`` of the live wait records with a resource name, in the order `registry.waits` gives."""
+    out = {}
     for item in registry.waits():
         w = item["record"]
-        if item["alive"] and w.get("resource") == "gpu":
-            entry = w.get("entry")
-            waits.append({"app": _text(w.get("app")), "pid": w["pid"], "resource": "gpu", "since": _text(w.get("since")),
-                          "entry": entry if isinstance(entry, str) or _int(entry, -2 ** 53, 2 ** 53) is not None
-                          else None})
+        resource = w.get("resource")
+        if not item["alive"] or not isinstance(resource, str) or not registry.safe_name(resource):
+            continue
+        entry = w.get("entry")
+        out.setdefault(resource, []).append({
+            "app": _text(w.get("app")), "pid": w["pid"], "resource": resource, "since": _text(w.get("since")),
+            "entry": entry if isinstance(entry, str) or _int(entry, -2 ** 53, 2 ** 53) is not None else None})
+    return out
+
+
+def resources(gpu=None):
+    """``(resources, warnings)``: ``gpu`` (``busy``, ``holder``, ``capacity``, ``waits``) and every other known
+    resource (``capacity``, ``slots`` from `slots.slots_status`, ``waits``), in the fixed order. A broken
+    ``resources.json`` is the warning ``bad_resources`` (``path``, ``field``) and only ``gpu`` is listed. Only the
+    slots ``0`` to ``capacity - 1`` are listed (a lowered capacity leaves the higher ones unused, see
+    docs/protocol/grun.slot.1.md). `gpu`, when given, is the ``(busy, holder)`` already probed (`grun doctor`
+    probes it once). A pure read, shared by `grun status` and `grun doctor`: it creates nothing."""
+    warnings = []
+    try:
+        known = slots.known()
+    except GrunError as exc:
+        warnings.append({"code": "bad_resources", "params": {"path": exc.params.get("path"),
+                                                             "field": exc.params.get("field")}})
+        known = [("gpu", 1)]
+    waits = _waits()
+    if gpu is None:
+        gpu = slots.probe("gpu", 0)
+    out = {"gpu": {"busy": gpu[0], "holder": gpu[1] or {}, "capacity": 1,
+                   "waits": waits.get("gpu", [])}}
+    for name, capacity in known:
+        if name != "gpu":
+            out[name] = {"capacity": capacity, "slots": slots.slots_status(name, capacity),
+                         "waits": waits.get(name, [])}
+    return out, warnings
+
+
+def collect() -> dict:
+    """The ``grun.status/0`` report. A pure read (see the module)."""
+    resources_, found = resources()
     apps = []
     for item in registry.records():
         record = item["record"]
@@ -75,9 +108,34 @@ def collect() -> dict:
                      "roles": [r for r in roles if r in registry.ROLES] if isinstance(roles, list) else [],
                      "port": registry._port(record.get("port")), "data": _data(record.get("data")),
                      "since": _text(record.get("since")), "queue": _queue(record.get("data"))})
-    warnings = [{"code": "status." + f["code"], "params": f["params"]} for f in registry.findings()]
-    return {"schema": SCHEMA, "resources": {"gpu": {"busy": busy, "holder": holder, "waits": waits}},
+    warnings = [{"code": "status." + f["code"], "params": f["params"]} for f in found + registry.findings()]
+    return {"schema": SCHEMA, "resources": resources_,
             "apps": apps, "ollama": _ollama(), "warnings": warnings}
+
+
+def resource_lines(resources, t) -> list:
+    """The text of every resource but ``gpu``: one line per resource, one per held or unknown slot, one per wait.
+    `t` makes every value printable (the holder and the waits are written by others)."""
+    q = lambda v: "?" if v is None else v
+    lines = []
+    for name, res in resources.items():
+        if name == "gpu":
+            continue
+        free = sum(1 for s in res["slots"] if s["busy"] is False)
+        lines.append(t("status.resource", resource=name, free=free, capacity=res["capacity"]))
+        for s in res["slots"]:
+            h = s["holder"]
+            if s["busy"] is None:
+                lines.append(t("status.slot_unknown", slot=s["slot"]))
+            elif s["busy"] and h:
+                lines.append(t("status.slot_busy", slot=s["slot"], app=q(h.get("app")), entry=q(h.get("entry")),
+                               pid=q(h.get("pid")), since=q(h.get("since"))))
+            elif s["busy"]:
+                lines.append(t("status.slot_busy_unknown", slot=s["slot"]))
+        for w in res["waits"]:
+            lines.append(t("status.wait", resource=name, app=q(w.get("app")), entry=q(w.get("entry")),
+                           pid=q(w.get("pid")), since=q(w.get("since"))))
+    return lines
 
 
 def render(report: dict, lang: str | None = None) -> str:
@@ -100,6 +158,7 @@ def render(report: dict, lang: str | None = None) -> str:
     for w in gpu["waits"]:
         lines.append(t("status.wait", resource=q(w.get("resource")), app=q(w.get("app")), entry=q(w.get("entry")),
                        pid=q(w.get("pid")), since=q(w.get("since"))))
+    lines += resource_lines(report["resources"], t)
     if not report["apps"]:
         lines.append(t("status.apps_none"))
     for a in report["apps"]:

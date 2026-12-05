@@ -335,6 +335,52 @@ class RegistryProblemTests(DoctorBase):
         self.assertEqual(doctor.diagnose(self.data)["problems"], [])
 
 
+class ResourceTests(DoctorBase):
+    """R12.4 point 5: `doctor` lists the resources as `grun status` does; a broken resources.json is a problem."""
+
+    def run_main(self, *argv):
+        out = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(io.StringIO()):
+            code = doctor.main(["doctor", "--data", str(self.data), *argv])
+        return code, out.getvalue()
+
+    def test_resources_are_listed_with_slots_and_shown_in_text(self):
+        from grun import slots
+        with slots.hold("cpu", app="gimg", entry=7):
+            report = doctor.diagnose(self.data)
+            code, text = self.run_main("--lang", "en")
+        self.assertEqual(list(report["resources"]), ["gpu", "cpu"])
+        self.assertEqual(report["resources"]["gpu"], {"busy": False, "holder": {}, "capacity": 1, "waits": []})
+        self.assertEqual(report["resources"]["cpu"]["slots"][0]["holder"]["app"], "gimg")
+        self.assertEqual((code, report["problems"]), (0, []))
+        self.assertIn("cpu: 0 of 1 slots free", text)
+        self.assertIn("slot 0: held by gimg (entry 7", text)
+
+    def test_a_slot_that_cannot_be_probed_is_a_problem(self):
+        path = paths.slot_path("cpu", 0)
+        path.parent.mkdir(parents=True)
+        os.mkfifo(str(path))
+        report = doctor.diagnose(self.data)
+        self.assertEqual(report["problems"], [{"code": "doctor.slot_busy_undetermined", "params": {
+            "resource": "cpu", "slot": 0, "path": str(path)}}])
+        code, text = self.run_main("--lang", "en")
+        self.assertEqual(code, 1)
+        self.assertIn("cannot tell whether anyone holds slot 0 of cpu", text)
+        self.assertNotIn("doctor.", self.run_main("--lang", "es")[1])
+
+    def test_broken_resources_json_is_a_problem_and_gpu_is_still_shown(self):
+        self.state.mkdir(parents=True)
+        paths.resources_path().write_text("{", encoding="utf-8")
+        report = doctor.diagnose(self.data)
+        self.assertEqual(list(report["resources"]), ["gpu"])
+        self.assertEqual(report["problems"], [{"code": "doctor.bad_resources", "params": {
+            "path": str(paths.resources_path()), "field": "json"}}])
+        code, text = self.run_main("--lang", "es")
+        self.assertEqual(code, 1)
+        self.assertIn("no es válido (json)", text)
+        self.assertNotIn("doctor.", text)
+
+
 class MainTests(DoctorBase):
     def run_main(self, *argv):
         out, err = io.StringIO(), io.StringIO()
@@ -403,7 +449,7 @@ class MainTests(DoctorBase):
             code, out, _ = self.run_main("doctor", "--data", str(self.data), "--json")
         report = json.loads(out)
         self.assertEqual(code, 1)
-        self.assertEqual(sorted(report), ["app", "locks", "machine", "orphans", "problems", "queue"])
+        self.assertEqual(sorted(report), ["app", "locks", "machine", "orphans", "problems", "queue", "resources"])
         self.assertEqual((report["machine"], report["queue"], report["locks"]), (None, None, []))
 
     def test_control_characters_of_the_holder_are_not_printed(self):

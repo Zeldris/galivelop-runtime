@@ -526,6 +526,18 @@ class ReadTests(SlotBase):
         proc.kill()
 
 
+class ProbeTests(SlotBase):
+    """R12.4 review: one slot probed once, so `busy` and `holder` agree when the holder leaves in between."""
+
+    def test_released_between_the_probe_and_the_read_is_free(self):
+        with mock.patch.object(slots, "busy", side_effect=[True, False]):
+            self.assertEqual(slots.slots_status("cpu", 1), [{"slot": 0, "busy": False, "holder": None}])
+
+    def test_gpu_released_between_the_probe_and_the_read_is_free(self):
+        with mock.patch.object(machine_lock, "busy", side_effect=[True, False, False]):
+            self.assertEqual(slots.slots_status("gpu", 1), [{"slot": 0, "busy": False, "holder": None}])
+
+
 class HolderRecordTests(SlotBase):
     """An invalid holder record reads as {} (the slot is still busy). One test per case."""
 
