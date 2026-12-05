@@ -53,7 +53,7 @@
         "pid": {"type": "integer", "minimum": 1},
         "resource": {"type": "string"},
         "entry": {"type": ["string", "integer", "null"]},
-        "since": {"type": "string"}
+        "since": {"type": ["string", "null"]}
       }
     },
     "app": {
@@ -65,7 +65,7 @@
         "roles": {"type": "array", "items": {"enum": ["server", "worker", "hold"]}},
         "port": {"type": ["integer", "null"], "minimum": 1},
         "data": {"type": ["string", "null"]},
-        "since": {"type": "string"},
+        "since": {"type": ["string", "null"]},
         "queue": {
           "type": ["object", "null"],
           "required": ["exists", "readable", "counts"],

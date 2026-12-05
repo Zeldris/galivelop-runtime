@@ -21,6 +21,7 @@ import datetime
 import json
 import os
 import re
+import stat
 import threading
 from pathlib import Path
 
@@ -76,7 +77,7 @@ def alive(pid, start=None) -> bool:
         os.kill(pid, 0)
     except PermissionError:
         pass
-    except OSError:
+    except (OSError, OverflowError, ValueError):  # a pid too big for the system call is no process
         return False
     if isinstance(start, bool) or not isinstance(start, int):
         return True
@@ -84,13 +85,28 @@ def alive(pid, start=None) -> bool:
     return current is None or current == start
 
 
+MAX_BYTES = 1024 * 1024  # a record is a few hundred bytes: anything bigger is not one
+
+
 def _read(path: Path):
-    """The JSON object in `path`, or ``None`` (missing, unreadable, not an object)."""
+    """The JSON object in `path`, or ``None`` (missing, unreadable, not an object, not a regular file, bigger than
+    `MAX_BYTES`). Opened without blocking, so a FIFO named ``*.json`` cannot hang the reader."""
+    fd = None
     try:
-        with open(str(path), "rb") as f:
-            data = json.loads(f.read().decode("utf-8"))
+        fd = os.open(str(path), os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_NOCTTY", 0))
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            return None
+        with os.fdopen(fd, "rb") as f:
+            fd = None
+            raw = f.read(MAX_BYTES + 1)
+        if len(raw) > MAX_BYTES:
+            return None
+        data = json.loads(raw.decode("utf-8"))
     except (OSError, ValueError, RecursionError):
         return None
+    finally:
+        if fd is not None:
+            os.close(fd)
     return data if isinstance(data, dict) else None
 
 
@@ -119,6 +135,12 @@ def waits() -> list:
     return _scan(waiting_dir())
 
 
+def _port(value):
+    """`value` if it is a TCP port (an integer from 1 to 65535), else ``None``."""
+    ok = isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 65535
+    return value if ok else None
+
+
 def findings() -> list:
     """What `grun status` and `grun doctor` warn about, one implementation for both: ``[{"code", "params"}]`` with
     ``code`` ``port_repeated`` (two live records of different processes with the same port) or ``dead_record`` (an
@@ -131,7 +153,7 @@ def findings() -> list:
                 out.append({"code": "dead_record", "params": {
                     "path": item["path"], "kind": kind if record is not None else "corrupt",
                     "app": (record or {}).get("app") or "?", "pid": (record or {}).get("pid", "?")}})
-            elif kind == "app" and isinstance(record.get("port"), int) and not isinstance(record["port"], bool):
+            elif kind == "app" and _port(record.get("port")) is not None:
                 live.setdefault(record["port"], []).append(record)
     for port in sorted(live):
         pids = {r.get("pid") for r in live[port]}

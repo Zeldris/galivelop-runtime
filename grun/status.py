@@ -15,9 +15,24 @@ SCHEMA = "grun.status/0"
 TIMEOUT_S = 2.0
 
 
+def _int(value, low=1, high=2 ** 31 - 1):
+    """`value` if it is an integer in range (not a bool), else ``None``."""
+    return value if isinstance(value, int) and not isinstance(value, bool) and low <= value <= high else None
+
+
+def _text(value):
+    return value if isinstance(value, str) else None
+
+
+def _data(value):
+    """The data folder of a record if it is an absolute path without NUL, else ``None``."""
+    return value if isinstance(value, str) and os.path.isabs(value) and "\x00" not in value else None
+
+
 def _queue(data):
     """The queue counters of an application's data folder, or ``None`` without folder (read without lock)."""
-    if not isinstance(data, str) or not data:
+    data = _data(data)
+    if data is None:
         return None
     exists, entries, error = doctor._read_queue(paths.queue_path(Path(data)))
     counts = {}
@@ -40,15 +55,26 @@ def collect() -> dict:
     """The ``grun.status/0`` report. A pure read (see the module)."""
     busy = machine_lock.busy()
     holder = (machine_lock.holder() or {}) if busy else {}
-    waits = [w["record"] for w in registry.waits() if w["alive"] and w["record"].get("resource") == "gpu"]
+    waits = []
+    for item in registry.waits():
+        w = item["record"]
+        if item["alive"] and w.get("resource") == "gpu":
+            entry = w.get("entry")
+            waits.append({"app": _text(w.get("app")), "pid": w["pid"], "resource": "gpu", "since": _text(w.get("since")),
+                          "entry": entry if isinstance(entry, str) or _int(entry, -2 ** 53, 2 ** 53) is not None
+                          else None})
     apps = []
     for item in registry.records():
         record = item["record"]
         if not item["alive"]:
             continue
-        apps.append({"app": record.get("app"), "pid": record.get("pid"), "roles": record.get("roles"),
-                     "port": record.get("port"), "data": record.get("data"), "since": record.get("since"),
-                     "queue": _queue(record.get("data"))})
+        if not isinstance(record.get("app"), str):
+            continue
+        roles = record.get("roles")
+        apps.append({"app": record["app"], "pid": record["pid"],
+                     "roles": [r for r in roles if r in registry.ROLES] if isinstance(roles, list) else [],
+                     "port": registry._port(record.get("port")), "data": _data(record.get("data")),
+                     "since": _text(record.get("since")), "queue": _queue(record.get("data"))})
     warnings = [{"code": "status." + f["code"], "params": f["params"]} for f in registry.findings()]
     return {"schema": SCHEMA, "resources": {"gpu": {"busy": busy, "holder": holder, "waits": waits}},
             "apps": apps, "ollama": _ollama(), "warnings": warnings}

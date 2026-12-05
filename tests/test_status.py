@@ -8,7 +8,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
 
-from grun import fsutil, paths, registry, status
+from grun import doctor, fsutil, paths, registry, status
 from tests import jsonschema_lite as js
 from tests.fake_ollama import FakeOllama
 from tests.test_machine_lock import ROOT
@@ -144,6 +144,78 @@ class CollectTests(StatusBase):
                 o = status.collect()["ollama"]
         self.assertFalse(o["reachable"])
         request.assert_not_called()
+
+
+class HostileTests(StatusBase):
+    """Records that anyone can write: nothing raises, the JSON keeps the schema, the bad value goes or is null."""
+
+    def good(self, **change):
+        record = {"schema": "grun.app/0", "app": "gimg", "pid": self.live_pid(), "pidStart": None, "roles": ["server"],
+                  "port": 8765, "data": None, "version": "0", "since": "2026-01-01T00:00:00Z"}
+        record.update(change)
+        return record
+
+    def put(self, folder, name, content):
+        path = paths.state_dir() / folder / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content if isinstance(content, bytes) else json.dumps(content).encode("utf-8"))
+
+    def everything(self):
+        """collect, render, --json and doctor, all of which must run; returns the report."""
+        report = status.collect()
+        self.assertEqual(js.errors(report, SCHEMA, SCHEMA), [])
+        status.render(report, "en")
+        code, out, _ = self.run_main("--json")
+        self.assertEqual(code, 0)
+        self.assertEqual(js.errors(json.loads(out), SCHEMA, SCHEMA), [])
+        doctor.diagnose(self.tmp / "data")
+        doctor.render(doctor.diagnose(self.tmp / "data"), "en")
+        return report
+
+    def test_hostile_app_records(self):
+        huge = 10 ** 20
+        cases = [{"pid": huge}, {"pid": -5}, {"pid": True}, {"pid": "7"}, {"pid": [1]}, {"port": "80"},
+                 {"port": True}, {"port": 10 ** 22}, {"port": 0}, {"port": 70000}, {"roles": "server"},
+                 {"roles": [{"a": 1}, "worker", 3]}, {"data": "rel/path"}, {"data": "/x\x00y"}, {"data": 5},
+                 {"app": {"a": 1}}, {"app": None}, {"since": {"a": 1}}, {"pidStart": "x"}]
+        for i, change in enumerate(cases):
+            self.put("apps", "h%d-1.json" % i, self.good(**change))
+        report = self.everything()
+        for a in report["apps"]:
+            self.assertIsInstance(a["app"], str)
+            self.assertTrue(a["port"] is None or 1 <= a["port"] <= 65535)
+            self.assertTrue(a["data"] is None or a["data"].startswith("/"))
+
+    def test_out_of_range_ports_do_not_count_as_repeated(self):
+        for i, port in enumerate((0, 70000, 10 ** 22, True)):
+            self.put("apps", "p%d-1.json" % i, self.good(app="p%d" % i, port=port))
+            self.put("apps", "q%d-1.json" % i, self.good(app="q%d" % i, port=port))
+        self.assertNotIn("status.port_repeated", self.codes(self.everything()))
+
+    def test_hostile_waits(self):
+        pid = self.live_pid()
+        wait = {"schema": "grun.wait/0", "app": "a", "pid": pid, "pidStart": None, "resource": "gpu", "entry": 1,
+                "since": "2026-01-01T00:00:00Z"}
+        for i, change in enumerate([{"pid": 10 ** 20}, {"app": {"a": 1}}, {"entry": {"a": 1}}, {"entry": 10 ** 30},
+                                    {"since": [1]}, {"resource": ["gpu"]}, {"pid": "x"}]):
+            self.put("waiting", "%d-gpu%d.json" % (i, i), dict(wait, **change))
+        report = self.everything()
+        for w in report["resources"]["gpu"]["waits"]:
+            self.assertTrue(w["entry"] is None or isinstance(w["entry"], (str, int)))
+
+    def test_not_utf8_and_huge_and_fifo_files_are_corrupt_records(self):
+        self.put("apps", "bin-1.json", b"\xff\xfe\x00")
+        self.put("apps", "big-1.json", b'{"a": "' + b"x" * (registry.MAX_BYTES + 10) + b'"}')
+        os.mkfifo(str(paths.state_dir() / "apps" / "fifo-1.json"))
+        report = self.everything()
+        self.assertEqual(self.codes(report), ["status.dead_record"] * 3)
+        self.assertEqual({w["params"]["kind"] for w in report["warnings"]}, {"corrupt"})
+        self.assertEqual(sorted(p["code"] for p in doctor.diagnose(self.tmp / "data")["problems"]),
+                         ["doctor.dead_record"] * 3)
+
+    def test_huge_pid_alive_is_false_not_an_exception(self):
+        self.assertFalse(registry.alive(10 ** 20, None))
+        self.assertFalse(registry.alive(2 ** 70, 5))
 
 
 class MainTests(StatusBase):
