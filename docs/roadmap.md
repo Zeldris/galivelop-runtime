@@ -107,6 +107,7 @@ tarea externa):
 |---|---|---|
 | R13.1 | **`grun.quota/1`** (D-25) y `grun quota take <proveedor> --cost N`: contador por ventana con `flock`; límites de cada proveedor con su fecha y su fuente | pendiente |
 | R13.2 | **Cliente de referencia en TypeScript** en el documento del protocolo, para el cambio de proveedor de WMF (`backend/src/lib/aiProviders/orchestrator.ts`) | pendiente |
+| R13.3 | **Barrido de leves de `grun hold`** (retro de R12.3, R2): en `grun/hold.py`, Ctrl-C antes del `fork` de `Popen` (`sigpending()`) y Ctrl-C de terminal justo tras acabar la orden; en `tests/test_hold.py`, los tres tests que pasan sin su arreglo (coma decimal, `128+n`, descriptor heredado). Las cinco entradas de `pending.md` de R12.2 sobre `hold`; Q-55 queda fuera (diseño) | pendiente |
 
 ## Bloqueos externos
 

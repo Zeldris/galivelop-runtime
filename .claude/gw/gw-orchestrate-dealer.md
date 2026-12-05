@@ -6,3 +6,9 @@
   modelo del revisor, así que se paga dos veces (retro de R7.2, P1, y de R8.1, P1). Manda sobre la fila «Review before the protected branch» de `gw-selector`.
 - En un barrido, la sesión principal lee solo las entradas de `pending.md` y el encargo apunta a archivo y función:
   el código lo lee el worker. La principal lee la función cuando el arreglo exige decidir (retro de R8.2, P1).
+- Un lector de archivos que escriben otros procesos (registro, candados, esperas) va a un worker `opus` (fila de
+  `selector.cases`), y su encargo pide **registros hostiles** con su test cada uno: archivo regular, tope de tamaño,
+  apertura sin bloquear (un FIFO), tipos y rangos validados (pid, puerto, listas), y lo que no vale cuenta como
+  registro corrupto, sin excepción (retro de R12.3, R1: el tramo B, `sonnet`, salió con 5 hallazgos de esta clase).
+- Una tarea en tramos: tras revisar y subir cada tramo, con la ficha y la bitácora al día, se pide `/clear` antes del
+  siguiente (retro de R12.3, T1).
