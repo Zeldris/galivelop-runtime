@@ -24,6 +24,7 @@
   "doctor.queue_paused": "la cola está en pausa",
   "doctor.queue_running": "en ejecución: {ids}",
   "doctor.queue_unreadable": "{path} es ilegible o está corrupto ({error})",
+  "doctor.slot_busy_undetermined": "no se sabe si alguien tiene la plaza {slot} de {resource} ({path}): no es un archivo normal o no se puede abrir, y grun hold {resource} falla con ella",
   "doctor.title": "grun doctor",
   "error.api.bad_host": "la cabecera Host no es la de este servidor local",
   "error.api.bad_json": "el cuerpo de la petición no es un objeto JSON válido",

@@ -356,6 +356,18 @@ class ResourceTests(DoctorBase):
         self.assertIn("cpu: 0 of 1 slots free", text)
         self.assertIn("slot 0: held by gimg (entry 7", text)
 
+    def test_a_slot_that_cannot_be_probed_is_a_problem(self):
+        path = paths.slot_path("cpu", 0)
+        path.parent.mkdir(parents=True)
+        os.mkfifo(str(path))
+        report = doctor.diagnose(self.data)
+        self.assertEqual(report["problems"], [{"code": "doctor.slot_busy_undetermined", "params": {
+            "resource": "cpu", "slot": 0, "path": str(path)}}])
+        code, text = self.run_main("--lang", "en")
+        self.assertEqual(code, 1)
+        self.assertIn("cannot tell whether anyone holds slot 0 of cpu", text)
+        self.assertNotIn("doctor.", self.run_main("--lang", "es")[1])
+
     def test_broken_resources_json_is_a_problem_and_gpu_is_still_shown(self):
         self.state.mkdir(parents=True)
         paths.resources_path().write_text("{", encoding="utf-8")

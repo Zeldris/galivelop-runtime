@@ -18,7 +18,7 @@
   ``machine.bad_order`` instead of risking a deadlock; between nested processes (``grun hold cpu -- grun hold gpu``)
   this cannot be seen.
 
-The reads (`capacities`, `known`, `busy`, `holder`, `slots_status`) create nothing (D-15). Tested on Linux only
+The reads (`capacities`, `known`, `busy`, `probe`, `holder`, `slots_status`) create nothing (D-15). Tested on Linux only
 (SteamOS)."""
 from __future__ import annotations
 
@@ -396,18 +396,37 @@ def _read_slot(resource: str, index: int):
             os.close(fd)
 
 
-def holder(resource: str, index: int):
-    """``None`` if nobody holds slot `index` of `resource` (or `busy` cannot tell); else its holder record: for
-    ``gpu`` `machine_lock.holder` (``grun.lock/1``), for the rest the ``grun.slot/1`` record with its known fields
-    only, or ``{}`` when the file does not hold a valid one (the holder wrote nothing, or something else). Creates
-    nothing."""
+def probe(resource: str, index: int) -> tuple:
+    """``(busy, holder)`` of slot `index` of `resource`, consistent with each other: `busy` as in `busy`; `holder`
+    ``None`` unless `busy` is ``True``, then the holder record (for ``gpu`` `machine_lock.holder`, ``grun.lock/1``;
+    for the rest the ``grun.slot/1`` record with its known fields only) or ``{}`` when there is no valid one. The
+    slot is probed once and, when it reads busy without a record (released between the probe and the read, or
+    taken and not yet written), once more. Creates nothing."""
     if resource == "gpu":
-        return machine_lock.holder() if index == 0 else None
-    if busy(resource, index) is not True:
-        return None
-    return _valid_record(_read_slot(resource, index), resource, index)
+        if index != 0:
+            return False, None
+        state = machine_lock.busy()
+        record = machine_lock.holder() if state else None
+        if state and record is None:  # `holder` probes again: the lock changed in between
+            state = machine_lock.busy()
+            record = (machine_lock.holder() or {}) if state else None
+        return state, record
+    state = busy(resource, index)
+    if state is not True:
+        return state, None
+    record = _valid_record(_read_slot(resource, index), resource, index)
+    if not record:
+        state = busy(resource, index)
+        record = _valid_record(_read_slot(resource, index), resource, index) if state is True else None
+    return state, record
+
+
+def holder(resource: str, index: int):
+    """``None`` if nobody holds slot `index` of `resource` (or `busy` cannot tell); else its holder record, or ``{}``
+    when the file does not hold a valid one (see `probe`). Creates nothing."""
+    return probe(resource, index)[1]
 
 
 def slots_status(resource: str, capacity: int) -> list:
-    """``[{"slot", "busy", "holder"}]`` for each of the `capacity` slots of `resource`. A pure read."""
-    return [{"slot": i, "busy": busy(resource, i), "holder": holder(resource, i)} for i in range(capacity)]
+    """``[{"slot", "busy", "holder"}]`` for each of the `capacity` slots of `resource`, from `probe`. A pure read."""
+    return [dict(zip(("slot", "busy", "holder"), (i,) + probe(resource, i))) for i in range(capacity)]

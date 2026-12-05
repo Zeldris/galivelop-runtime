@@ -83,8 +83,7 @@ def resources(gpu=None):
         known = [("gpu", 1)]
     waits = _waits()
     if gpu is None:
-        busy = machine_lock.busy()
-        gpu = (busy, (machine_lock.holder() or {}) if busy else {})
+        gpu = slots.probe("gpu", 0)
     out = {"gpu": {"busy": gpu[0], "holder": gpu[1] or {}, "capacity": 1,
                    "waits": waits.get("gpu", [])}}
     for name, capacity in known:

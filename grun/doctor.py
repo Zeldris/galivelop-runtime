@@ -123,6 +123,9 @@ def diagnose(data, *, app: str | None = None) -> dict:
                                                                "ids": ", ".join(str(i) for i in orphans)}})
     from . import status  # here: `status` imports this module
     resources, found = status.resources(gpu=(busy, holder))
+    problems += [{"code": "doctor.slot_busy_undetermined",
+                  "params": {"resource": name, "slot": s["slot"], "path": str(paths.slot_path(name, s["slot"]))}}
+                 for name, res in resources.items() if name != "gpu" for s in res["slots"] if s["busy"] is None]
     problems += [{"code": "doctor." + f["code"], "params": f["params"]} for f in found + registry.findings()]
     return {"app": app, "machine": machine, "queue": queue, "orphans": orphans, "locks": locks,
             "resources": resources, "problems": problems}

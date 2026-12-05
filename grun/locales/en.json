@@ -24,6 +24,7 @@
   "doctor.queue_paused": "the queue is paused",
   "doctor.queue_running": "running: {ids}",
   "doctor.queue_unreadable": "{path} is unreadable or corrupt ({error})",
+  "doctor.slot_busy_undetermined": "cannot tell whether anyone holds slot {slot} of {resource} ({path}): it is not a regular file or cannot be opened, and grun hold {resource} fails on it",
   "doctor.title": "grun doctor",
   "error.api.bad_host": "the Host header is not this local server",
   "error.api.bad_json": "the request body is not a valid JSON object",
