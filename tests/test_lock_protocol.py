@@ -1,6 +1,7 @@
 """R5: the published protocol `grun.lock/1` (docs/protocol/grun.lock.1.md): the record `hold()` writes validates
 against `schemas/grun.lock.1.json`, and a client that is not Python (flock(1)) takes part in the same lock."""
 import json
+import os
 import shutil
 import subprocess
 import time
@@ -45,7 +46,10 @@ class RecordSchemaTests(LockBase):
 @unittest.skipUnless(shutil.which("flock"), "flock(1) is not installed")
 class FlockClientTests(LockBase):
     def flock(self, *args):
-        return subprocess.run(["flock", *args], capture_output=True, text=True, timeout=30)
+        # LC_ALL=C: with a locale that writes decimals with a comma, flock(1) rejects `-w 0.3` (exit 64)
+        # and its messages come translated.
+        env = {**os.environ, "LC_ALL": "C"}
+        return subprocess.run(["flock", *args], capture_output=True, text=True, timeout=30, env=env)
 
     def test_nonblocking_flock_sees_a_python_holder_and_then_gets_in(self):
         path = str(paths.machine_lock_path())

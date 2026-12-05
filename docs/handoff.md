@@ -12,7 +12,7 @@
 | **Fase / tarea** | R12.1 (diseño de la ampliación a toda la máquina, ADR 0001): inventario, ADR, DDD borrador 3 (§9, D-18..D-26), glosario y roadmap `0.6`/`0.7` escritos; Q-41..Q-44 abiertas. `0.1`-`0.4`, R5, R6.1-R6.4, R7.1-R10 en `main`. Presupuesto de compactaciones: 1 |
 | **Último punto estable** | En `main`: R9.2 (barrido de leves de `launcher.py` y `worker.py`, PR #17, `29a9206`). |
 | **Siguiente paso** | Respuestas a Q-41..Q-44 (`questions.py answer`) y llevarlas a D-24, D-26 y el roadmap; luego PR de R12.1 a `main` (solo documentos: sin revisión de código) con confirmación de la persona. Después R12.2 (`grun hold gpu`). R11.1 sigue en `pending.md`. Q-29: no etiquetar v0.4.0/v0.5.0 hasta sus criterios de cierre. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde con `LC_ALL=C` (485 tests). Con `LANG=es_ES.UTF-8` fallan 2 de `test_lock_protocol` también en `main` (ver `pending.md`). |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (485 tests), también con `LANG=es_ES.UTF-8` desde el arreglo de `test_lock_protocol`. |
 
 ## Autoría
 

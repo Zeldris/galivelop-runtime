@@ -50,7 +50,8 @@ flock -w 120 -E 75 "$LOCK" ./generar-texto
 
 Con `-w`, y con `-n`, el código `75` es «el candado sigue ocupado»; cualquier otro código distinto de 0 es el del
 trabajo o un fallo del propio `flock`. Sin `-E`, el código de conflicto de `flock(1)` es 1 y se confunde con el del
-trabajo.
+trabajo. El tope de `-w` va en segundos enteros, o con `LC_ALL=C` si lleva decimales: con un idioma que escribe los
+decimales con coma (`es_ES`), `flock -w 0.3` sale con 64 (uso incorrecto) sin esperar.
 
 **Cancelación.** Mientras `flock(1)` espera, el cliente la cancela matando a ese proceso hijo (`SIGTERM`): no ha
 tomado nada y no hay que limpiar. Si ya lo tiene y el trabajo corre, matar al hijo suelta el candado. `grun` espera
