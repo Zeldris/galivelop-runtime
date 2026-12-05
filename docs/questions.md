@@ -605,3 +605,31 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) cada proceso borra el suyo al salir limpio; al registrarse, una aplicación borra los registros muertos de esa misma aplicación; status los oculta y doctor avisa de los que queden. status y doctor no borran nada (lectura pura, D-15)
 - Answer: ok (a)
 - Answered: 2026-12-05
+
+## Q-68
+- Refs: R12.3
+- Status: open
+- Asked: 2026-12-05
+- Question: gw-opt-tokens T1: pedir /clear tras cada tramo revisado y subido de una tarea repartida (no solo al cerrar la tarea)?
+- Recommendation: sí: nota del proyecto ahora y propuesta al flujo en la retro
+
+## Q-69
+- Refs: R12.3
+- Status: open
+- Asked: 2026-12-05
+- Question: gw-opt-tokens T2: proponer al flujo un aviso del gancho cuando la sesión principal hace Read entero de un archivo de más de ~150 líneas?
+- Recommendation: sí, al flujo (no se parchea la copia local)
+
+## Q-70
+- Refs: R12.3
+- Status: open
+- Asked: 2026-12-05
+- Question: retro R1: los lectores de archivos que escriben otros procesos (registro, candados, estado de la máquina) a un gw-worker opus, con la lista de registros hostiles en el encargo?
+- Recommendation: sí: fila en selector.cases y lista en gw-orchestrate-dealer.md
+
+## Q-71
+- Refs: R12.3
+- Status: open
+- Asked: 2026-12-05
+- Question: retro R2: tarea de barrido de leves de grun/hold.py y tests/test_hold.py (pending.md líneas 30, 31, 33, 34, 35) para 0.7?
+- Recommendation: sí: barrido de hold.py y test_hold.py (5 leves) en 0.7
