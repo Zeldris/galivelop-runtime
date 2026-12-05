@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/plazas` (desde `origin/main` `a4bbce4`, 2026-12-05) |
-| **Fase / tarea** | R12.4 (plazas, D-20, D-21; ficha `docs/tasks/R12.4.md`): tramo A (`b4a3d23`) y tramo B (partes 1 y 2, fusiones `6d1f50e` y `38f457a`) hechos y revisados (medios arreglados: 1, 1 y 2; leves en `pending.md`). R12.3 en `main` (PR #21, fusión `a4bbce4`). Presupuesto de compactaciones: 1 |
+| **Fase / tarea** | R12.4 (plazas, D-20, D-21; ficha `docs/tasks/R12.4.md`) hecho en la rama: tramos A y B revisados y bloque cerrado contra la ficha (sin graves ni medios; docs al día; leves en `pending.md`). R12.3 en `main` (PR #21, fusión `a4bbce4`). Presupuesto de compactaciones: 1 |
 | **Último punto estable** | En `main`: R12.3 (registro y `grun status`, PR #21, fusión `a4bbce4`; confirmada por la persona el 2026-12-05, CI en verde en `05e683a`). |
-| **Siguiente paso** | Cierre del bloque de R12.4: revisor que compare el resultado fusionado con la ficha (`MISSING_ITEMS`); localizar el test inestable (repetición de los 4 archivos); después las tres fases antes de `main`. Q-77 abierta (plazas altas ocupadas tras bajar la capacidad). Pendiente aparte: instalador con Freya. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde con `check.sh` sobre la fusión `38f457a`. |
+| **Siguiente paso** | R12.4 a `main` por las tres fases (código: lo posterior a los `Findings:` ya revisado por bloques; entorno: `gw-opt-tokens` y `retro`; cierre y PR, con confirmación de la persona). Antes, Q-77 (plazas altas ocupadas tras bajar la capacidad), si la persona la contesta. Pendiente aparte: test inestable (`pending.md`) e instalador con Freya. |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde con `check.sh` sobre el cierre del bloque de R12.4. |
 
 ## Autoría
 

@@ -81,7 +81,7 @@ copia de `machine_lock.py`» no tiene objeto y la prueba de gimg de la versión 
 | R12.1 | **Diseño:** inventario de ejecución, ADR 0001, DDD borrador 3 (§9, D-18..D-26), glosario y este roadmap. Sin código | hecho en la rama (Q-35..Q-44 respondidas) |
 | R12.2 | **`grun hold gpu -- <orden>`** (D-22): titular escrito, descriptores heredados por la orden, espera cancelable, `--timeout`, `--evict-ollama` (D-7); invariante 18 | hecho en la rama (`docs/tasks/R12.2.md`) |
 | R12.3 | **Registro y `grun status`** (D-23): `grun.app/0`, esperas en `<state>/waiting/`, `grun.status/0` en texto y JSON; `grun doctor` avisa de puertos repetidos y registros muertos | hecho en la rama (`docs/tasks/R12.3.md`) |
-| R12.4 | **Plazas** (D-20, D-21): `grun.slot/1`, `resources.json`, recurso `cpu`, varios recursos en orden fijo en `grun hold`; invariantes 15-17 | pendiente |
+| R12.4 | **Plazas** (D-20, D-21): `grun.slot/1`, `resources.json`, recurso `cpu`, varios recursos en orden fijo en `grun hold`; invariantes 15-17 | hecho en la rama (`docs/tasks/R12.4.md`; Q-77 abierta) |
 | R12.5 | **Política de Ollama** (D-24): documento de la política; `grun doctor` y `grun status` avisan de modelos cargados sin titular de `gpu` | pendiente |
 
 **Tareas externas** (las hace cada repo, no `grun`; Q-44: cuando la pieza de `grun` está en `main`, la persona abre una sesión en ese repo con el texto de su
