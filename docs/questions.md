@@ -689,21 +689,27 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-77
 - Refs: R12.4
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: Si se baja la capacidad de un recurso con alguien dentro de una plaza alta (Q-75), grun status y grun doctor no muestran esa plaza. ¿Se listan también las plazas altas ocupadas?
 - Recommendation: a) sí: listarlas mientras sigan ocupadas, con un aviso status.slot_over_capacity (lectura pura de slots/<recurso>/); b) no: dejarlo como dice hoy el protocolo (solo 0..capacidad-1)
+- Answer: a
+- Answered: 2026-12-05
 
 ## Q-78
 - Refs: R12.4
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: retro T1: ¿revisar con sonnet el cierre del bloque cuando todos los tramos ya se revisaron con opus (2,3 M en R12.4)?
 - Recommendation: sí: sonnet en el cierre cuando todos los tramos ya se revisaron con opus
+- Answer: ok
+- Answered: 2026-12-05
 
 ## Q-79
 - Refs: R12.4
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: retro S1: ¿tarea R13.4 en 0.7 para barrer las 5 leves de grun/status.py?
 - Recommendation: sí: R13.4 en 0.7 con las 5 leves de grun/status.py
+- Answer: ok
+- Answered: 2026-12-05
