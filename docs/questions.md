@@ -443,3 +443,129 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: ok: W1 y W2 se apuntan en la retro para gw-harvest, sin tocar nada aquí
 - Answer: ok
 - Answered: 2026-12-05
+
+## Q-50
+- Refs: R12.2
+- Status: answered
+- Asked: 2026-12-05
+- Question: R12.2: ¿grun hold lanza la orden como hijo y espera, o la sustituye con exec (misma pid, sin limpieza al acabar)?
+- Recommendation: hijo: grun hold espera a la orden, le reenvía SIGINT/SIGTERM/SIGHUP/SIGQUIT, vacía el titular al acabar y devuelve su código (128+N si murió por señal, como el shell); si grun muere con kill -9, el hijo sigue con el candado (invariante 3)
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-51
+- Refs: R12.2
+- Status: answered
+- Asked: 2026-12-05
+- Question: R12.2: ¿qué códigos propios devuelve grun hold cuando no llega a lanzar la orden?
+- Recommendation: 75 tope vencido (el mismo que la receta flock -E 75 de grun.lock/1, para que cambiar de flock a grun hold no cambie el código); 125 fallo de grun (uso incorrecto, recurso desconocido, candado inaccesible, Ollama que no suelta); 126/127 orden no ejecutable / no encontrada (como env y timeout); espera cancelada por señal: 128+N, y se reescribe la invariante 18 para decir que lo distingue el mensaje y que la orden no corrió
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-52
+- Refs: R12.2
+- Status: answered
+- Asked: 2026-12-05
+- Question: R12.2: ¿--timeout en segundos y solo para la espera?
+- Recommendation: sí: segundos con punto decimal (sin depender del idioma), solo cuenta la espera, no la orden; --timeout 0 prueba una vez sin esperar (como flock -n)
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-53
+- Refs: R12.2
+- Status: answered
+- Asked: 2026-12-05
+- Question: R12.2: ¿cómo se comporta --evict-ollama?
+- Recommendation: sí: con --evict-ollama, tras tomar gpu descarga todos los modelos (modo unload de D-7, URL de GRUN_OLLAMA_URL o la de serie) y espera hasta 15 s; si quedan, suelta gpu sin lanzar y sale 125 con engine.ollama_loaded; Ollama apagado = nada que descargar. Sin la opción no se toca Ollama (que sea por defecto lo decide R12.5)
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-54
+- Refs: R12.2
+- Status: answered
+- Asked: 2026-12-05
+- Question: R12.2: ¿forma de la orden y alcance?
+- Recommendation: sí: python3 -m grun hold gpu [--app A] [--timeout S] [--evict-ollama] -- <orden>; solo gpu hasta R12.4 (cpu da recurso desconocido); un aviso en stderr al empezar a esperar con el titular; sin ejecutable grun instalado en esta tarea (es del instalador)
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-55
+- Refs: R12.2
+- Status: answered
+- Asked: 2026-12-05
+- Question: R12.2, revisión, hallazgo 4: ¿qué se hace con la señal al grupo que llega dos veces a la orden: (a) mirar /proc, (b) grupo propio y tcsetpgrp, (c) documentarlo?
+- Recommendation: c: documentarlo en la ficha y el DDD con un test de killpg; (a) no lo evita (la señal al grupo llega a la vez a los dos) y (b) con tcsetpgrp es el control de trabajos de un shell, mucho riesgo para R12.2; si algún consumidor lo sufre, (b) va a pending.md
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-56
+- Refs: R12.2
+- Status: answered
+- Asked: 2026-12-05
+- Question: R12.2, revisión: ¿qué arreglos entran en este PR?
+- Recommendation: arreglar 1-4 y, con ellos, 5 (regla de REVIEW.md), 8 (va con el 3), 6, 7, 10, 12 y 13 (baratos, en las mismas líneas); 9 y 11 a pending.md; un subagente gw-worker opus (señales y candado)
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-57
+- Refs: R12.2
+- Status: answered
+- Asked: 2026-12-05
+- Question: R12.2, gw-opt-tokens P1: ¿apuntar que la implementación de un módulo nuevo con el diseño cerrado va a un gw-worker y la sesión principal solo planea y revisa? (sesión de implementación: 49 llamadas, contexto medio 116 k, techo 158 k, a 2 k de la compactación; 5,68 M de entrada)
+- Recommendation: sí: nota en .claude/gw/gw-opt-tokens.md; la regla ya está en gw-orchestrate-dealer, falta aplicarla
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-58
+- Refs: R12.2
+- Status: answered
+- Asked: 2026-12-05
+- Question: R12.2, gw-opt-tokens P2: ¿apuntar que la sesión principal no hace cat de varios archivos enteros al empezar (ADR, machine_lock.py, protocolo, __main__.py: 7 k que se arrastraron 310 k; ddd.md + ollama.py + errors.py, 181 k) sino grep -n de firmas y secciones, y el worker lee entero?
+- Recommendation: sí: misma nota, junto a la de R9
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-59
+- Refs: R12.2
+- Status: answered
+- Asked: 2026-12-05
+- Question: R12.2, gw-opt-tokens P3: ¿apuntar la referencia medida de R12.2 (14,6 M de entrada entre sesiones y subagentes, todo Opus)?
+- Recommendation: sí: referencia medida de R12.2 en gw-opt-tokens.md
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-60
+- Refs: R12.2
+- Status: answered
+- Asked: 2026-12-05
+- Question: R12.2, retro P1: ¿añadir a REVIEW.md una sección corta con las cuatro trampas de un programa que envuelve una orden (SIGCHLD, descriptores heredados, morir por la misma señal, señal al grupo), que causaron el grave y los tres medios?
+- Recommendation: sí
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-61
+- Refs: R12.2
+- Status: answered
+- Asked: 2026-12-05
+- Question: R12.2, retro P2: ¿rellenar testMap en .claude/gw.json (grun/<m>.py -> tests/test_<m>.py; un test cambiado se corre él mismo; command: python3 -m unittest) para que el pre-push de rama y tests-for.py --run corran los tests del módulo?
+- Recommendation: sí
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-62
+- Refs: R12.2
+- Status: answered
+- Asked: 2026-12-05
+- Question: R12.2, retro P3 (al flujo): ¿proponer que el informe del gw-worker traiga la salida de red-without-fix.sh por cada test nuevo, y que el revisor marque uno sin ella?
+- Recommendation: sí, en la retro bajo «For Galivelop-workflow»
+- Answer: ok
+- Answered: 2026-12-05
+
+## Q-63
+- Refs: R12.2
+- Status: answered
+- Asked: 2026-12-05
+- Question: R12.2, retro P4: ¿cuándo se barren las leves de grun/hold.py y tests/test_hold.py?
+- Recommendation: aplazar: barrido de las 5 leves de hold.py/test_hold.py al cerrar R12 o dentro de R12.4
+- Answer: ok
+- Answered: 2026-12-05

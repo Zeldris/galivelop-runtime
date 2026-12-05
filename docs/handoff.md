@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/coordinacion-maquina` (desde `origin/main`, 2026-12-05) |
-| **Fase / tarea** | R12.1 (diseño de la ampliación a toda la máquina, ADR 0001): hecho en la rama; Q-35..Q-44 respondidas y llevadas a D-24, D-26 y el roadmap. `0.1`-`0.4`, R5, R6.1-R6.4, R7.1-R10 en `main`. Presupuesto de compactaciones: 1 |
-| **Último punto estable** | En `main`: R9.2 (barrido de leves de `launcher.py` y `worker.py`, PR #17, `29a9206`). |
-| **Siguiente paso** | PR de R12.1 a `main` (confirmado por la persona el 2026-12-05). Fases 1 y 2 hechas: retro decidida (Q-45..Q-49), P1/P2 en `.claude/gw/gw-opt-tokens.md`, sin código nuevo. Fase 3: `reviewed.sh`, `git push`, descripción con la skill `pr`, `gh pr create`. Después R12.2 (`grun hold gpu`); R11.1 en `pending.md`. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (485 tests), también con `LANG=es_ES.UTF-8` desde el arreglo de `test_lock_protocol`. |
+| **Rama** | `claude/hold-gpu` (desde `origin/main`, 2026-12-05) |
+| **Fase / tarea** | R12.2 (`grun hold gpu -- <orden>`, D-22): implementada en la rama (`grun/hold.py`, `tests/test_hold.py`, ficha `docs/tasks/R12.2.md`; Q-50..Q-54 respondidas «ok»). Revisada (fase 1): 1 grave, 3 medios, 9 leves en la ficha, §Revisión; Q-55 (c, documentar) y Q-56 (arreglar 1-8, 10, 12, 13; 9 y 11 a `pending.md`) respondidas «ok». Arreglos hechos: tanda A (1, 3, 4, 6, 7, 8) en `6d73011`, revisada sin graves ni medios; tanda B (2, 5, 10, 12, 13 y hallazgos 1 y 4 de la revisión A, `Findings: 13`, `80785db`, revisada sin graves ni medios; su leve 2, que traía el arreglo, hecho); 9, 11 y los hallazgos 2 y 3 de la revisión A en `pending.md`. `0.1`-`0.4`, R5, R6.1-R6.4, R7.1-R10 y R12.1 en `main`. Presupuesto de compactaciones: 1 |
+| **Último punto estable** | En `main`: R12.1 (diseño de la ampliación a toda la máquina, ADR 0001, PR #19, `2f6ad21`; fusión confirmada por la persona el 2026-12-05, CI en verde). |
+| **Siguiente paso** | `gw-opt-tokens` de R12.2 aplicada (Q-57..Q-59). Retro (`docs/records/retro-2026-12-05-r12-2-hold.md`) aprobada (Q-60..Q-63): `REVIEW.md` con las trampas de un programa que envuelve una orden, `testMap` relleno; barrido de leves de `hold.py` aplazado al cierre de R12 o a R12.4. Fase 3: `merge-main.py` al día, `check.sh` en verde sobre `b38bba0`, CI en verde en `343f783`; marca de revisión `da7c14b` y PR #20 creado. Falta: CI del PR en verde y confirmación de la persona para fusionar; tras fusionar, bitácora y `/clear`. Pendientes aparte: R11.1 e instalador con Freya en `pending.md`. |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (531 tests), también con `LANG=es_ES.UTF-8` desde el arreglo de `test_lock_protocol`. |
 
 ## Autoría
 

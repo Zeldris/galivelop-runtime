@@ -21,6 +21,10 @@ las crea una vez; desde entonces son del proyecto.
 - `docs/design/ddd.md` (~430 líneas): `grep -n '^## \|^### \|^- \*\*D-' docs/design/ddd.md` y `sed -n` del rango, nunca `head` ni `Read` entero (R12.1: 12 lecturas, 124 k arrastrados).
 - Un diseño que empieza con un inventario grande (varios subagentes `Explore`): escribir el inventario en el repo nada más volver los subagentes y pedir un `/clear` antes de escribir el diseño (R12.1: el primer tramo llegó a 167 k).
 - Para un barrido: `grep -n` de la leve en `pending.md` y leer solo el rango del script que nombra, no `cat` del script entero junto a `pending.md` (R9: ~79 k arrastrados). El worker sí lee el script entero.
+- La implementación de un módulo nuevo con el diseño cerrado va a un `gw-worker` (`gw-orchestrate-dealer`); la sesión
+  principal planea y revisa (R12.2: implementada en la sesión, contexto medio 116 k y techo 158 k, a 2 k de compactar).
+- En la sesión principal, nada de `cat` de varios archivos enteros al empezar una tarea: `grep -n` de firmas y
+  secciones y `sed -n` del rango; el worker los lee enteros (R12.2: dos `cat` múltiples, ~490 k arrastrados).
 
 <!-- Lo que se ha visto que cuesta mucho en este proyecto (archivos grandes leídos enteros, salidas largas...). -->
 
@@ -57,6 +61,10 @@ las crea una vez; desde entonces son del proyecto.
 - 2026-11-29, R8.2 (barrido de leves de `doctor.py`, local): 17 llamadas, contexto medio 79 784, 1,36 M de entrada
   (95 % de caché); arranque fijo ~25 257 por llamada (32 %). Subagentes: `gw-worker` (sonnet) 15 llamadas, 1,04 M;
   `gw-reviewer` (opus) 4 llamadas, 96 k, más su subagente anidado (opus) 8 llamadas, 314 k.
+
+- 2026-12-05, R12.2 (`grun hold`, local, Opus): implementación 49 llamadas, contexto medio 115 990, 5,68 M; arreglos
+  36 llamadas, contexto medio 87 128, 3,14 M; `gw-worker` (opus, tandas A y B) 41 llamadas, 3,37 M; revisiones
+  (`gw-reviewer` + `/code-review` anidado, opus) 48 llamadas, 2,44 M. Total 14,6 M de entrada, sin compactación.
 
 ## Costes conocidos que no se pueden quitar
 
