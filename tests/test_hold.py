@@ -869,6 +869,41 @@ class ListInProcessTests(ResourcesMixin, InProcess):
         self.assertFalse(self.marker().exists())
         self.nothing_held()
 
+    def test_the_order_does_not_inherit_a_slot_of_another_thread(self):
+        # Review of tramo B: the order inherited slots.held_fds(), those of the whole process, and kept a slot that
+        # another thread had let go (busy, with its record emptied) until the order ended.
+        self.resources()
+        for other, mine in (("red", "cpu"), ("gpu", "cpu"), ("red", "gpu")):
+            with self.subTest(other=other, mine=mine):
+                started, released, out = (self.tmp / ("%s-%s-%s" % (other, mine, n)) for n in ("s", "r", "o"))
+                path = paths.machine_lock_path() if other == "gpu" else paths.slot_path(other, 0)
+                order = ("import fcntl, os, time\n"  # once the other thread let go: is its slot still busy?
+                         "open(%r, 'w').close()\n"
+                         "while not os.path.exists(%r): time.sleep(0.02)\n"
+                         "fd = os.open(%r, os.O_RDONLY)\n"
+                         "try:\n    fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB); busy = 'free'\n"
+                         "except BlockingIOError:\n    busy = 'busy'\n"
+                         "open(%r, 'w').write(busy)\n" % (str(started), str(released), str(path), str(out)))
+
+                def hold_it():
+                    with slots.hold(other, app="other"):
+                        deadline = time.monotonic() + 30
+                        while not started.exists() and time.monotonic() < deadline:
+                            time.sleep(0.02)
+                    released.touch()
+
+                thread = threading.Thread(target=hold_it)
+                thread.start()
+                self.addCleanup(thread.join)
+                self.addCleanup(released.touch)
+                thread_holds = time.monotonic() + 10
+                while slots.busy(other, 0) is not True and time.monotonic() < thread_holds:
+                    time.sleep(0.02)
+                self.assertEqual(self.main(mine, "--", PY, "-c", order), 0, self.err.getvalue())
+                thread.join(10)
+                self.assertEqual(out.read_text(), "free")
+                self.nothing_held()
+
     def test_a_gpu_flock_failure_keeps_the_message_of_grun_hold_gpu(self):
         failure = OSError(errno.ENOLCK, os.strerror(errno.ENOLCK))
         with mock.patch.object(machine_lock.fcntl, "flock", side_effect=failure):

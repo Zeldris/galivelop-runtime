@@ -16,8 +16,8 @@ Ctrl-\\, a terminal hangup: ``si_code == SI_KERNEL``), which already reached the
 process group. A signal sent to the whole group (``killpg``, ``kill %1``, ``timeout``) therefore reaches the order
 twice: directly and forwarded (docs/tasks/R12.2.md, Q-55). The order starts with the signal mask grun hold started
 with. If this process is killed with SIGKILL, the order keeps running and keeps its slots. As a command (`cli`), when a
-signal of `FORWARD` killed the order or cancelled the wait, grun hold dies by the same signal after releasing the
-lock."""
+signal of `FORWARD` killed the order or cancelled the wait, grun hold dies by the same signal after releasing its
+slots."""
 from __future__ import annotations
 
 import argparse
@@ -151,14 +151,15 @@ def _blocked():
 
 
 def _run(order, sigs: _Signals, mask, lang):
-    """Start the order with the slot descriptors (`slots.held_fds`) and the signal `mask` grun hold started with (set
-    in the child between fork and exec), forward the signals a process sent us; (its code, the signal of `FORWARD` that killed it
-    or ``None``, whether it was started). As ``flock(1)``, the order also gets every descriptor grun hold inherited
+    """Start the order with the slot descriptors of this thread (`slots.thread_fds`: never those another thread of
+    the process holds, which the order would keep after that thread lets go) and the signal `mask` grun hold started
+    with (set in the child between fork and exec), forward the signals a process sent us; (its code, the signal of
+    `FORWARD` that killed it or ``None``, whether it was started). As ``flock(1)``, the order also gets every descriptor grun hold inherited
     (``cat <(...)``, the jobserver of ``make -j``, ``LISTEN_FDS``, ``3>file``): the slot ones are made inheritable and
     nothing is closed (``pass_fds`` would force ``close_fds``). Python's own descriptors are not inheritable
     (PEP 446). The slot descriptors get back their inheritable flag once the order started: ``slots.hold`` is
     reentrant, and one of a caller in this process must not leak into its later children."""
-    was = {fd: os.get_inheritable(fd) for fd in slots.held_fds()}
+    was = {fd: os.get_inheritable(fd) for fd in slots.thread_fds()}
     try:
         for fd in was:
             os.set_inheritable(fd, True)
