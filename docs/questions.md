@@ -725,14 +725,18 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-81
 - Refs: R12.5
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: Retro R12.5, P1: ¿fijar GRUN_OLLAMA_URL a un puerto cerrado para toda la suite de tests en un solo sitio, con un test que falle si falta?
 - Recommendation: sí, ahora en esta rama: es pequeño y protege el Ollama real de la máquina
+- Answer: ok
+- Answered: 2026-12-06
 
 ## Q-82
 - Refs: R12.5
-- Status: open
+- Status: answered
 - Asked: 2026-12-05
 - Question: Retro R12.5, S1: ¿añadir al barrido R13.4 las leves que dejó la revisión de R12.5?
 - Recommendation: sí: ampliar la fila R13.4, sin tarea nueva
+- Answer: ok
+- Answered: 2026-12-06
