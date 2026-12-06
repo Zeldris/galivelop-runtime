@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/flujo-release` (desde `origin/release/0.6` `cd943d9`, 2026-12-06). Formato de ramas nuevo: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | R12.5 (política de Ollama, D-24): hecha, revisada, retro decidida (Q-81, Q-82); en `release/0.6` por el PR #23 (fusión `cd943d9`, CI en verde, confirmada por la persona el 2026-12-06). Compactaciones: 0 de 1. |
-| **Último punto estable** | En `release/0.6`: R12.5 (PR #23, `cd943d9`). En `main`: R12.4 (PR #22, `13edeac`). |
-| **Siguiente paso** | PR de esta rama (formato de ramas en AGENTS.md y `releaseCheckBranches`) a `release/0.6`; luego, con 0.6 cerrada, PR `release/0.6` → `main` con la confirmación de la persona. Pendiente aparte: R13.3 y R13.4 (barridos de leves), test inestable (`pending.md`), instalador con Freya y la decisión de `discover -s tests -t .` (`pending.md`). |
+| **Rama** | `claude/cierre-0-6` (desde `origin/main` `bb11404`, 2026-12-06). Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md); versión en curso: `release/0.7`. |
+| **Fase / tarea** | 0.6 cerrada: R12.5 en `main` por el PR #26 (`release/0.6` → `main`, fusión `bb11404`, CI en verde, confirmada por la persona el 2026-12-06). Compactaciones: 0 de 1. |
+| **Último punto estable** | En `main`: 0.6 (R12.5, PR #23 → `release/0.6` → PR #26, `bb11404`). |
+| **Siguiente paso** | Siguiente tarea de 0.7 (`roadmap.py list`), con PR a `release/0.7`. Pendiente: R13.3 y R13.4 (barridos de leves), test inestable (`pending.md`), instalador con Freya y la decisión de `discover -s tests -t .` (`pending.md`). |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde con P1 (730 tests, 2026-12-06). |
 
 ## Autoría
@@ -26,7 +26,7 @@ La rama se reescribió el 2026-11-27 (autor y firmas) con permiso de la persona;
 
 ## Hecho (5 últimas)
 
-1. 2026-12-06 — R12.5: política de Ollama (`docs/protocol/ollama.md`), aviso de modelos sin titular de `gpu` en `status` y `doctor`, suite aislada del Ollama real; en `release/0.6` (PR #23).
+1. 2026-12-06 — R12.5: política de Ollama (`docs/protocol/ollama.md`), aviso de modelos sin titular de `gpu` en `status` y `doctor`, suite aislada del Ollama real; en `main` (PR #23 → `release/0.6` → PR #26).
 2. 2026-12-05 — R12.4: plazas y recursos de la máquina (`grun/slots.py`, `grun hold` con varios recursos, `status` y `doctor`, Q-77); en `main` (PR #22).
 3. 2026-12-05 — R12.1: inventario de ejecución de todos los repos de `Desarrollos` y diseño de la ampliación de `grun` a toda la máquina (ADR 0001, DDD §9, D-18..D-26, roadmap `0.6`/`0.7`); Q-35..Q-40 respondidas, Q-41..Q-44 abiertas.
 4. 2026-12-01 — R8.3: barrido de leves de `worker.py`, `server.py`, esquema de cola, `jsonschema_lite`, `launcher.py`, `vendor.py` y `doctor.py` (6 commits, 474 tests). Decisiones por confirmar: `doctor` `queue.exists` sin cambiar; `attemptId` cadena|entero|null y `stoppedBy` cadena|entero; huérfano podado emite `cancelled`/`failed` según `cancelRequested`.
