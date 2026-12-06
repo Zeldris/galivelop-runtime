@@ -383,7 +383,8 @@
   "reviewBeforeMainListFiles": 10,
   "checkTailLines": 40,
   "releaseCheckBranches": [
-    "version/*"
+    "version/*",
+    "release/*"
   ],
   "retro": {
     "filePattern": "(^|/)retro-[^/]*\\.md$",
