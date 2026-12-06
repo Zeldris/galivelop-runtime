@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 from grun import doctor, fsutil, machine_lock, paths, registry
+from tests.fake_ollama import FakeOllama, closed_url, hanging_url
 
 ROOT = Path(__file__).resolve().parent.parent
 HOLD_EX = (  # another process holding a lock file exclusively
@@ -37,7 +38,8 @@ class DoctorBase(unittest.TestCase):
         self.tmp = Path(tmp.name).resolve()
         self.state = self.tmp / "state"
         self.data = self.tmp / "data"
-        env = mock.patch.dict(os.environ, {"GALIVELOP_STATE_HOME": str(self.state), "GVOICE_STATE_HOME": ""})
+        env = mock.patch.dict(os.environ, {"GALIVELOP_STATE_HOME": str(self.state), "GVOICE_STATE_HOME": "",
+                                           "GRUN_OLLAMA_URL": closed_url()})  # never the real Ollama
         env.start()
         self.addCleanup(env.stop)
 
@@ -468,8 +470,11 @@ class MainTests(DoctorBase):
             code, out, _ = self.run_main("doctor", "--data", str(self.data), "--json")
         report = json.loads(out)
         self.assertEqual(code, 1)
-        self.assertEqual(sorted(report), ["app", "locks", "machine", "orphans", "problems", "queue", "resources"])
+        self.assertEqual(sorted(report), sorted(doctor.diagnose(self.data)))
+        self.assertEqual(sorted(report), ["app", "locks", "machine", "ollama", "orphans", "problems", "queue",
+                                          "resources", "warnings"])
         self.assertEqual((report["machine"], report["queue"], report["locks"]), (None, None, []))
+        self.assertEqual((report["ollama"], report["warnings"]), (None, []))
 
     def test_control_characters_of_the_holder_are_not_printed(self):
         holder = {"app": "gimg\x1b[31m", "entry": "1\n2", "pid": 7, "since": "2026\x1b]0;x\x07"}
@@ -592,6 +597,139 @@ class MainTests(DoctorBase):
                               capture_output=True, text=True, cwd=str(ROOT), env=env)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(json.loads(proc.stdout)["problems"], [])
+
+
+class OllamaTests(DoctorBase):
+    """R12.5 point 3: Ollama with models and gpu free is a warning, apart from the problems, that never changes the
+    exit code (Q-80: a). Ollama is always a fake here."""
+
+    MODELS = [{"name": "llama3", "size": 5}, {"name": "qwen", "size": 7}]
+    WARNING = {"code": "doctor.ollama_without_gpu", "params": {"models": "llama3, qwen"}}
+
+    def diagnose(self, url):
+        with mock.patch.dict(os.environ, {"GRUN_OLLAMA_URL": url}):
+            return doctor.diagnose(self.data)
+
+    def run_main(self, url, *argv):
+        out = io.StringIO()
+        with mock.patch.dict(os.environ, {"GRUN_OLLAMA_URL": url}), redirect_stdout(out), \
+                redirect_stderr(io.StringIO()):
+            code = doctor.main(["doctor", "--data", str(self.data), *argv])
+        return code, out.getvalue()
+
+    def take_gpu(self):
+        """Hold the gpu lock from another open file description of this process (it conflicts with the probes)."""
+        path = paths.machine_lock_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(str(path), os.O_RDWR | os.O_CREAT, 0o600)
+        self.addCleanup(os.close, fd)
+        fcntl.flock(fd, fcntl.LOCK_EX)
+
+    def test_models_loaded_and_gpu_free_is_a_warning_not_a_problem(self):
+        with FakeOllama(models=self.MODELS) as fake:
+            report = self.diagnose(fake.url)
+            self.assertEqual(fake.paths(), [("GET", "/api/ps")])  # a pure read: nothing but GET /api/ps
+        self.assertEqual((report["warnings"], report["problems"]), ([self.WARNING], []))
+        self.assertEqual(report["ollama"], {"url": fake.url, "reachable": True, "loaded": ["llama3", "qwen"]})
+        self.assertIs(report["machine"]["busy"], False)
+        self.assertIs(report["resources"]["gpu"]["busy"], False)
+        self.assertFalse(self.state.exists())
+
+    def test_the_warning_keeps_exit_0_and_is_shown_in_both_languages_and_in_json(self):
+        with FakeOllama(models=self.MODELS) as fake:
+            code, en = self.run_main(fake.url, "--lang", "en")
+            self.assertEqual(code, 0)
+            self.assertIn("No problems found.", en)
+            self.assertIn("Warnings (they do not change the exit code):", en)
+            self.assertIn("Ollama has models loaded (llama3, qwen) and nobody holds gpu", en)
+            self.assertIn("reachable, loaded models: llama3, qwen", en)
+            code, es = self.run_main(fake.url, "--lang", "es")
+            self.assertEqual(code, 0)
+            self.assertIn("Ollama tiene modelos cargados (llama3, qwen) y nadie tiene gpu", es)
+            self.assertNotIn("doctor.", es)
+            code, out = self.run_main(fake.url, "--json")
+        self.assertEqual((code, json.loads(out)["warnings"]), (0, [self.WARNING]))
+
+    def test_a_warning_with_a_problem_still_exits_1_for_the_problem(self):
+        self.write_queue([self.entry(1, "running")])
+        with FakeOllama(models=self.MODELS) as fake:
+            code, out = self.run_main(fake.url, "--json")
+        report = json.loads(out)
+        self.assertEqual((code, self.codes(report), report["warnings"]), (1, ["doctor.orphans"], [self.WARNING]))
+
+    def test_gpu_busy_is_no_warning(self):
+        self.take_gpu()
+        with FakeOllama(models=self.MODELS) as fake:
+            report = self.diagnose(fake.url)
+        self.assertEqual((report["machine"]["busy"], report["warnings"]), (True, []))
+
+    def test_gpu_that_cannot_be_probed_is_no_warning(self):
+        with FakeOllama(models=self.MODELS) as fake, mock.patch("grun.machine_lock.busy", return_value=None):
+            report = self.diagnose(fake.url)
+        self.assertEqual(report["warnings"], [])
+        self.assertEqual(self.codes(report), ["doctor.machine_busy_undetermined"])
+
+    def test_gpu_taken_between_the_two_reads_is_not_reported_and_the_report_agrees(self):
+        with FakeOllama(models=self.MODELS, on_ps=lambda count: self.take_gpu()) as fake:
+            report = self.diagnose(fake.url)
+        self.assertEqual(report["warnings"], [])
+        self.assertEqual((report["machine"]["busy"], report["machine"]["holder"]), (True, {}))
+        self.assertEqual((report["resources"]["gpu"]["busy"], report["resources"]["gpu"]["holder"]), (True, {}))
+        self.assertEqual(self.codes(report), ["doctor.machine_holder_unknown"])
+
+    def test_model_names_are_escaped_in_text_and_raw_in_json(self):
+        with FakeOllama(models=[{"name": "evil\x1b]0;x\x07\u2066", "size": 1}]) as fake:
+            report = self.diagnose(fake.url)
+            code, text = self.run_main(fake.url, "--lang", "en")
+        self.assertEqual(report["warnings"][0]["params"]["models"], "evil\x1b]0;x\x07\u2066")
+        self.assertEqual(code, 0)
+        for raw in ("\x1b", "\x07", "\u2066"):
+            self.assertNotIn(raw, text)
+        self.assertIn("evil\\x1b]0;x\\x07\\u2066", text)
+
+    def assert_no_warning(self, url, reachable):
+        report = self.diagnose(url)
+        self.assertEqual((report["ollama"]["reachable"], report["ollama"]["loaded"]), (reachable, []))
+        self.assertEqual((report["warnings"], report["problems"]), ([], []))
+        code, out = self.run_main(url, "--lang", "en")
+        self.assertEqual(code, 0)
+        self.assertIn("ollama ", out)
+        self.assertNotIn("Warnings", out)
+
+    def test_ollama_down_is_no_warning(self):
+        self.assert_no_warning(os.environ["GRUN_OLLAMA_URL"], False)
+
+    def test_a_huge_answer_is_no_warning(self):
+        body = json.dumps({"models": self.MODELS, "pad": "x" * (1024 * 1024)}).encode()
+        with FakeOllama(ps_body=body) as fake:
+            self.assert_no_warning(fake.url, True)
+
+    def test_an_answer_that_is_not_json_is_no_warning(self):
+        for body in (b"\xff<html>not json", b"[" * 100000):
+            with self.subTest(body=body[:8]), FakeOllama(ps_body=body) as fake:
+                self.assert_no_warning(fake.url, True)
+
+    def test_an_answer_of_wrong_types_is_no_warning(self):
+        for body in ([1, 2], {"models": None}, {"models": ["llama3"]}, {"models": [{"name": ["x"], "size": 1}]},
+                     {"models": [{"name": "llama3", "size": None}]}):
+            with self.subTest(body=body), FakeOllama(ps_body=json.dumps(body).encode()) as fake:
+                self.assert_no_warning(fake.url, True)
+
+    def test_a_redirect_is_not_followed_and_is_no_warning(self):
+        with FakeOllama(models=self.MODELS) as target, FakeOllama(redirect=target.url) as fake:
+            self.assert_no_warning(fake.url, False)
+        self.assertEqual(target.requests, [])
+
+    def test_a_server_that_hangs_is_no_warning_within_the_timeout(self):
+        from grun import status
+        with hanging_url() as url, mock.patch.object(status, "TIMEOUT_S", 0.2):
+            self.assert_no_warning(url, False)
+
+    def test_a_non_local_url_is_never_asked_and_is_no_warning(self):
+        from grun import ollama
+        with mock.patch.object(ollama, "_request") as request:
+            self.assert_no_warning("http://example.com:11434", False)
+        request.assert_not_called()
 
 
 if __name__ == "__main__":

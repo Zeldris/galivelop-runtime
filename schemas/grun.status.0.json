@@ -36,12 +36,13 @@
       }
     },
     "warnings": {
+      "description": "`status.ollama_without_gpu` (params `models`, the names joined with \", \"): Ollama answers, has models loaded and gpu is free in a probe made after asking Ollama, the one `resources.gpu` shows (D-24). Nothing when gpu is busy or cannot be probed.",
       "type": "array",
       "items": {
         "type": "object",
         "required": ["code", "params"],
         "properties": {
-          "code": {"enum": ["status.port_repeated", "status.dead_record", "status.bad_resources", "status.slot_over_capacity"]},
+          "code": {"enum": ["status.port_repeated", "status.dead_record", "status.bad_resources", "status.slot_over_capacity", "status.ollama_without_gpu"]},
           "params": {"type": "object"}
         }
       }

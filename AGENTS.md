@@ -85,6 +85,11 @@ Cada sesión puede correr en un contenedor temporal: **lo que no está subido no
 
 ## Ramas y `main`
 
+- **Formato de ramas (desde 2026-12-06):** rama de trabajo → pull request → rama de versión `release/<versión>` (la del
+  roadmap, p. ej. `release/0.6`, creada desde `main`) → `main`. Cada tarea abre su PR contra la rama de versión, con la
+  revisión, la retro y la marca de revisión de siempre. **Con el CI en verde se fusiona sin preguntar** (persona, 2026-12-06),
+  salvo el PR `release/<versión>` → `main`, que sube al cerrar la versión (todas sus tareas fusionadas) y **siempre** se
+  pregunta antes de fusionarlo.
 - Se trabaja en la rama que indique la bitácora (o la que asigne la sesión, que se apunta en la bitácora nada más empezar).
 - **Cada sesión, su propia rama**: dos sesiones a la vez nunca suben a la misma rama. Si la rama de la bitácora ya la usa otra
   sesión, crea `claude/<tema>` desde ella y escribe solo en tu parte de la bitácora. Lo tuyo vuelve por `git merge` antes de ir
