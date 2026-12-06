@@ -1,12 +1,14 @@
 """`grun status`: who is on the machine, who waits, in which port, and what Ollama has loaded (D-23, DDD §9.2).
 
 `collect` is a pure read, like `grun doctor` (D-15): it creates no file or folder and takes no lock. It only reports;
-the exit code is 0 when it could read (the warnings are in the output; `doctor` is the one that exits 1 for them)."""
+the exit code is 0 when it could read (the warnings are in the output; `doctor` exits 1 for those that are its
+problems, never for Ollama without `gpu`, Q-80)."""
 from __future__ import annotations
 
 import argparse
 import os
 import sys
+import urllib.error
 from pathlib import Path
 
 from . import doctor, i18n, machine_lock, ollama, paths, registry, slots
@@ -43,13 +45,33 @@ def _queue(data):
 
 
 def _ollama() -> dict:
+    """``{url, reachable, loaded}`` from a single ``GET /api/ps`` with a short timeout, to a local host only
+    (invariant 11). Not local, refused, a timeout, a redirect or an error status: not reachable. A body that is too
+    big, not JSON or of an odd shape: reachable with nothing loaded. Never an exception."""
     url = os.environ.get(ollama.URL_ENV) or ollama.DEFAULT_URL
     try:
         url = ollama.check_local(url)  # invariant 11: never ask a host that is not local
-        ollama._request(url, "/api/ps", timeout=TIMEOUT_S)
-    except Exception:  # not local, refused, timeout, bad answer: not reachable, never an exception
+        raw = ollama._request(url, "/api/ps", timeout=TIMEOUT_S)
+    except Exception as exc:  # not local, refused, timeout, redirect, bad answer: not reachable, never an exception
+        if isinstance(exc, urllib.error.HTTPError):
+            exc.close()  # a redirect or an error status carries the open answer
         return {"url": url, "reachable": False, "loaded": []}
-    return {"url": url, "reachable": True, "loaded": ollama.loaded(url, TIMEOUT_S)}
+    return {"url": url, "reachable": True, "loaded": ollama.names(raw)}
+
+
+def ollama_check(gpu) -> tuple:
+    """``(ollama, gpu, models)``: the state of Ollama (`_ollama`), the ``(busy, holder)`` of ``gpu`` to report and
+    the models loaded with ``gpu`` free (D-24), ``[]`` when there is nothing to warn about. `gpu` is the probe made
+    before asking Ollama; when it says free and Ollama has models, ``gpu`` is probed again and that second probe is
+    the one returned, so that whoever took it between both reads is not reported and the report agrees with
+    itself. ``gpu`` busy or that cannot be probed: no warning. Shared by `grun status` and `grun doctor`."""
+    state = _ollama()
+    models = []
+    if state["reachable"] and state["loaded"] and gpu[0] is False:
+        gpu = slots.probe("gpu", 0)
+        if gpu[0] is False:
+            models = state["loaded"]
+    return state, gpu, models
 
 
 def _waits() -> dict:
@@ -73,8 +95,8 @@ def resources(gpu=None):
     ``resources.json`` is the warning ``bad_resources`` (``path``, ``field``) and only ``gpu`` is listed. ``slots``
     has the slots ``0`` to ``capacity - 1`` and, after them, the higher ones still held after the capacity was
     lowered (`slots.over_capacity`, Q-77; not a warning here: `grun doctor` would make it a problem, and it is an
-    allowed state, Q-75). `gpu`, when given, is the ``(busy, holder)`` already probed (`grun doctor`
-    probes it once). A pure read, shared by `grun status` and `grun doctor`: it creates nothing."""
+    allowed state, Q-75). `gpu`, when given, is the ``(busy, holder)`` already probed (`ollama_check`). A pure
+    read, shared by `grun status` and `grun doctor`: it creates nothing."""
     warnings = []
     try:
         known = slots.known()
@@ -97,7 +119,8 @@ def resources(gpu=None):
 
 def collect() -> dict:
     """The ``grun.status/0`` report. A pure read (see the module)."""
-    resources_, found = resources()
+    ollama_, gpu, models = ollama_check(slots.probe("gpu", 0))
+    resources_, found = resources(gpu=gpu)
     apps = []
     for item in registry.records():
         record = item["record"]
@@ -115,8 +138,10 @@ def collect() -> dict:
                   "params": {"resource": name, "slot": s["slot"], "capacity": res["capacity"]}}
                  for name, res in resources_.items() if name != "gpu"
                  for s in res["slots"] if s["slot"] >= res["capacity"] and s["busy"] is True]
+    if models:
+        warnings.append({"code": "status.ollama_without_gpu", "params": {"models": ", ".join(models)}})
     return {"schema": SCHEMA, "resources": resources_,
-            "apps": apps, "ollama": _ollama(), "warnings": warnings}
+            "apps": apps, "ollama": ollama_, "warnings": warnings}
 
 
 def resource_lines(resources, t) -> list:

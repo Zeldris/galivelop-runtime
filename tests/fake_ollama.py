@@ -1,5 +1,7 @@
 """A fake Ollama on 127.0.0.1 (a thread with `http.server`) for the tests of `grun.ollama` and the worker."""
+import contextlib
 import json
+import socket
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -71,3 +73,19 @@ class FakeOllama:
 
     def paths(self):
         return [(m, p) for m, p, _ in self.requests]
+
+
+def closed_url() -> str:
+    """A local URL where nothing listens: connection refused, never the real Ollama of the machine."""
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return "http://127.0.0.1:%d" % s.getsockname()[1]
+
+
+@contextlib.contextmanager
+def hanging_url():
+    """A local URL that accepts the connection (in the backlog) and never answers: a server that hangs."""
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        s.listen(8)
+        yield "http://127.0.0.1:%d" % s.getsockname()[1]

@@ -81,8 +81,8 @@ copia de `machine_lock.py`» no tiene objeto y la prueba de gimg de la versión 
 | R12.1 | **Diseño:** inventario de ejecución, ADR 0001, DDD borrador 3 (§9, D-18..D-26), glosario y este roadmap. Sin código | hecho en la rama (Q-35..Q-44 respondidas) |
 | R12.2 | **`grun hold gpu -- <orden>`** (D-22): titular escrito, descriptores heredados por la orden, espera cancelable, `--timeout`, `--evict-ollama` (D-7); invariante 18 | hecho en la rama (`docs/tasks/R12.2.md`) |
 | R12.3 | **Registro y `grun status`** (D-23): `grun.app/0`, esperas en `<state>/waiting/`, `grun.status/0` en texto y JSON; `grun doctor` avisa de puertos repetidos y registros muertos | hecho en la rama (`docs/tasks/R12.3.md`) |
-| R12.4 | **Plazas** (D-20, D-21): `grun.slot/1`, `resources.json`, recurso `cpu`, varios recursos en orden fijo en `grun hold`; invariantes 15-17 | hecho en la rama (`docs/tasks/R12.4.md`) |
-| R12.5 | **Política de Ollama** (D-24): documento de la política; `grun doctor` y `grun status` avisan de modelos cargados sin titular de `gpu` | pendiente |
+| R12.4 | **Plazas** (D-20, D-21): `grun.slot/1`, `resources.json`, recurso `cpu`, varios recursos en orden fijo en `grun hold`; invariantes 15-17 | hecho 2026-12-05 (`docs/tasks/R12.4.md`; PR #22) |
+| R12.5 | **Política de Ollama** (D-24): documento de la política; `grun doctor` y `grun status` avisan de modelos cargados sin titular de `gpu` | hecho (2026-12-05; (`docs/tasks/R12.5.md`)) |
 
 **Tareas externas** (las hace cada repo, no `grun`; Q-44: cuando la pieza de `grun` está en `main`, la persona abre una sesión en ese repo con el texto de su
 tarea externa):
@@ -108,7 +108,7 @@ tarea externa):
 | R13.1 | **`grun.quota/1`** (D-25) y `grun quota take <proveedor> --cost N`: contador por ventana con `flock`; límites de cada proveedor con su fecha y su fuente | pendiente |
 | R13.2 | **Cliente de referencia en TypeScript** en el documento del protocolo, para el cambio de proveedor de WMF (`backend/src/lib/aiProviders/orchestrator.ts`) | pendiente |
 | R13.3 | **Barrido de leves de `grun hold`** (retro de R12.3, R2): en `grun/hold.py`, Ctrl-C antes del `fork` de `Popen` (`sigpending()`) y Ctrl-C de terminal justo tras acabar la orden; en `tests/test_hold.py`, los tres tests que pasan sin su arreglo (coma decimal, `128+n`, descriptor heredado). Las cinco entradas de `pending.md` de R12.2 sobre `hold`; Q-55 queda fuera (diseño) | pendiente |
-| R13.4 | **Barrido de leves de `grun status`** (retro de R12.4, S1; Q-79): en `grun/status.py`, las dos peticiones a Ollama (un helper público en `ollama.py`); la cola inexistente o ilegible en texto; `GRUN_OLLAMA_URL` con credenciales a la vista; la capacidad de `gpu` repetida a mano; y todo `GrunError` de `slots.known()` tratado como `bad_resources`, con la sonda `LOCK_SH` que puede hacer avisar a un `grun hold`. Las cinco entradas de `pending.md` que nombran `grun/status.py` | pendiente |
+| R13.4 | **Barrido de leves de `grun status`** (retro de R12.4, S1; Q-79): en `grun/status.py`, la cola inexistente o ilegible en texto; `GRUN_OLLAMA_URL` con credenciales a la vista; la capacidad de `gpu` repetida a mano; y todo `GrunError` de `slots.known()` tratado como `bad_resources`, con la sonda `LOCK_SH` que puede hacer avisar a un `grun hold`. Las entradas de `pending.md` que nombran `grun/status.py` (la de las dos peticiones a Ollama la arregló R12.5). Ampliada con las 5 leves de la revisión de R12.5 (retro de R12.5, S1; Q-82): dos frases de `docs/protocol/ollama.md`, `closed_url` repetido en tres tests, la prueba de humo de `/api/ps` contra el Ollama real, el docstring de `grun/doctor.py`, la `description` de `warnings` en el esquema y la variable `names` de `ollama.evict` | pendiente |
 
 ## Bloqueos externos
 

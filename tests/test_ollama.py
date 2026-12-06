@@ -203,9 +203,9 @@ class SweepR61Tests(unittest.TestCase):
             self.assertEqual(ollama.loaded(fake.url), [])
 
     def test_evict_checks_cancel_before_each_unload(self):
-        with FakeOllama([MODEL]) as fake:
+        with FakeOllama([MODEL]) as fake, mock.patch.dict(os.environ, {"GRUN_OLLAMA_URL": fake.url}):
             with self.assertRaises(machine_lock.WaitCancelled):
-                ollama.evict({"engine": {"ollamaUrl": fake.url}}, lambda: True, wait_s=1, poll_s=0.01)
+                ollama.evict({}, lambda: True, wait_s=1, poll_s=0.01)
             self.assertEqual(fake.paths(), [("GET", "/api/ps")])
 
 
