@@ -14,6 +14,7 @@ from unittest import mock
 from grun import limits, log, machine_lock, ollama, paths, queue, worker
 from grun.engine import Cancelled, EngineError, EngineTimeout
 from grun.errors import GrunError
+from tests import isolate
 from tests.fake_ollama import FakeOllama
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -89,7 +90,7 @@ class WorkerBase(unittest.TestCase):
         self.meminfo = self.tmp / "meminfo"
         self.set_memory(MEM_OK)
         env = mock.patch.dict(os.environ, {"GALIVELOP_STATE_HOME": str(self.tmp / "state"), "GVOICE_STATE_HOME": "",
-                                           "GRUN_MEMINFO": str(self.meminfo), "GRUN_OLLAMA_URL": ""})
+                                           "GRUN_MEMINFO": str(self.meminfo)})
         env.start()
         self.addCleanup(env.stop)
         self.q = queue.Queue(self.data)
@@ -227,6 +228,9 @@ class AttemptAlreadyMadeTests(WorkerBase):  # invariant 9
 
 
 class OllamaClientTests(WorkerBase):  # invariant 11
+    def test_setup_keeps_the_closed_port(self):
+        self.assertEqual(os.environ["GRUN_OLLAMA_URL"], isolate.URL)
+
     def test_non_local_url_fails_the_entry(self):
         self.add()
         os.environ["GRUN_OLLAMA_URL"] = "http://example.com:11434"
