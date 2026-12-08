@@ -1,6 +1,6 @@
 # Retro: actualización del flujo 0.10.0 → 0.10.2 (2026-12-08)
 
-**Estado:** pendiente de la decisión de la persona.
+**Estado:** aprobada y aplicada (P1, P2); W1-W4 aprobadas y dejadas en esta retro para `gw-harvest`.
 
 Sesión medida con `measure.py`: 28 llamadas, contexto medio 106 k, sin compactación, 77 % de la entrada es el arranque
 fijo. Sin gasto evitable en la sesión (`gw-opt-tokens`: nada que proponer). Desviaciones de `task.py deviations`: ninguna.

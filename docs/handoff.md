@@ -11,7 +11,7 @@
 | **Rama** | `claude/gw-update` (desde `origin/main`, 2026-12-08; actualización del flujo 0.10.0 → 0.10.2). Antes: `claude/flujo-release` (desde `origin/release/0.6` `cd943d9`, 2026-12-06). Formato de ramas nuevo: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
 | **Fase / tarea** | R12.5 (política de Ollama, D-24): hecha, revisada, retro decidida (Q-81, Q-82); en `release/0.6` por el PR #23 (fusión `cd943d9`, CI en verde, confirmada por la persona el 2026-12-06). Compactaciones: 0 de 1. |
 | **Último punto estable** | En `release/0.6`: R12.5 (PR #23, `cd943d9`). En `main`: R12.4 (PR #22, `13edeac`). |
-| **Siguiente paso** | Revisión de código de lo fusionado a mano (`AGENTS.md`, `.claude/settings.json`), `gw-opt-tokens` y retro, `reviewed.sh`, y PR de `claude/gw-update` (¿contra `release/0.6` o `main`? a decidir con la persona). Hecho: `apply.py --update` a v0.10.2, `AGENTS.md`/`CLAUDE.md` fusionados, gancho `PreToolUse` duplicado quitado; doctor sin FAIL, 731 tests OK. |
+| **Siguiente paso** | PR de `claude/gw-update` contra `release/0.6` (CI en verde; retro decidida: P1, P2 aplicadas, W1-W4 para `gw-harvest`). Luego `/clear`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde con P1 (730 tests, 2026-12-06). |
 
 ## Autoría

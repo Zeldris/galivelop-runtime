@@ -21,7 +21,8 @@
   "workflowCloneAlso": [
     "../{owner}/{repo}",
     "/home/user/{owner}/{repo}",
-    "/home/user/{repo}"
+    "/home/user/{repo}",
+    "/home/user/zeldris/galivelop-workflow"
   ],
   "workflowRepository": "https://github.com/Zeldris/Galivelop-workflow",
   "wholeReadWarnBytes": 20000,
