@@ -11,7 +11,7 @@
 | **Rama** | `claude/gvsd` (desde `claude/cierre-0-6` + merge de `origin/release/0.7` `08c3778`, 2026-12-08). Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md); versión en curso: `release/0.7`. |
 | **Fase / tarea** | 0.7: GVSDealer activado (`gvsd.enabled: true` en `.claude/gw.json`, skills `gvsd-inbox` y `gvsd-send` instaladas con `gvsd.py skills-install`; Inbox de `zeldris/galivelop-runtime` vacío). Ramas locales puestas al día con `origin` (2026-12-08). Compactaciones: 0 de 1. |
 | **Último punto estable** | En `main`: 0.6 (R12.5, PR #23 → `release/0.6` → PR #26, `bb11404`). |
-| **Siguiente paso** | Retro `docs/records/retro-2026-12-08-gvsd.md` presentada (P1, P2 al flujo), a la espera de la decisión de la persona; con ella: línea `**Estado:**`, `reviewed.sh`, PR de `claude/gvsd` a `release/0.7` y fusionar con el CI en verde. Luego, siguiente tarea de 0.7 (`roadmap.py list`). Pendiente: R13.3 y R13.4, test inestable, instalador con Freya, `discover -s tests -t .` y el aviso de prefijo de `doctor` con las skills de gvsd (`pending.md`). |
+| **Siguiente paso** | Retro aprobada (P1, P2 al flujo, `docs/records/retro-2026-12-08-gvsd.md`). PR de `claude/gvsd` a `release/0.7` y fusionar con el CI en verde. Luego, siguiente tarea de 0.7 (`roadmap.py list`). Pendiente: R13.3 y R13.4, test inestable, instalador con Freya, `discover -s tests -t .` y el aviso de prefijo de `doctor` con las skills de gvsd (`pending.md`). |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (731 tests, 2026-12-08, sobre el merge con `release/0.7`). |
 
 ## Autoría

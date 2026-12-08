@@ -1,6 +1,6 @@
 # Retro 2026-12-08 — activar GVSDealer (`claude/gvsd`)
 
-**Estado:** pendiente de la decisión de la persona.
+**Estado:** aprobada por la persona el 2026-12-08 (P1, P2); las dos van al flujo, en «For Galivelop-workflow».
 
 ## Medida (gw-opt-tokens)
 
