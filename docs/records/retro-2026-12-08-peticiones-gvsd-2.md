@@ -1,6 +1,7 @@
 # Retro 2026-12-08 — Segunda revisión de Peticiones de gvsd (`claude/peticiones-gvsd-2`)
 
-**Estado:** a la espera de la decisión de la persona.
+**Estado:** aprobada por la persona el 2026-12-08 (R1, R2, R3). R1 y R2 aplicadas en `.claude/gw/gw-opt-tokens.md`,
+`.claude/gw/retro.md` y `docs/design/inventario-ejecucion.md`; R3 enviada al flujo con gvsd (P-qga42k).
 
 ## Medida (gw-opt-tokens)
 
@@ -58,4 +59,4 @@ PR `release/<v>` → `main`.
 ## For Galivelop-workflow
 
 - R3: `review-scope.py` (y `--trivial`) con la rama de versión como base por defecto cuando se trabaja con
-  `release/<v>`.
+  `release/<v>`. Enviada: P-qga42k.

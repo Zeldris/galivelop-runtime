@@ -11,7 +11,7 @@
 | **Rama** | `claude/peticiones-gvsd-2` (desde `origin/release/0.7`, 2026-12-08). Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md); versión en curso: `release/0.7`. |
 | **Fase / tarea** | 0.7: segunda revisión de lo que `grun` necesita de otros repos (2026-12-08): 3 mensajes nuevos (gmod, client-center, shared-dealer) y D-7 añadida al Hilo de P-pr8qdt; lista en «Peticiones abiertas». La primera (14 mensajes) está en `release/0.7` por el PR #30. Compactaciones: 0 de 1. |
 | **Último punto estable** | En `main`: 0.6 (R12.5, PR #23 → `release/0.6` → PR #26, `bb11404`). |
-| **Siguiente paso** | Revisión de fase 1 hecha (diff trivial contra `release/0.7`, sin hallazgos). Retro escrita (`docs/records/retro-2026-12-08-peticiones-gvsd-2.md`, R1-R3) y presentada a la persona: falta su decisión. Con ella, apuntarla en `**Estado:**`, aplicar lo aprobado (R3 se envía al flujo con gvsd), `reviewed.sh`, PR a `release/0.7` y fusionar con el CI en verde. Luego, la siguiente tarea de 0.7 (`roadmap.py list`), en rama nueva desde `origin/release/0.7`, con PR a `release/0.7`. Al empezar cada sesión, `gvsd inbox`: comprobar y cerrar (`gvsd close <id>`) las Entregas de «Peticiones abiertas». Pendiente: R13.3 y R13.4, test inestable, instalador con Freya, `discover -s tests -t .` (`pending.md`). |
+| **Siguiente paso** | Retro aprobada (R1 y R2 aplicadas, R3 enviada al flujo como P-qga42k): `reviewed.sh`, PR de `claude/peticiones-gvsd-2` a `release/0.7` y fusionar con el CI en verde. Luego, la siguiente tarea de 0.7 (`roadmap.py list`), en rama nueva desde `origin/release/0.7`, con PR a `release/0.7`. Al empezar cada sesión, `gvsd inbox`: comprobar y cerrar (`gvsd close <id>`) las Entregas de «Peticiones abiertas». Pendiente: R13.3 y R13.4, test inestable, instalador con Freya, `discover -s tests -t .` (`pending.md`). |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (731 tests, 2026-12-08, sobre el merge con `release/0.7`). |
 
 ## Autoría
@@ -26,7 +26,7 @@ La rama se reescribió el 2026-11-27 (autor y firmas) con permiso de la persona;
 
 ## Peticiones abiertas (gvsd)
 
-Enviadas el 2026-12-08 desde este repo (las tres últimas filas, en una segunda revisión); se cierran con `gvsd close <id>` tras comprobar la Entrega.
+Enviadas el 2026-12-08 desde este repo (las cuatro últimas filas, en una segunda revisión); se cierran con `gvsd close <id>` tras comprobar la Entrega.
 
 | Id | Destino | Qué | Tarea de `grun` |
 |---|---|---|---|
@@ -47,6 +47,7 @@ Enviadas el 2026-12-08 desde este repo (las tres últimas filas, en una segunda 
 | P-gx3rbe | models | `gmod.machine/0` y `gmod detect --json` (con `schema`) como contrato estable con `grun` de consumidor | D-12, `ProfileLoader` |
 | A-ha6cm0 | client-center (Aviso) | La numeración de facturas (`scripts/factura.py:195-199`) no tiene candado | inventario §«Sin revisar» |
 | P-r0td7b | shared-dealer | Volver a vendorizar gart cuando entregue P-1xkevx (su copia describe mal el namespace `grun`) | validación con gart |
+| P-qga42k | gw | `review-scope.py` con la rama de versión como base en los PR a `release/<v>` | retro de la segunda revisión (R3) |
 
 En el Hilo de P-pr8qdt (gvoice) se añadió: su copia escribe `grun.lock/0` (pasa a `/1` al revendorizar) y D-7, retirar su script de desalojo.
 
