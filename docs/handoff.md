@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.10.0 -->
+<!-- galivelop-workflow v0.10.2 -->
 # Bitácora (traspaso)
 
 > Léela entera al empezar cualquier sesión. Lo que no está subido no existe: commit + push en cada punto estable,
@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/cierre-0-6` (desde `origin/main` `bb11404`, 2026-12-06). Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md); versión en curso: `release/0.7`. |
+| **Rama** | `claude/gw-update` (desde `origin/main`; fusionada con `release/0.7`, 2026-12-08; actualización del flujo 0.10.0 → 0.10.2). Formato de ramas nuevo: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
 | **Fase / tarea** | 0.6 cerrada: R12.5 en `main` por el PR #26 (`release/0.6` → `main`, fusión `bb11404`, CI en verde, confirmada por la persona el 2026-12-06). Compactaciones: 0 de 1. |
 | **Último punto estable** | En `main`: 0.6 (R12.5, PR #23 → `release/0.6` → PR #26, `bb11404`). |
-| **Siguiente paso** | Siguiente tarea de 0.7 (`roadmap.py list`), con PR a `release/0.7`. Pendiente: R13.3 y R13.4 (barridos de leves), test inestable (`pending.md`), instalador con Freya y la decisión de `discover -s tests -t .` (`pending.md`). |
+| **Siguiente paso** | PR #28 de `claude/gw-update` contra `release/0.7` (CI en verde; retro decidida: P1, P2 aplicadas, W1-W4 para `gw-harvest`); fusionarlo con el CI en verde. Luego siguiente tarea de 0.7 (`roadmap.py list`): R13.3 y R13.4 (barridos de leves), test inestable, instalador con Freya y `discover -s tests -t .` (`pending.md`). |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde con P1 (730 tests, 2026-12-06). |
 
 ## Autoría

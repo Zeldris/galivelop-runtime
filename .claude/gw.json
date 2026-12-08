@@ -1,6 +1,6 @@
 {
   "$schema": "gw/schema/gw.schema.json",
-  "version": "0.10.0",
+  "version": "0.10.2",
   "schemaVersion": 2,
   "languages": {
     "code": "en",
@@ -21,7 +21,8 @@
   "workflowCloneAlso": [
     "../{owner}/{repo}",
     "/home/user/{owner}/{repo}",
-    "/home/user/{repo}"
+    "/home/user/{repo}",
+    "/home/user/zeldris/galivelop-workflow"
   ],
   "workflowRepository": "https://github.com/Zeldris/Galivelop-workflow",
   "wholeReadWarnBytes": 20000,
@@ -331,8 +332,18 @@
   },
   "testMap": {
     "rules": [
-      {"paths": "^grun/(?P<m>\\w+)\\.py$", "tests": ["tests/test_{m}.py"]},
-      {"paths": "^tests/test_\\w+\\.py$", "tests": ["{path}"]}
+      {
+        "paths": "^grun/(?P<m>\\w+)\\.py$",
+        "tests": [
+          "tests/test_{m}.py"
+        ]
+      },
+      {
+        "paths": "^tests/test_\\w+\\.py$",
+        "tests": [
+          "{path}"
+        ]
+      }
     ],
     "command": "python3 -m unittest {files}"
   },
@@ -426,8 +437,6 @@
     ".pdf",
     ".ipynb"
   ],
-  "wholeReadPaths": [],
-  "readPointers": {},
   "wholeReadDenyPaths": {},
   "otherRepoReadWarn": true,
   "wholeReadRepeatOnly": true,
