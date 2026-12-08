@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/gvsd` (desde `claude/cierre-0-6` + merge de `origin/release/0.7` `08c3778`, 2026-12-08). Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md); versión en curso: `release/0.7`. |
-| **Fase / tarea** | 0.7: GVSDealer activado y fusionado en `release/0.7` por el PR #29 (`f3e0a26`, CI en verde, 2026-12-08); retro aprobada (P1, P2 al flujo). Compactaciones: 0 de 1. |
+| **Rama** | `claude/peticiones-gvsd` (desde `claude/gvsd`, que ya está en `release/0.7` por el PR #29, 2026-12-08). Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md); versión en curso: `release/0.7`. |
+| **Fase / tarea** | 0.7: Peticiones de gvsd a otros repos con lo que `grun` necesita de ellos (13 mensajes, 2026-12-08; lista en «Peticiones abiertas»). GVSDealer ya en `release/0.7` (PR #29). Compactaciones: 0 de 1. |
 | **Último punto estable** | En `main`: 0.6 (R12.5, PR #23 → `release/0.6` → PR #26, `bb11404`). |
-| **Siguiente paso** | Siguiente tarea de 0.7 (`roadmap.py list`), en rama nueva desde `origin/release/0.7`, con PR a `release/0.7`. Pendiente: R13.3 y R13.4, test inestable, instalador con Freya, `discover -s tests -t .` y el aviso de prefijo de `doctor` con las skills de gvsd (`pending.md`). |
+| **Siguiente paso** | PR de esta rama a `release/0.7` (solo bitácora). Luego, la siguiente tarea de 0.7 (`roadmap.py list`), en rama nueva desde `origin/release/0.7`. Al empezar cada sesión, `gvsd inbox`: comprobar y cerrar (`gvsd close <id>`) las Entregas de «Peticiones abiertas». Pendiente: R13.3 y R13.4, test inestable, instalador con Freya, `discover -s tests -t .` (`pending.md`). |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (731 tests, 2026-12-08, sobre el merge con `release/0.7`). |
 
 ## Autoría
@@ -23,6 +23,29 @@ La rama se reescribió el 2026-11-27 (autor y firmas) con permiso de la persona;
 ## Para la próxima publicación
 
 `0.1` (R1) con los tests de las invariantes 1-12.
+
+## Peticiones abiertas (gvsd)
+
+Enviadas el 2026-12-08 desde este repo; se cierran con `gvsd close <id>` tras comprobar la Entrega.
+
+| Id | Destino | Qué | Tarea de `grun` |
+|---|---|---|---|
+| P-e1ae2w | gw | `doctor.py`: línea INFO de gvsd y sin aviso de prefijo en las skills de gvsd | retro de gvsd (P1, P2) |
+| P-eqgdxr | gw | Propuestas de retros sin recoger: `change-size`, `merge-branch.sh` y el ledger, gasto de todos los repos, y otras | D-26, retros |
+| P-9b9n0p | image-generator | Tomar `gpu`, registrarse, `grun doctor` en `gimg doctor` | R2, R4, R12 |
+| P-m02eeb | world-maker-fantasy | `ollamaQueue.ts` y `generar.sh` por el turno de GPU (`LC_ALL=C` con `flock -w`) | R5, R12 |
+| P-23zqj4 | evaluator | Lector de `grun.run/1` a `main`, puerto distinto del 8765 | R6.2, Q-42 |
+| P-mvh8ye | developer | Bancos, tareas y `llama-server` dentro de `grun hold gpu` | R12 |
+| P-4tkdph | worlds | Candado de GPU a `main` conforme a `grun.lock/1`, también en embeddings | R12 |
+| P-6mrwj2 | instalador-wmf-tarkor | Usar el Ollama de la máquina si ya hay uno | D-24, Q-41 |
+| P-pqw2yy | ade | T18 y T27 leen `grun status --json` | R12.3 |
+| P-wttvg0 | terminal | T23 lee también `grun status --json` | R12.3 |
+| P-1xkevx | gart | Namespace `grun` actualizado con los esquemas vigentes | validación con gart |
+| P-pr8qdt | voice-generator | Volver a vendorizar `grun` desde 0.6 y registrar el servidor | R3, R12.3 |
+| A-yw2cz3 | forge (Aviso) | `grun` 0.6 en `main`: ya existe lo que esperan `MachinePort` y `QueuePort` | D-4 |
+
+Sin Repo: `Desarrollos/scripts/abrir-opencode.sh` sigue con `OLLAMA_KEEP_ALIVE=-1` y arranca su propio Ollama
+(D-24, Q-41). Lo cambia la persona.
 
 ## Hecho (5 últimas)
 
