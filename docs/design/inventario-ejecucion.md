@@ -83,7 +83,8 @@ pedidos a mano.
 
 **galivelop-client-catcher, galivelop-client-center.** Ejecución bajo demanda (CLI, HTTP local, MCP) y scripts de
 un solo uso; client-catcher ya tiene un candado por almacén (`opportunity_intel/locking.py`). Sin GPU ni APIs. La
-numeración de facturas de client-center es un recurso compartido *(sin comprobar si tiene candado)*.
+numeración de facturas de client-center es un recurso compartido y no tiene candado (`scripts/factura.py:195-199`,
+comprobado el 2026-12-08; Aviso A-ha6cm0).
 
 **VeriNews_AI.** Backend en Render y frontend en Vercel: fuera de la máquina. **Labs-Log-Detective, Zeldris,
 galivelop-marketplace, GVW-Presentation:** sin ejecución que coordinar.
@@ -105,5 +106,6 @@ servicio en el puerto 8081 sin dueño identificado, sin cron.
 
 ## Sin revisar a fondo
 
-`.opencode` de WMF; `fuentes.json` de la skill del Portal; si client-center protege la numeración de facturas; el
-detalle de la rama `hojas-repos` de gimg; si el candado de gvoice escribe el titular de `grun.lock/1`.
+`.opencode` de WMF; `fuentes.json` de la skill del Portal; el detalle de la rama `hojas-repos` de gimg. Comprobados el
+2026-12-08: la numeración de client-center no tiene candado (A-ha6cm0) y el candado de gvoice escribe `grun.lock/0`
+hasta que revendorice (P-pr8qdt).

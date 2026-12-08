@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/peticiones-gvsd` (desde `claude/gvsd`, que ya está en `release/0.7` por el PR #29, 2026-12-08). Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md); versión en curso: `release/0.7`. |
-| **Fase / tarea** | 0.7: Peticiones de gvsd a otros repos con lo que `grun` necesita de ellos (13 mensajes, 2026-12-08; lista en «Peticiones abiertas»). GVSDealer ya en `release/0.7` (PR #29). Compactaciones: 0 de 1. |
+| **Rama** | `claude/peticiones-gvsd-2` (desde `origin/release/0.7`, 2026-12-08). Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md); versión en curso: `release/0.7`. |
+| **Fase / tarea** | 0.7: segunda revisión de lo que `grun` necesita de otros repos (2026-12-08): 3 mensajes nuevos (gmod, client-center, shared-dealer) y D-7 añadida al Hilo de P-pr8qdt; lista en «Peticiones abiertas». La primera (14 mensajes) está en `release/0.7` por el PR #30. Compactaciones: 0 de 1. |
 | **Último punto estable** | En `main`: 0.6 (R12.5, PR #23 → `release/0.6` → PR #26, `bb11404`). |
-| **Siguiente paso** | Retro aprobada (P1 aplicada en `.claude/gw/retro.md`, P2 enviada como P-bx0hdb): `reviewed.sh`, PR de `claude/peticiones-gvsd` a `release/0.7` y fusionar con el CI en verde. Luego, la siguiente tarea de 0.7 (`roadmap.py list`). Al empezar cada sesión, `gvsd inbox`: cerrar las Entregas de «Peticiones abiertas». Pendiente: R13.3 y R13.4, test inestable, instalador con Freya, `discover -s tests -t .` (`pending.md`). |
+| **Siguiente paso** | Retro aprobada (R1 y R2 aplicadas, R3 enviada al flujo como P-qga42k): `reviewed.sh`, PR de `claude/peticiones-gvsd-2` a `release/0.7` y fusionar con el CI en verde. Luego, la siguiente tarea de 0.7 (`roadmap.py list`), en rama nueva desde `origin/release/0.7`, con PR a `release/0.7`. Al empezar cada sesión, `gvsd inbox`: comprobar y cerrar (`gvsd close <id>`) las Entregas de «Peticiones abiertas». Pendiente: R13.3 y R13.4, test inestable, instalador con Freya, `discover -s tests -t .` (`pending.md`). |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (731 tests, 2026-12-08, sobre el merge con `release/0.7`). |
 
 ## Autoría
@@ -26,7 +26,7 @@ La rama se reescribió el 2026-11-27 (autor y firmas) con permiso de la persona;
 
 ## Peticiones abiertas (gvsd)
 
-Enviadas el 2026-12-08 desde este repo; se cierran con `gvsd close <id>` tras comprobar la Entrega.
+Enviadas el 2026-12-08 desde este repo (las cuatro últimas filas, en una segunda revisión); se cierran con `gvsd close <id>` tras comprobar la Entrega.
 
 | Id | Destino | Qué | Tarea de `grun` |
 |---|---|---|---|
@@ -44,17 +44,23 @@ Enviadas el 2026-12-08 desde este repo; se cierran con `gvsd close <id>` tras co
 | P-pr8qdt | voice-generator | Volver a vendorizar `grun` desde 0.6 y registrar el servidor | R3, R12.3 |
 | P-bx0hdb | gw | Skill `retro`: con gvsd, enviar las propuestas generales aprobadas | retro de las Peticiones (P2) |
 | A-yw2cz3 | forge (Aviso) | `grun` 0.6 en `main`: ya existe lo que esperan `MachinePort` y `QueuePort` | D-4 |
+| P-gx3rbe | models | `gmod.machine/0` y `gmod detect --json` (con `schema`) como contrato estable con `grun` de consumidor | D-12, `ProfileLoader` |
+| A-ha6cm0 | client-center (Aviso) | La numeración de facturas (`scripts/factura.py:195-199`) no tiene candado | inventario §«Sin revisar» |
+| P-r0td7b | shared-dealer | Volver a vendorizar gart cuando entregue P-1xkevx (su copia describe mal el namespace `grun`) | validación con gart |
+| P-qga42k | gw | `review-scope.py` con la rama de versión como base en los PR a `release/<v>` | retro de la segunda revisión (R3) |
+
+En el Hilo de P-pr8qdt (gvoice) se añadió: su copia escribe `grun.lock/0` (pasa a `/1` al revendorizar) y D-7, retirar su script de desalojo.
 
 Sin Repo: `Desarrollos/scripts/abrir-opencode.sh` sigue con `OLLAMA_KEEP_ALIVE=-1` y arranca su propio Ollama
 (D-24, Q-41). Lo cambia la persona.
 
 ## Hecho (5 últimas)
 
-1. 2026-12-08 — GVSDealer activado en el repo (`gvsd.enabled`, skills `gvsd-inbox`/`gvsd-send`) sobre el flujo v0.10.2; en `release/0.7` por el PR #29.
-2. 2026-12-06 — R12.5: política de Ollama (`docs/protocol/ollama.md`), aviso de modelos sin titular de `gpu` en `status` y `doctor`, suite aislada del Ollama real; en `main` (PR #23 → `release/0.6` → PR #26).
-3. 2026-12-05 — R12.4: plazas y recursos de la máquina (`grun/slots.py`, `grun hold` con varios recursos, `status` y `doctor`, Q-77); en `main` (PR #22).
-4. 2026-12-05 — R12.1: inventario de ejecución de todos los repos de `Desarrollos` y diseño de la ampliación de `grun` a toda la máquina (ADR 0001, DDD §9, D-18..D-26, roadmap `0.6`/`0.7`); Q-35..Q-40 respondidas, Q-41..Q-44 abiertas.
-5. 2026-12-01 — R8.3: barrido de leves de `worker.py`, `server.py`, esquema de cola, `jsonschema_lite`, `launcher.py`, `vendor.py` y `doctor.py` (6 commits, 474 tests). Decisiones por confirmar: `doctor` `queue.exists` sin cambiar; `attemptId` cadena|entero|null y `stoppedBy` cadena|entero; huérfano podado emite `cancelled`/`failed` según `cancelRequested`.
+1. 2026-12-08 — Segunda revisión de lo que `grun` necesita de otros repos (los 8 repos de gvsd sin mensajes, el inventario «Sin revisar» y las cuotas): P-gx3rbe (gmod), A-ha6cm0 (client-center), P-r0td7b (shared-dealer) y D-7 en el Hilo de P-pr8qdt. Nadie tiene contador de cuota (WMF y VeriNews solo reaccionan al 429): es la entrada de R13.1.
+2. 2026-12-08 — Peticiones de gvsd a 12 repos con lo que `grun` necesita (tareas externas de 0.2-0.6 y propuestas al flujo) y regla de enviarlas al momento (`.claude/gw/retro.md`); en `release/0.7` por el PR #30.
+3. 2026-12-08 — GVSDealer activado en el repo (`gvsd.enabled`, skills `gvsd-inbox`/`gvsd-send`) sobre el flujo v0.10.2; en `release/0.7` por el PR #29.
+4. 2026-12-06 — R12.5: política de Ollama (`docs/protocol/ollama.md`), aviso de modelos sin titular de `gpu` en `status` y `doctor`, suite aislada del Ollama real; en `main` (PR #23 → `release/0.6` → PR #26).
+5. 2026-12-05 — R12.4: plazas y recursos de la máquina (`grun/slots.py`, `grun hold` con varios recursos, `status` y `doctor`, Q-77); en `main` (PR #22).
 
 ## Pendiente
 

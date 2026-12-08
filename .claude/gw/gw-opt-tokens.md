@@ -10,6 +10,9 @@ las crea una vez; desde entonces son del proyecto.
 - `python3 .claude/gw/scripts/recover.py --state` y `--search "<texto>"`: recuperar lo que se llevó una
   compactación.
 - `gw-orchestrate-dealer`: el trabajo de más de un paso, repartido a subagentes de contexto limpio.
+- gvsd: `gvsd inbox` (lo que nos llega), `gvsd list --from runtime` (lo nuestro; sin filtro salen todos los repos,
+  ~2,3 k), `gvsd show <id>`, `gvsd repo list`; no hay `status` ni `--version` (retro de la segunda revisión de
+  Peticiones, R1: ~5 llamadas tanteando la CLI).
 
 ## Costes conocidos
 
