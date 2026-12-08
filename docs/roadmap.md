@@ -112,6 +112,6 @@ tarea externa):
 
 ## Bloqueos externos
 
-- La validación con gart espera a que gart tenga su registro; `gmod.machine/0` espera a gmod. Ninguno bloquea
-  `0.1`-`0.3` (D-12).
+- La validación con gart espera a que gart actualice el namespace `grun` (P-1xkevx); leer `gmod.machine/0` espera a que
+  gmod lo declare estable (P-gx3rbe; el esquema ya existe en gmod 0.3.2). Ninguno bloquea `0.1`-`0.3` (D-12).
 - Las prioridades entre aplicaciones son de galivelop-forge (D-4) y no tienen versión aquí.
