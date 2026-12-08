@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/gw-update` (desde `origin/main`; fusionada con `release/0.7`, 2026-12-08; actualización del flujo 0.10.0 → 0.10.2). Formato de ramas nuevo: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | 0.6 cerrada: R12.5 en `main` por el PR #26 (`release/0.6` → `main`, fusión `bb11404`, CI en verde, confirmada por la persona el 2026-12-06). Compactaciones: 0 de 1. |
+| **Rama** | `claude/gvsd` (desde `claude/cierre-0-6` + merge de `origin/release/0.7` `08c3778`, 2026-12-08). Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md); versión en curso: `release/0.7`. |
+| **Fase / tarea** | 0.7: GVSDealer activado (`gvsd.enabled: true` en `.claude/gw.json`, skills `gvsd-inbox` y `gvsd-send` instaladas con `gvsd.py skills-install`; Inbox de `zeldris/galivelop-runtime` vacío). Ramas locales puestas al día con `origin` (2026-12-08). Compactaciones: 0 de 1. |
 | **Último punto estable** | En `main`: 0.6 (R12.5, PR #23 → `release/0.6` → PR #26, `bb11404`). |
-| **Siguiente paso** | PR #28 de `claude/gw-update` contra `release/0.7` (CI en verde; retro decidida: P1, P2 aplicadas, W1-W4 para `gw-harvest`); fusionarlo con el CI en verde. Luego siguiente tarea de 0.7 (`roadmap.py list`): R13.3 y R13.4 (barridos de leves), test inestable, instalador con Freya y `discover -s tests -t .` (`pending.md`). |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde con P1 (730 tests, 2026-12-06). |
+| **Siguiente paso** | Retro aprobada (P1, P2 al flujo, `docs/records/retro-2026-12-08-gvsd.md`). PR de `claude/gvsd` a `release/0.7` y fusionar con el CI en verde. Luego, siguiente tarea de 0.7 (`roadmap.py list`). Pendiente: R13.3 y R13.4, test inestable, instalador con Freya, `discover -s tests -t .` y el aviso de prefijo de `doctor` con las skills de gvsd (`pending.md`). |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (731 tests, 2026-12-08, sobre el merge con `release/0.7`). |
 
 ## Autoría
 
@@ -26,11 +26,11 @@ La rama se reescribió el 2026-11-27 (autor y firmas) con permiso de la persona;
 
 ## Hecho (5 últimas)
 
-1. 2026-12-06 — R12.5: política de Ollama (`docs/protocol/ollama.md`), aviso de modelos sin titular de `gpu` en `status` y `doctor`, suite aislada del Ollama real; en `main` (PR #23 → `release/0.6` → PR #26).
-2. 2026-12-05 — R12.4: plazas y recursos de la máquina (`grun/slots.py`, `grun hold` con varios recursos, `status` y `doctor`, Q-77); en `main` (PR #22).
-3. 2026-12-05 — R12.1: inventario de ejecución de todos los repos de `Desarrollos` y diseño de la ampliación de `grun` a toda la máquina (ADR 0001, DDD §9, D-18..D-26, roadmap `0.6`/`0.7`); Q-35..Q-40 respondidas, Q-41..Q-44 abiertas.
-4. 2026-12-01 — R8.3: barrido de leves de `worker.py`, `server.py`, esquema de cola, `jsonschema_lite`, `launcher.py`, `vendor.py` y `doctor.py` (6 commits, 474 tests). Decisiones por confirmar: `doctor` `queue.exists` sin cambiar; `attemptId` cadena|entero|null y `stoppedBy` cadena|entero; huérfano podado emite `cancelled`/`failed` según `cancelRequested`.
-5. 2026-11-29 — R8.2: barrido de `grun/doctor.py`, 5 leves (carreras `busy()`/`holder()` y cola/`worker.lock`, `render` muestra `app`, surrogates sueltos escapados en texto y `--json`, bucle de symlinks o ENOTDIR como `doctor.queue_unreadable`); en la rama, sin revisar.
+1. 2026-12-08 — GVSDealer activado en el repo (`gvsd.enabled`, skills `gvsd-inbox`/`gvsd-send`) sobre el flujo v0.10.2 de `release/0.7`.
+2. 2026-12-06 — R12.5: política de Ollama (`docs/protocol/ollama.md`), aviso de modelos sin titular de `gpu` en `status` y `doctor`, suite aislada del Ollama real; en `main` (PR #23 → `release/0.6` → PR #26).
+3. 2026-12-05 — R12.4: plazas y recursos de la máquina (`grun/slots.py`, `grun hold` con varios recursos, `status` y `doctor`, Q-77); en `main` (PR #22).
+4. 2026-12-05 — R12.1: inventario de ejecución de todos los repos de `Desarrollos` y diseño de la ampliación de `grun` a toda la máquina (ADR 0001, DDD §9, D-18..D-26, roadmap `0.6`/`0.7`); Q-35..Q-40 respondidas, Q-41..Q-44 abiertas.
+5. 2026-12-01 — R8.3: barrido de leves de `worker.py`, `server.py`, esquema de cola, `jsonschema_lite`, `launcher.py`, `vendor.py` y `doctor.py` (6 commits, 474 tests). Decisiones por confirmar: `doctor` `queue.exists` sin cambiar; `attemptId` cadena|entero|null y `stoppedBy` cadena|entero; huérfano podado emite `cancelled`/`failed` según `cancelRequested`.
 
 ## Pendiente
 
