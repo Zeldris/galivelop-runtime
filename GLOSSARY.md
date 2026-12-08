@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.10.0 -->
+<!-- galivelop-workflow v0.10.2 -->
 # Glosario
 
 Vocabulario de galivelop-runtime. Primero van los términos del flujo; el proyecto añade debajo los de su dominio y los

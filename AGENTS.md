@@ -1,9 +1,9 @@
-<!-- galivelop-workflow v0.10.0 -->
+<!-- galivelop-workflow v0.10.2 -->
 # galivelop-runtime — instrucciones para agentes
 
 Este proyecto se trabaja por relevos: una sesión puede acabarse en cualquier momento (tokens, contenedor, cambio de
 cuenta) y la siguiente tiene que seguir **sin perder nada y sin preguntar por dónde iba**. Todo lo de este archivo
-existe para eso. El flujo es Galivelop-workflow v0.10.0; sus scripts están en `.claude/gw/scripts/`, sus skills
+existe para eso. El flujo es Galivelop-workflow v0.10.2; sus scripts están en `.claude/gw/scripts/`, sus skills
 en `.claude/skills/` y su configuración en `.claude/gw.json` (solo la lee `.claude/gw/scripts/config.py`).
 
 ## Al empezar cualquier sesión
@@ -29,9 +29,8 @@ Cada sesión puede correr en un contenedor temporal: **lo que no está subido no
 
 - Commit + push en cada punto estable (check en verde). **Nunca más de 30-45 minutos de trabajo sin subir.** Las tareas grandes
   se parten en pasos pequeños con su propio commit.
-- **La bitácora se actualiza en el mismo commit** que el trabajo que describe, no al final de la sesión.
-- **El estado vive en los archivos, no en la conversación**: el plan dice qué está implementado y la bitácora qué se está
-  haciendo. Una tarea a medias dice qué está hecho y qué falta.
+- **La bitácora se actualiza en el mismo commit** que el trabajo que describe, no al final de la sesión. **El estado vive
+  en los archivos, no en la conversación**; una tarea a medias dice qué está hecho y qué falta.
 - Si hay que parar con algo a medias o en rojo: commit igualmente con `WIP:` al principio del mensaje y, en la bitácora, qué
   falla y por qué. Nunca dejar trabajo solo en local.
 - Push a la rama de trabajo con `bash .claude/gw/scripts/push.sh <rama>` (reintenta si falla por red, `pushRetryDelays`, y da
@@ -39,13 +38,13 @@ Cada sesión puede correr en un contenedor temporal: **lo que no está subido no
   min), sin bucles de espera.
 - **Tras una llamada interrumpida o rechazada, `git status` y `git diff` antes de repetirla**: el cambio puede haberse guardado,
   o incluso subido, y repetirlo lo duplica.
-- Si la persona dice que se para, se para: se sube lo que haya, se deja la bitácora al día y no se sigue con nada más.
-- **Las preguntas a la persona**: lista numerada, cada una con su recomendación (`questions.py add`; un subagente las devuelve a
-  la sesión principal); responde por número y `questions.py answer "5. a, 6. ok"` lo apunta.
+- Si la persona dice que se para, se para: se sube lo que haya y se deja la bitácora al día.
+- **Preguntas a la persona**: lista numerada con su recomendación (`questions.py add`; un subagente las devuelve a la sesión
+  principal); responde por número y `questions.py answer "5. a, 6. ok"` lo apunta.
 - **Al cerrar cada tarea o PR** (y cada fase), con todo subido y la bitácora al día, se pide un `/clear` en una línea, con el
   porqué (el contexto largo es casi todo el gasto); un «Siguiente» tras un cierre se contesta igual.
 - **Al cerrar cada bloque o fase, mira el CI de la última subida** con `python3 .claude/gw/scripts/ci-status.py` (un rojo se lee
-  con `--failed`, no con el registro entero del job). Un CI que no arranca (sin cuota, sin runners) cuenta como rojo: se dice a
+  con `--failed`, no con el registro entero del job; si sigue pendiente, `--wait` en segundo plano espera su resultado). Un CI que no arranca (sin cuota, sin runners) cuenta como rojo: se dice a
   la persona y no se da nada por comprobado en el CI. Entonces vale el check pasado en local sobre el mismo commit (el de
   `.githooks/pre-push`) **solo si la persona lo confirma**, y se dice y se apunta en la bitácora como
   «comprobado solo en local». Un CI que arrancó y falló nunca se sustituye así.
@@ -53,25 +52,24 @@ Cada sesión puede correr en un contenedor temporal: **lo que no está subido no
 ## Comprobar
 
 - **El check del proyecto:** `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`. `.githooks/pre-push` lo corre sobre el commit que se sube a `main` o que
-  cambia el entorno; a otra rama, solo los tests relacionados (`branchCheck`). El CI (`.github/workflows/check.yml`) lo corre
+  cambia el entorno; a otra rama, `full` (`branchCheck`: `related` = solo los tests relacionados, `full` = el check completo). El CI (`.github/workflows/check.yml`) lo corre
   entero en cada pull request y, salvo con `ciOnPush: false`, en cada push fuera de `main`.
 - **Antes de subir a `main`, pásalo con `bash .claude/gw/scripts/check.sh`**: corre el check y, si sale en verde,
   lo apunta; el `pre-push` no lo repite sobre el mismo árbol (`GW_CHECK_CACHE=0` lo desactiva).
 - **Lo comprobable lo hace un script**, no un agente: las skills y guías solo deciden lo que exige criterio. Si una regla se
   sigue rompiendo, se convierte en una comprobación.
-- **Lo que depende de una máquina concreta no se da por probado con tests** (otro sistema operativo, un dispositivo, el equipo
-  de la persona): se apunta como pendiente en el plan, con quién lo comprueba y dónde.
-- Un test nuevo tiene que fallar sin su arreglo:
-  `bash .claude/gw/scripts/red-without-fix.sh "<orden del test>" <archivo-del-arreglo>...`.
+- **Lo que depende de una máquina concreta** (otro sistema operativo, un dispositivo) **no se da por probado con tests**: se
+  apunta como pendiente, con quién lo comprueba y dónde.
+- Un test nuevo falla sin su arreglo: `bash .claude/gw/scripts/red-without-fix.sh "<orden>" <archivo-del-arreglo>...`.
 - Un test que espera un fallo comprueba **el motivo** (el mensaje o la causa), no solo el código de salida: si no, pasa también
   cuando falla por otra razón.
 - `python3 .claude/gw/scripts/doctor.py` dice si el flujo está bien montado, con la orden que arregla cada problema.
 
 ## Mensajes de commit
 
-- Primera línea: qué cambia, en el idioma del proyecto, con los identificadores de las tareas tocadas. Con
-  `commitFormat: "conventional"` en `.claude/gw.json`, en la forma `tipo(id): …` (`feat`, `fix`, `docs`…), y con
-  `commitRefs: true`, un trailer `Refs: <id>` en el último párrafo, antes de `Siguiente:`; lo comprueba `commit-msg`.
+- Primera línea: qué cambia, en el idioma del proyecto, con los ids de las tareas tocadas. Con `commitFormat: "conventional"`
+  (`.claude/gw.json`), `tipo(id): …`; con `commitRefs: true`, un trailer `Refs: <id>` en el último párrafo, antes de
+  `Siguiente:`; lo comprueba `commit-msg`.
 - Cuerpo: qué se hizo, qué queda de esa tarea si no está cerrada, y estado del check.
 - **Última línea: `Siguiente: <próximo paso concreto>`**, en el mismo bloque final que las líneas de atribución, si las hay.
 - El commit con los arreglos de una revisión lleva `Findings: <n aceptados>`, y el de un trabajo que subió de peldaño,
@@ -85,11 +83,6 @@ Cada sesión puede correr en un contenedor temporal: **lo que no está subido no
 
 ## Ramas y `main`
 
-- **Formato de ramas (desde 2026-12-06):** rama de trabajo → pull request → rama de versión `release/<versión>` (la del
-  roadmap, p. ej. `release/0.6`, creada desde `main`) → `main`. Cada tarea abre su PR contra la rama de versión, con la
-  revisión, la retro y la marca de revisión de siempre. **Con el CI en verde se fusiona sin preguntar** (persona, 2026-12-06),
-  salvo el PR `release/<versión>` → `main`, que sube al cerrar la versión (todas sus tareas fusionadas) y **siempre** se
-  pregunta antes de fusionarlo.
 - Se trabaja en la rama que indique la bitácora (o la que asigne la sesión, que se apunta en la bitácora nada más empezar).
 - **Cada sesión, su propia rama**: dos sesiones a la vez nunca suben a la misma rama. Si la rama de la bitácora ya la usa otra
   sesión, crea `claude/<tema>` desde ella y escribe solo en tu parte de la bitácora. Lo tuyo vuelve por `git merge` antes de ir
@@ -98,6 +91,11 @@ Cada sesión puede correr en un contenedor temporal: **lo que no está subido no
   mitad de tarea y se cierra con `python3 .claude/gw/scripts/handoff.py close-row <rama>` en el último commit antes de su PR; no
   edites a mano la de otra rama.
 - Merge, nunca rebase: las ramas están subidas.
+- **Formato de ramas (desde 2026-12-06):** rama de trabajo → pull request → rama de versión `release/<versión>` (la del
+  roadmap, p. ej. `release/0.6`, creada desde `main`) → `main`. Cada tarea abre su PR contra la rama de versión, con la
+  revisión, la retro y la marca de revisión de siempre. **Con el CI en verde se fusiona sin preguntar** (persona, 2026-12-06),
+  salvo el PR `release/<versión>` → `main`, que sube al cerrar la versión (todas sus tareas fusionadas) y **siempre** se
+  pregunta antes de fusionarlo.
 - **A `main` solo con confirmación de la persona**, y se apunta en la bitácora. Según `pushToProtected` de
   `.claude/gw.json`, se sube directo (`direct`: `.githooks/pre-push` pide la marca de revisión) o por pull request (`pr`: un
   gancho de Claude Code pide la marca antes de crearlo o fusionarlo; un push directo la sigue pidiendo).
@@ -113,7 +111,6 @@ Cada sesión puede correr en un contenedor temporal: **lo que no está subido no
 ## Antes de ir a `main`: tres fases
 
 Nunca sobre trabajo ya fusionado.
-
 1. **Código:** `git fetch origin main` y revisión del diff contra `origin/main` con todos los
    hallazgos (en Claude Code, `/code-review --max-findings all`), con el criterio de `REVIEW.md`. Arreglos con commit y subidos:
    lo grave o medio y lo que el propio arreglo rompe; lo leve se apunta como pendiente en la bitácora y no vuelve a revisarse en
@@ -143,13 +140,12 @@ Nunca sobre trabajo ya fusionado.
 skill `gw-orchestrate-dealer` (y los modelos que elija la skill `gw-selector`) sin preguntar cada vez; la sesión principal
 planea, decide y revisa. Esta línea es la autorización que piden las instrucciones del propio agente.
 
-- Cada subagente recibe un encargo: objetivo, rutas, restricciones, el check que debe pasar y qué tiene que devolver.
-- Otros repositorios se leen con un subagente que devuelve un resumen con rutas; desde aquí nunca se modifican.
+- Cada subagente recibe un encargo: objetivo, rutas, restricciones, el check que debe pasar y qué devuelve. Otros
+  repositorios se leen con un subagente que devuelve un resumen con rutas; nunca se modifican desde aquí.
 
 ## Reglas del proyecto
 
-<!-- Las rellena el proyecto: stack, cómo se arranca, lo que nunca se hace, reglas del dominio, dónde está cada cosa.
-     Breve; una regla comprobable se convierte en un script. -->
+<!-- Las rellena el proyecto: stack, arranque, lo que nunca se hace, reglas del dominio, dónde está cada cosa. Breve. -->
 
 - Instalar: —.
 - _(por rellenar)_
