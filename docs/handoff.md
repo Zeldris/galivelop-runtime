@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/peticiones-gvsd-2` (desde `origin/release/0.7`, 2026-12-08). Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md); versión en curso: `release/0.7`. |
-| **Fase / tarea** | 0.7: segunda revisión de lo que `grun` necesita de otros repos (2026-12-08): 3 mensajes nuevos (gmod, client-center, shared-dealer) y D-7 añadida al Hilo de P-pr8qdt; lista en «Peticiones abiertas». La primera (14 mensajes) está en `release/0.7` por el PR #30. Compactaciones: 0 de 1. |
+| **Fase / tarea** | 0.7: segunda revisión de lo que `grun` necesita de otros repos (2026-12-08): 3 mensajes nuevos (gmod, client-center, shared-dealer) y D-7 añadida al Hilo de P-pr8qdt; lista en «Peticiones abiertas». Retro aprobada (R1, R2 aplicadas; R3 al flujo, P-qga42k). En `release/0.7` por el PR #31 (`f6b08b3`, CI en verde, 2026-12-08); la primera (14 mensajes), por el PR #30. Compactaciones: 0 de 1. |
 | **Último punto estable** | En `main`: 0.6 (R12.5, PR #23 → `release/0.6` → PR #26, `bb11404`). |
-| **Siguiente paso** | Retro aprobada (R1 y R2 aplicadas, R3 enviada al flujo como P-qga42k): `reviewed.sh`, PR de `claude/peticiones-gvsd-2` a `release/0.7` y fusionar con el CI en verde. Luego, la siguiente tarea de 0.7 (`roadmap.py list`), en rama nueva desde `origin/release/0.7`, con PR a `release/0.7`. Al empezar cada sesión, `gvsd inbox`: comprobar y cerrar (`gvsd close <id>`) las Entregas de «Peticiones abiertas». Pendiente: R13.3 y R13.4, test inestable, instalador con Freya, `discover -s tests -t .` (`pending.md`). |
+| **Siguiente paso** | Siguiente tarea de 0.7 (`roadmap.py list`), en rama nueva desde `origin/release/0.7`, con PR a `release/0.7`. Al empezar cada sesión, `gvsd inbox`: comprobar y cerrar (`gvsd close <id>`) las Entregas de «Peticiones abiertas». Pendiente: R13.3 y R13.4, test inestable, instalador con Freya, `discover -s tests -t .` (`pending.md`). |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (731 tests, 2026-12-08, sobre el merge con `release/0.7`). |
 
 ## Autoría
@@ -56,7 +56,7 @@ Sin Repo: `Desarrollos/scripts/abrir-opencode.sh` sigue con `OLLAMA_KEEP_ALIVE=-
 
 ## Hecho (5 últimas)
 
-1. 2026-12-08 — Segunda revisión de lo que `grun` necesita de otros repos (los 8 repos de gvsd sin mensajes, el inventario «Sin revisar» y las cuotas): P-gx3rbe (gmod), A-ha6cm0 (client-center), P-r0td7b (shared-dealer) y D-7 en el Hilo de P-pr8qdt. Nadie tiene contador de cuota (WMF y VeriNews solo reaccionan al 429): es la entrada de R13.1.
+1. 2026-12-08 — Segunda revisión de lo que `grun` necesita de otros repos (los 8 repos de gvsd sin mensajes, el inventario «Sin revisar» y las cuotas): P-gx3rbe (gmod), A-ha6cm0 (client-center), P-r0td7b (shared-dealer) y D-7 en el Hilo de P-pr8qdt; en `release/0.7` por el PR #31. Nadie tiene contador de cuota (WMF y VeriNews solo reaccionan al 429): es la entrada de R13.1.
 2. 2026-12-08 — Peticiones de gvsd a 12 repos con lo que `grun` necesita (tareas externas de 0.2-0.6 y propuestas al flujo) y regla de enviarlas al momento (`.claude/gw/retro.md`); en `release/0.7` por el PR #30.
 3. 2026-12-08 — GVSDealer activado en el repo (`gvsd.enabled`, skills `gvsd-inbox`/`gvsd-send`) sobre el flujo v0.10.2; en `release/0.7` por el PR #29.
 4. 2026-12-06 — R12.5: política de Ollama (`docs/protocol/ollama.md`), aviso de modelos sin titular de `gpu` en `status` y `doctor`, suite aislada del Ollama real; en `main` (PR #23 → `release/0.6` → PR #26).
