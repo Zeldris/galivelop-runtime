@@ -86,20 +86,20 @@ copia de `machine_lock.py`» no tiene objeto y la prueba de gimg de la versión 
 
 **Tareas externas** (las hace cada repo, no `grun`; Q-44: cuando la pieza de `grun` está en `main`, la persona abre una sesión en ese repo con el texto de su
 tarea externa):
-- **gimg:** tomar `gpu` (R2, D-17: sigue sin hacer en su `main`); con R12.3, registrarse.
+- **gimg:** tomar `gpu` (R2, D-17: sigue sin hacer en su `main`); con R12.3, registrarse. Petición P-9b9n0p.
 - **gdev:** bancos, tareas y `llama-server` dentro de `grun hold gpu` (o con `grun` vendorizado); su unidad de Ollama,
-  única de la máquina (D-24, Q-41).
+  única de la máquina (D-24, Q-41). Petición P-mvh8ye.
 - **WMF:** `ollamaQueue.ts` y la cola de embeddings por `grun.lock/1` o `grun hold gpu` (R5, D-3);
-  `image-generator/scripts/generar.sh` con `grun hold gpu --evict-ollama`.
-- **GVE:** pasar del puerto 8765, que es de gvoice, a otro (8766, por ejemplo; Q-42); pasar por `gpu` cuando llame a Ollama.
-- **gworld:** comprobar que su copia de `grun.lock/1` cumple el protocolo, o vendorizar `grun`.
-- **Instalador-WMF-Tarkor:** usar el Ollama de la máquina cuando ya existe y no levantar un segundo (D-24, Q-41).
+  `image-generator/scripts/generar.sh` con `grun hold gpu --evict-ollama`. Petición P-m02eeb.
+- **GVE:** pasar del puerto 8765, que es de gvoice, a otro (8766, por ejemplo; Q-42); pasar por `gpu` cuando llame a Ollama. Petición P-23zqj4.
+- **gworld:** comprobar que su copia de `grun.lock/1` cumple el protocolo, o vendorizar `grun`. Petición P-4tkdph.
+- **Instalador-WMF-Tarkor:** usar el Ollama de la máquina cuando ya existe y no levantar un segundo (D-24, Q-41). Petición P-6mrwj2.
 - **`scripts/abrir-opencode.sh`** (en `Desarrollos`, fuera de los repos): quitar `OLLAMA_KEEP_ALIVE=-1` y no arrancar
-  otro Ollama (D-24, Q-41).
+  otro Ollama (D-24, Q-41). Sin repo: lo cambia la persona.
 - **Galivelop-workflow:** sumar el gasto de Claude Code de todos los repos (D-26, Q-43); el check pesado dentro de
-  `grun hold cpu`, cuando exista R12.4 (opcional).
-- **ADE (T18, T27) y GVTerm (T23):** leer `grun status --json`.
-- **forge:** su `QueuePort` y su `MachinePort` sobre `grun` cuando tenga código.
+  `grun hold cpu`, cuando exista R12.4 (opcional). Petición P-eqgdxr.
+- **ADE (T18, T27) y GVTerm (T23):** leer `grun status --json`. Peticiones P-pqw2yy (ADE) y P-wttvg0 (GVTerm).
+- **forge:** su `QueuePort` y su `MachinePort` sobre `grun` cuando tenga código. Aviso A-yw2cz3.
 
 ## `0.7` «Cuotas» (R13)
 

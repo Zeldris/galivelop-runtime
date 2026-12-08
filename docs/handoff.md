@@ -11,7 +11,7 @@
 | **Rama** | `claude/peticiones-gvsd` (desde `claude/gvsd`, que ya está en `release/0.7` por el PR #29, 2026-12-08). Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md); versión en curso: `release/0.7`. |
 | **Fase / tarea** | 0.7: Peticiones de gvsd a otros repos con lo que `grun` necesita de ellos (13 mensajes, 2026-12-08; lista en «Peticiones abiertas»). GVSDealer ya en `release/0.7` (PR #29). Compactaciones: 0 de 1. |
 | **Último punto estable** | En `main`: 0.6 (R12.5, PR #23 → `release/0.6` → PR #26, `bb11404`). |
-| **Siguiente paso** | Retro `docs/records/retro-2026-12-08-peticiones-gvsd.md` presentada a la persona (P1 proyecto, P2 flujo), a la espera de su decisión; con ella: `**Estado:**`, aplicar lo aprobado, `reviewed.sh`, PR a `release/0.7` y fusionar con el CI en verde. Revisión de fase 1 hecha (diff solo de documentos, sin hallazgos). Luego, la siguiente tarea de 0.7 (`roadmap.py list`). Al empezar cada sesión, `gvsd inbox`: cerrar las Entregas de «Peticiones abiertas». Pendiente: R13.3 y R13.4, test inestable, instalador con Freya, `discover -s tests -t .` (`pending.md`). |
+| **Siguiente paso** | Retro aprobada (P1 aplicada en `.claude/gw/retro.md`, P2 enviada como P-bx0hdb): `reviewed.sh`, PR de `claude/peticiones-gvsd` a `release/0.7` y fusionar con el CI en verde. Luego, la siguiente tarea de 0.7 (`roadmap.py list`). Al empezar cada sesión, `gvsd inbox`: cerrar las Entregas de «Peticiones abiertas». Pendiente: R13.3 y R13.4, test inestable, instalador con Freya, `discover -s tests -t .` (`pending.md`). |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (731 tests, 2026-12-08, sobre el merge con `release/0.7`). |
 
 ## Autoría
@@ -42,6 +42,7 @@ Enviadas el 2026-12-08 desde este repo; se cierran con `gvsd close <id>` tras co
 | P-wttvg0 | terminal | T23 lee también `grun status --json` | R12.3 |
 | P-1xkevx | gart | Namespace `grun` actualizado con los esquemas vigentes | validación con gart |
 | P-pr8qdt | voice-generator | Volver a vendorizar `grun` desde 0.6 y registrar el servidor | R3, R12.3 |
+| P-bx0hdb | gw | Skill `retro`: con gvsd, enviar las propuestas generales aprobadas | retro de las Peticiones (P2) |
 | A-yw2cz3 | forge (Aviso) | `grun` 0.6 en `main`: ya existe lo que esperan `MachinePort` y `QueuePort` | D-4 |
 
 Sin Repo: `Desarrollos/scripts/abrir-opencode.sh` sigue con `OLLAMA_KEEP_ALIVE=-1` y arranca su propio Ollama

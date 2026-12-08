@@ -1,6 +1,6 @@
 # Retro 2026-12-08 — Peticiones de gvsd a otros repos (`claude/peticiones-gvsd`)
 
-**Estado:** pendiente de decisión de la persona.
+**Estado:** aprobada por la persona el 2026-12-08 (P1, P2). P1 aplicada en `.claude/gw/retro.md`; P2 enviada al flujo con gvsd (P-bx0hdb).
 
 ## Medida (gw-opt-tokens)
 
@@ -41,4 +41,4 @@ cosecha.
 
 ## For Galivelop-workflow
 
-- P2: skill `retro`, con `gvsd.enabled`, envía las propuestas generales aprobadas con `gvsd send` y apunta el id.
+- P2: skill `retro`, con `gvsd.enabled`, envía las propuestas generales aprobadas con `gvsd send` y apunta el id. Enviada: P-bx0hdb.
