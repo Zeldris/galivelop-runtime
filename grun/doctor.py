@@ -10,9 +10,10 @@ import argparse
 import json
 import re
 import sys
+import time
 from pathlib import Path
 
-from . import fsutil, i18n, paths, registry, slots
+from . import fsutil, i18n, paths, quota, registry, slots
 from .errors import GrunError
 
 STATES = ("queued", "running", "done", "failed", "cancelled")  # as in `queue.STATES`
@@ -77,6 +78,22 @@ def _running(entries) -> list:
     return sorted(e["id"] for e in entries or () if e["state"] == "running")
 
 
+def _quotas(now=None) -> tuple:
+    """``(problems, warnings)`` of the quota limits: a broken ``quotas.json`` (or table) is ``doctor.bad_quotas``
+    (``path``, ``field``); a limit checked more than `quota.STALE_DAYS` days ago is the warning
+    ``doctor.quota_stale`` (``name``, ``unit``, ``window``, ``checked``), which never changes the exit code. A pure
+    read."""
+    try:
+        known = quota.limits()
+    except GrunError as exc:
+        return [{"code": "doctor.bad_quotas", "params": {"path": exc.params.get("path"),
+                                                         "field": exc.params.get("field")}}], []
+    t = time.time() if now is None else now
+    return [], [{"code": "doctor.quota_stale", "params": {"name": name, "unit": limit["unit"],
+                                                          "window": limit["window"], "checked": limit["checked"]}}
+                for name in sorted(known) for limit in known[name] if quota._stale(limit["checked"], t)]
+
+
 def diagnose(data, *, app: str | None = None) -> dict:
     """The state of the machine lock, the queue of `data`, its orphans, its locks, the resources and Ollama, with the
     ``problems`` and the ``warnings`` (Ollama with models and ``gpu`` free, D-24: never a problem, Q-80). A pure
@@ -129,6 +146,9 @@ def diagnose(data, *, app: str | None = None) -> dict:
                  for name, res in resources.items() if name != "gpu" for s in res["slots"]
                  if s["busy"] is None and s["slot"] < res["capacity"]]  # above it: grun hold never uses it (Q-77)
     problems += [{"code": "doctor." + f["code"], "params": f["params"]} for f in found + registry.findings()]
+    bad, stale = _quotas()
+    problems += bad
+    warnings += stale
     return {"app": app, "machine": machine, "queue": queue, "orphans": orphans, "locks": locks,
             "resources": resources, "ollama": ollama, "problems": problems, "warnings": warnings}
 

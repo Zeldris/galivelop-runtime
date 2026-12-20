@@ -53,6 +53,8 @@ class SchemaTests(unittest.TestCase):
             ("oneOf", {"oneOf": [{"type": "string"}, {"type": "string"}]}, "x", "matches 2 of the oneOf"),
             ("oneOf", {"oneOf": [{"type": "string"}, {"type": "null"}]}, 3, "matches 0 of the oneOf"),
             ("items", {"items": {"type": "integer"}}, [1, "a"], "$[1]: 'a' is not of type integer"),
+            ("additionalProperties", {"properties": {"a": {}}, "additionalProperties": {"type": "integer"}},
+             {"a": "x", "b": "y"}, "$.b: 'y' is not of type integer"),
         ]
         for name, schema, value, text in cases:
             found = js.errors(value, schema, root)
