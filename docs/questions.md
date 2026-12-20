@@ -824,28 +824,64 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-92
 - Refs: R13.1
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: R13.1 ronda 2: ¿la tabla de serie se llena ya en R13.1 con los seis proveedores de WMF, buscados en fuentes primarias, y va dentro del paquete grun para viajar con las copias vendorizadas?
 - Recommendation: sí: los seis de WMF (Cerebras, Mistral, SambaNova, Cloudflare, Gemini, Groq), nivel gratuito, buscados en fuentes primarias con la skill research por un subagente; la tabla va dentro del paquete (grun/quota_limits.json) para que viaje con las copias vendorizadas
+- Answer: ok
+- Answered: 2026-12-20
 
 ## Q-93
 - Refs: R13.1
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: R13.1 ronda 2: ¿un nombre de cuota sin límites (ni en la tabla ni en quotas.json) es un error quota.unknown, y no un contador sin límite?
 - Recommendation: falla con quota.unknown: un nombre mal escrito contaría sin límite y nadie se enteraría; la persona añade el suyo en quotas.json
+- Answer: ok
+- Answered: 2026-12-20
 
 ## Q-94
 - Refs: R13.1
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: R13.1 ronda 2: ¿las cuotas se ven en grun quota status y en grun status --json, y las esperas de take --wait se apuntan como las demás esperas?
 - Recommendation: sí: grun quota status [nombre] [--json] y una sección quotas en grun status --json (usado y límite por ventana, block vigente, límites caducados); una espera de take --wait se apunta como grun.wait/0 con resource quota:<nombre>
+- Answer: ok
+- Answered: 2026-12-20
 
 ## Q-95
 - Refs: R13.1
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: R13.1 ronda 2: ¿códigos de salida de grun quota take: 0 concedido, 75 agotado o bloqueado, 125 cualquier otro fallo de grun, como grun hold?
 - Recommendation: sí: 0 concedido; 75 agotado o bloqueado (temporal, con retry_after en el JSON), el mismo que el tiempo agotado de grun hold; 125 cualquier otro fallo de grun (quota.too_big, quota.unknown, quota.bad_limits, uso)
+- Answer: ok
+- Answered: 2026-12-20
+
+## Q-96
+- Refs: R13.1
+- Status: open
+- Asked: 2026-12-20
+- Question: R13.1 ronda 3: la búsqueda (docs/research/quota-limits.md) solo da límites del nivel gratuito de Cerebras y Cloudflare; Gemini y Groq los enseñan en la consola de la cuenta, Mistral no tiene API gratuita y SambaNova ya no lista DeepSeek-V3.1. ¿La tabla de serie trae solo lo de fuente primaria y el resto lo escribe la persona en quotas.json?
+- Recommendation: sí: la tabla trae solo lo de fuente primaria (Cerebras gpt-oss-120b y el día de Cloudflare), contrastado por la sesión con las páginas antes del tramo C; Gemini y Groq los copia la persona de su consola a quotas.json; Mistral y SambaNova sin entrada
+
+## Q-97
+- Refs: R13.1
+- Status: open
+- Asked: 2026-12-20
+- Question: R13.1 ronda 3: Cloudflare cuenta en neurons (10 000 al día, 00:00 UTC). ¿Se escribe en tokens con la tarifa de salida, sin añadir una unidad neurons?
+- Recommendation: sin unidad nueva: el límite diario de Cloudflare se escribe en tokens con la tarifa de salida (10 000 neurons ≈ 48 800 tokens, la más cara: nunca se pasa), ventana fija a las 00:00 UTC y el cálculo en source
+
+## Q-98
+- Refs: R13.1
+- Status: open
+- Asked: 2026-12-20
+- Question: R13.1 ronda 3: ¿se manda a WMF un Aviso de gvsd con lo que encontró la búsqueda (Mistral sin API gratuita, DeepSeek-V3.1 fuera de SambaNova)?
+- Recommendation: sí: Aviso de gvsd a WMF con docs/research/quota-limits.md: Mistral sin API gratuita (402), DeepSeek-V3.1 fuera de SambaNova y gemini-flash-latest sin modelo fijo
+
+## Q-99
+- Refs: R13.1
+- Status: open
+- Asked: 2026-12-20
+- Question: R13.1 ronda 3: con la tabla casi vacía, ¿el cliente de referencia (R13.2) trata un 125 (quota.unknown, quota.bad_limits) como sin grun: avisa y sigue?
+- Recommendation: sí: 125 (quota.unknown, quota.bad_limits) avisa y sigue, como sin grun instalado; solo 75 hace pasar al siguiente proveedor
