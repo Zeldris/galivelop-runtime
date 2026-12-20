@@ -860,28 +860,36 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-96
 - Refs: R13.1
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: R13.1 ronda 3: la búsqueda (docs/research/quota-limits.md) solo da límites del nivel gratuito de Cerebras y Cloudflare; Gemini y Groq los enseñan en la consola de la cuenta, Mistral no tiene API gratuita y SambaNova ya no lista DeepSeek-V3.1. ¿La tabla de serie trae solo lo de fuente primaria y el resto lo escribe la persona en quotas.json?
 - Recommendation: sí: la tabla trae solo lo de fuente primaria (Cerebras gpt-oss-120b y el día de Cloudflare), contrastado por la sesión con las páginas antes del tramo C; Gemini y Groq los copia la persona de su consola a quotas.json; Mistral y SambaNova sin entrada
+- Answer: ok
+- Answered: 2026-12-20
 
 ## Q-97
 - Refs: R13.1
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: R13.1 ronda 3: Cloudflare cuenta en neurons (10 000 al día, 00:00 UTC). ¿Se escribe en tokens con la tarifa de salida, sin añadir una unidad neurons?
 - Recommendation: sin unidad nueva: el límite diario de Cloudflare se escribe en tokens con la tarifa de salida (10 000 neurons ≈ 48 800 tokens, la más cara: nunca se pasa), ventana fija a las 00:00 UTC y el cálculo en source
+- Answer: ok
+- Answered: 2026-12-20
 
 ## Q-98
 - Refs: R13.1
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: R13.1 ronda 3: ¿se manda a WMF un Aviso de gvsd con lo que encontró la búsqueda (Mistral sin API gratuita, DeepSeek-V3.1 fuera de SambaNova)?
 - Recommendation: sí: Aviso de gvsd a WMF con docs/research/quota-limits.md: Mistral sin API gratuita (402), DeepSeek-V3.1 fuera de SambaNova y gemini-flash-latest sin modelo fijo
+- Answer: ok
+- Answered: 2026-12-20
 
 ## Q-99
 - Refs: R13.1
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: R13.1 ronda 3: con la tabla casi vacía, ¿el cliente de referencia (R13.2) trata un 125 (quota.unknown, quota.bad_limits) como sin grun: avisa y sigue?
 - Recommendation: sí: 125 (quota.unknown, quota.bad_limits) avisa y sigue, como sin grun instalado; solo 75 hace pasar al siguiente proveedor
+- Answer: ok
+- Answered: 2026-12-20
