@@ -177,6 +177,23 @@ class FixedTests(QuotaBase):
         self.exhausted(now=utc(2026, 10, 25, 22, 59, 59))
         self.assertTrue(quota.take("a", now=utc(2026, 10, 25, 23, 0))["granted"])
 
+    def test_a_clock_that_goes_back_does_not_reopen_the_day(self):
+        # 3 a day from 00:00 UTC: 2 on day D, 1 with the clock a day behind, then D again: no more than 3 on D.
+        self.quotas({"a": [lim(window=86400, top=3, reset={"at": "00:00", "tz": "UTC"})]})
+        day = utc(2026, 12, 20)
+        quota.take("a", now=day + 10 * 3600)
+        quota.take("a", now=day + 10 * 3600 + 60)
+        behind = day - 86400 + 10 * 3600
+        self.assertTrue(quota.take("a", now=behind)["granted"])  # the 3rd of the window of D, already started
+        self.assertEqual(self.state_of()["limits"]["requests/86400"], {"start": day, "used": 3})
+        params = self.exhausted(now=behind)
+        self.assertEqual((params["reason"], params["retry_after"]), ("limit", day + 86400 - behind))
+        self.assertEqual(self.used(now=behind), [3])
+        params = self.exhausted(now=day + 11 * 3600)
+        self.assertEqual((params["reason"], params["retry_after"]), ("limit", 13 * 3600))
+        self.assertEqual(self.used(now=day + 11 * 3600), [3])
+        self.assertTrue(quota.take("a", now=day + 86400)["granted"])  # D+1 starts from zero
+
 
 class TakeTests(QuotaBase):
     def test_tokens_are_charged_and_recorded_without_a_tokens_limit(self):
@@ -540,6 +557,16 @@ class LimitsTests(QuotaBase):
     def test_two_limits_with_the_same_unit_and_window(self):
         self.bad("quotas.ok.limits[1]", {"ok": [lim(top=3), lim(top=5)]})
 
+    def test_limits_whose_state_could_not_be_read_back(self):
+        # Worst case of the state, as written, within STATE_BUDGET (3/4 of MAX_STATE_BYTES): two weekly sliding
+        # limits fit (and a fixed one), a third one does not; nor do eight sliding ones of an hour in 1 s buckets.
+        weekly = [lim(window=604800), lim(unit="tokens", window=604800)]
+        self.quotas({"ok": weekly + [lim(unit="tokens", window=86400, reset={"at": "00:00", "tz": "UTC"})]})
+        self.assertEqual(len(quota.limits()["ok"]), 3)
+        self.assertLessEqual(quota._state_bytes(quota.limits()["ok"]), quota.STATE_BUDGET)
+        self.bad("quotas.ok.limits", {"ok": weekly + [lim(window=604740)]})
+        self.bad("quotas.ok.limits", {"ok": [lim(window=w) for w in range(3600, 3600 - 8, -1)]})
+
     def test_one_bad_entry_stops_every_quota(self):
         self.bad("quotas.zz.limits[0].max", {"ok": [lim()], "zz": [lim(top=0)]})
 
@@ -680,6 +707,35 @@ class StateTests(QuotaBase):
         quota.block("a", 50, now=T0)
         data = self.state_of()
         self.assertEqual((data["blocked_until"], data["reset_at"]), (T0 + 50, T0))
+
+    def test_a_week_of_buckets_is_read_back(self):
+        # Two weekly limits charged once a minute for a week: 10081 buckets of 60 s each. Written indented the file
+        # passed MAX_STATE_BYTES, read back as corrupt, and the quota was granted again whole.
+        self.quotas({"a": [lim(window=604800, top=100000), lim(unit="tokens", window=604800, top=10 ** 9)]})
+        first = T0 - 604800
+        buckets = [[t, 1] for t in range(first, T0, 60)]
+        self.assertEqual(len(buckets), 10080)
+        data = self.good(limits={"requests/604800": {"buckets": buckets},
+                                 "tokens/604800": {"buckets": [[t, 1000] for t, _ in buckets]}},
+                         spent={"requests": 10080, "tokens": 10080000})
+        self.path.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
+        self.assertTrue(quota.take("a", tokens=1000, now=T0)["granted"])  # bucket 10081
+        self.assertLess(self.path.stat().st_size, quota.MAX_STATE_BYTES)
+        seen = quota.status(now=T0)
+        self.assertEqual((seen["quotas"]["a"]["state_reset"], seen["warnings"]), (False, []))
+        self.assertEqual([row["used"] for row in seen["quotas"]["a"]["limits"]], [10081, 10081000])
+        self.assertEqual(len(self.state_of()["limits"]["requests/604800"]["buckets"]), 10081)
+
+    def test_a_state_too_big_to_read_back_is_not_written(self):
+        path = paths.quota_state_path("b")
+        records = {"requests/604800": {"buckets": [[T0 + i, 10 ** 12] for i in range(quota.MAX_STATE_BYTES // 20)]}}
+        state = quota._empty("b")
+        with self.assertRaises(GrunError) as cm:
+            quota._write_state("b", state, records)
+        self.assert_code(cm, "quota.unavailable")
+        self.assertIn("more than %d" % quota.MAX_STATE_BYTES, cm.exception.params["reason"])
+        self.assertFalse(path.exists())
+        self.assertEqual([p.name for p in path.parent.iterdir()], [])  # no temporary file left
 
 
 class StatusTests(QuotaBase):

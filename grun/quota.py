@@ -43,6 +43,13 @@ LIMITS_SCHEMA = "grun.quotas/0"
 UNITS = ("requests", "tokens")
 MAX_LIMITS_BYTES = 64 * 1024
 MAX_STATE_BYTES = 1024 * 1024  # a 1 h window in 1 s buckets alone may need thousands of them (more than 64 KiB)
+# Worst case of the state a quota's limits can need (`_state_bytes`), as written (compact): a bucket ``[t,n],`` with
+# an 11-digit date and a 16-digit count, a record with its key, and the rest of the file. A definition whose worst
+# case passes `STATE_BUDGET` is ``quota.bad_limits``: its state could not be read back and the quota would be reset.
+BUCKET_BYTES = 32
+RECORD_BYTES = 80
+STATE_OVERHEAD = 1024
+STATE_BUDGET = MAX_STATE_BYTES * 3 // 4  # a margin on top of the worst case
 MAX_DEPTH = 16  # the valid files are 6 levels deep at most
 MAX_WINDOW = 7 * 86400
 FIXED_WINDOW = 86400
@@ -192,6 +199,17 @@ def _key(limit) -> str:
     return "%s/%d" % (limit["unit"], limit["window"])
 
 
+def _state_bytes(found) -> int:
+    """The most bytes the state of a quota with the limits `found` can take: ``window/grain + 1`` buckets for a
+    sliding limit (those still, even partly, inside the window), one record for a fixed one."""
+    total = STATE_OVERHEAD
+    for limit in found:
+        total += RECORD_BYTES
+        if limit["reset"] is None:
+            total += (limit["window"] // _grain(limit["window"]) + 1) * BUCKET_BYTES
+    return total
+
+
 def _validate(data) -> dict:
     """``{name: [limit]}`` from a ``grun.quotas/0`` object, or `_Invalid`."""
     if not isinstance(data, dict):
@@ -217,6 +235,8 @@ def _validate(data) -> dict:
                 raise _Invalid(at)
             seen.add(_key(limit))
             found.append(limit)
+        if _state_bytes(found) > STATE_BUDGET:  # each quota has its own state file
+            raise _Invalid(where + ".limits")
         out[name] = found
     return out
 
@@ -297,7 +317,11 @@ def _current(limit, record, now) -> tuple:
     start, end = _period(limit["reset"], now)
     used = 0
     stored = record.get("start")
-    if stored is not None and (stored == start or start < stored <= now + window):  # a later start: clock went back
+    if stored is not None and start < stored <= now + window:
+        # The clock went back: the window already started stays (with what was used in it) until the clock passes it,
+        # or going forward again would find it empty and grant `max` again.
+        return {"start": stored, "used": record["used"]}, _period(limit["reset"], stored)[1]
+    if stored == start:
         used = record["used"]
     return {"start": start, "used": used}, end
 
@@ -404,8 +428,14 @@ def _write_state(name: str, state: dict, records: dict) -> None:
     data = {"schema": STATE_SCHEMA, "name": name, "limits": records, "blocked_until": state["blocked_until"],
             "spent": state["spent"], "reset_at": state["reset_at"], "updated": _now_text()}
     path = paths.quota_state_path(name)
+    # Compact: indented, a week of 60 s buckets in two limits passes `MAX_STATE_BYTES` and would read back as corrupt.
+    text = json.dumps(data, separators=(",", ":"), sort_keys=True, ensure_ascii=False) + "\n"
+    size = len(text.encode("utf-8"))
+    if size > MAX_STATE_BYTES:  # `_validate` keeps it below; never write what `_read_state` would throw away
+        raise GrunError("quota.unavailable", path=str(path),
+                        reason="state of %d bytes, more than %d" % (size, MAX_STATE_BYTES))
     try:
-        fsutil.write_json(path, data, mode=0o600)
+        fsutil.write_text(path, text, mode=0o600)
     except OSError as exc:
         raise GrunError("quota.unavailable", path=str(path), reason=exc.strerror or str(exc))
 
