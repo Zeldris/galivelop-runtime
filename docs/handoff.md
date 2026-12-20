@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/r13-1-quota` (desde `origin/release/0.7`, `f6b08b3`, 2026-12-09), PR a `release/0.7`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | 0.7: R13.1 (`grun.quota/1`) en diseño con `grilling` (Opus high): Q-83 a Q-95 respondidas (todo lo recomendado); ficha `docs/tasks/R13.1.md` y D-25 cerrada en el DDD. Ronda 3 (Q-96 a Q-99, la tabla solo con fuente primaria) respondida: diseño cerrado. Aviso A-zh058g a WMF. Siguiente: tramo A a un worker `opus`. Datos de WMF: sin límites escritos, no lee `usage` ni `retry-after`, ante un 429 pasa al siguiente proveedor, un modelo fijo por proveedor, `max_tokens` fijo, solo `fetch`. Buzón de gvsd (2026-12-20): P-9b9n0p, P-pr8qdt y P-gx3rbe comprobadas y cerradas. Presupuesto de compactaciones: 1. Compactaciones: 0 de 1. |
+| **Fase / tarea** | 0.7: R13.1 (`grun.quota/1`), diseño cerrado (Q-83 a Q-99, todo lo recomendado; ficha `docs/tasks/R13.1.md`, D-25). Tramo A hecho (`grun/quota.py`, esquemas, 88 tests; unido en `533ab53`). Para el tramo B: el registro de espera usa `resource: "quota:<nombre>"` y `grun.wait/0` y `status._waits` no admiten `:` (ampliarlos). Aviso A-zh058g a WMF. Buzón de gvsd (2026-12-20): P-9b9n0p, P-pr8qdt y P-gx3rbe cerradas. Presupuesto de compactaciones: 1. Compactaciones: 1 de 1. |
 | **Último punto estable** | En `main`: 0.6 (R12.5, PR #23 → `release/0.6` → PR #26, `bb11404`). |
-| **Siguiente paso** | R13.1 en esta rama (`merge-main.py` y la skill `gw-selector` al empezar), con PR a `release/0.7`. Al empezar cada sesión, `gvsd inbox`: comprobar y cerrar (`gvsd close <id>`) las Entregas de «Peticiones abiertas». Pendiente: R13.3 y R13.4, test inestable, instalador con Freya, `discover -s tests -t .` (`pending.md`). |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (731 tests, 2026-12-08, sobre el merge con `release/0.7`). |
+| **Siguiente paso** | Revisión del bloque del tramo A (`/code-review` del diff desde `bb11404`, en un subagente limpio, con `Findings:`), luego tramo B de R13.1 (CLI `grun quota`, `status`, `doctor`, protocolo, GLOSSARY) y tramo C (tabla con los límites de `docs/research/quota-limits.md`); PR a `release/0.7`. Al empezar cada sesión, `gvsd inbox`. Pendiente: R13.3 y R13.4, test inestable, instalador con Freya, `discover -s tests -t .` (`pending.md`). |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (817 tests, 2026-12-20, tramo A de R13.1). |
 
 ## Autoría
 
