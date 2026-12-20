@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.10.2 -->
+<!-- galivelop-workflow v0.11.0 -->
 # Bitácora (traspaso)
 
 > Léela entera al empezar cualquier sesión. Lo que no está subido no existe: commit + push en cada punto estable,
@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/peticiones-gvsd-2` (desde `origin/release/0.7`, 2026-12-08). Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md); versión en curso: `release/0.7`. |
-| **Fase / tarea** | 0.7: segunda revisión de lo que `grun` necesita de otros repos (2026-12-08): 3 mensajes nuevos (gmod, client-center, shared-dealer) y D-7 añadida al Hilo de P-pr8qdt; lista en «Peticiones abiertas». La primera (14 mensajes) está en `release/0.7` por el PR #30. Compactaciones: 0 de 1. |
+| **Rama** | `claude/gw-update-0.11.0` (desde `origin/release/0.7`, `f6b08b3`, 2026-12-20), PR a `release/0.7`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). R13.1 sigue en `claude/r13-1-quota` (tramo A hecho y revisado, `99c5758`). |
+| **Fase / tarea** | 0.7: actualización del flujo 0.10.2 → v0.11.0 (`/gw-update`). Hecho: `apply.py --update --no-personal-notes` (117 archivos, `exec-default-signals.py` nuevo, gw.json a 0.11.0), CLAUDE.md tomado, marcas a v0.11.0 (AGENTS.md, REVIEW.md, GLOSSARY.md, bitácora, `.claude/gw/gw-opt-tokens.md`; las plantillas es no cambian nada más), skills de gvsd reinstaladas, `core.hooksPath` relativo. Q-100…Q-102 contestadas (lo recomendado). `doctor.py` sin FAIL (2 WARN previos: nombres privados y prefijo de las skills de gvsd); `apply.py --check` en sincronía. Presupuesto de compactaciones: 0. Compactaciones: 0 de 0. |
 | **Último punto estable** | En `main`: 0.6 (R12.5, PR #23 → `release/0.6` → PR #26, `bb11404`). |
-| **Siguiente paso** | Retro aprobada (R1 y R2 aplicadas, R3 enviada al flujo como P-qga42k): `reviewed.sh`, PR de `claude/peticiones-gvsd-2` a `release/0.7` y fusionar con el CI en verde. Luego, la siguiente tarea de 0.7 (`roadmap.py list`), en rama nueva desde `origin/release/0.7`, con PR a `release/0.7`. Al empezar cada sesión, `gvsd inbox`: comprobar y cerrar (`gvsd close <id>`) las Entregas de «Peticiones abiertas». Pendiente: R13.3 y R13.4, test inestable, instalador con Freya, `discover -s tests -t .` (`pending.md`). |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (731 tests, 2026-12-08, sobre el merge con `release/0.7`). |
+| **Siguiente paso** | Fase 1 hecha (diff trivial con `--base origin/release/0.7`, sin hallazgos, `Findings: 0`); `gw-opt-tokens` medido; retro escrita (`docs/records/retro-2026-12-20-gw-update-0-11-0.md`), aprobada (Q-103…Q-109: todo sí; P1 aplicada en `AGENTS.md`, W1…W6 enviadas como P-fgef5a, a cerrar con su Entrega). Ahora `reviewed.sh`, descripción con la skill `pr`, PR a `release/0.7` y fusión con el CI en verde. Después, volver a `claude/r13-1-quota` (merge de `release/0.7`) y seguir con el tramo B de R13.1. `origin/claude/gw-update` tiene 2 commits de docs sin fusionar (README en inglés). Al empezar cada sesión, `gvsd inbox`. |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (731 tests, 2026-12-20, flujo v0.11.0 aplicado). |
 
 ## Autoría
 
