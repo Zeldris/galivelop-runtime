@@ -59,3 +59,20 @@ Fuentes: https://console.groq.com/docs/rate-limits y https://console.groq.com/do
 | Cloudflare | cloudflare.llama-3.3-70b (rpm) | peticiones | minuto | 300 (o 20 si el modelo es de pago): no confirmado | no documentado | no documentado | developers.cloudflare.com/workers-ai/platform/limits/ | 2026-12-20 |
 | Gemini | gemini.gemini-flash-latest | RPM/TPM/RPD | min/día | no encontrado (solo en AI Studio) | RPD fija | medianoche Pacífico (RPD); por minuto no documentado | aistudio.google.com/docs/rate-limits | 2026-12-20 |
 | Groq | groq.llama-3.3-70b-versatile | RPM/RPD/TPM/TPD | min/día | no encontrado | no documentado | no documentado | console.groq.com/docs/rate-limits | 2026-12-20 |
+
+## Contraste con las páginas (2026-12-20, para el tramo C)
+
+Leídas otra vez, con la frase literal de cada dato:
+
+- **Cerebras:** fila de la tabla del nivel gratuito «`gpt-oss-120b` | 5 | 30K | 90K | 1M | 1M» (RPM, TPM no cacheados, TPM totales, TPH y TPD); «your capacity replenishes continuously rather than resetting at fixed intervals»; «Rate limits apply at the organization level, not the user level, and vary based on the model». El nivel gratuito es un crédito de 5 $ que caduca a los 30 días, y «Hourly and daily restrictions don't apply to Developer (Pay as You Go) tier users». La tabla usa el TPM **no cacheado** (30 000): WMF no usa caché de prompts y es el más estricto.
+- **Cloudflare:** «10,000 Neurons per day at no charge», «All limits reset daily at 00:00 UTC.», «204805 neurons per M output tokens» para `@cf/meta/llama-3.3-70b-instruct-fp8-fast` (pricing, modificada el 2026-12-14). 10 000 / 204 805 × 10⁶ = 48 826 tokens al día, por abajo. Los 300 RPM son el valor por defecto «unless the model requires the Workers Paid plan», y la página no dice si este modelo lo requiere (no aparece en la lista de los de pago): **no entran en la tabla**, porque son una deducción.
+
+Valores para `grun/quota_table.py`:
+
+| Nombre | Unidad | Ventana | `max` | `reset` |
+|---|---|---|---|---|
+| `cerebras.gpt-oss-120b` | requests | 60 | 5 | — |
+| `cerebras.gpt-oss-120b` | tokens | 60 | 30 000 | — |
+| `cerebras.gpt-oss-120b` | tokens | 3600 | 1 000 000 | — |
+| `cerebras.gpt-oss-120b` | tokens | 86400 | 1 000 000 | — |
+| `cloudflare` | tokens | 86400 | 48 826 | 00:00 `UTC` |
