@@ -14,7 +14,7 @@ import math
 import signal
 import sys
 
-from . import doctor, i18n, quota
+from . import doctor, hold, i18n, quota
 from .errors import GrunError
 
 EXIT_OK = 0
@@ -195,4 +195,6 @@ def main(argv=None) -> int:
         _say(text)
     else:
         _out(text)
+    if code > 128 and code - 128 in CANCEL_SIGNALS:  # a wait cancelled by a signal: die by it, as `grun hold` does
+        hold._die_by(signal.Signals(code - 128))
     return code

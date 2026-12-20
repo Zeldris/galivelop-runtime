@@ -133,7 +133,7 @@ class CommandLineTests(QuotaBase):
             self.assertEqual(proc.returncode, expected, out)
             self.assertEqual(json.loads(out)["granted"], expected == 0)
 
-    def test_a_signal_cancels_the_wait_with_128_plus_n_and_removes_the_wait(self):
+    def test_a_signal_cancels_the_wait_and_the_process_dies_by_it_and_removes_the_wait(self):
         self.quotas({"a": [lim()]})
         quota.block("a", 100)
         proc = self.child("take", "a", "--wait", "300", "--json")
@@ -145,7 +145,7 @@ class CommandLineTests(QuotaBase):
         self.assertTrue(any(waiting.iterdir()), "no wait record")
         proc.send_signal(signal.SIGTERM)
         out, _ = proc.communicate(timeout=30)
-        self.assertEqual(proc.returncode, 128 + signal.SIGTERM)
+        self.assertEqual(proc.returncode, -signal.SIGTERM)  # killed by the signal (a shell loop stops on it), not exit 143
         self.assertEqual(json.loads(out)["error"]["code"], "quota.cancelled")
         self.assertEqual(list(waiting.iterdir()), [])
 

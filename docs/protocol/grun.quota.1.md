@@ -45,7 +45,7 @@ concedido cuenta aunque la llamada al proveedor falle (no hay devolución).
 | `0` | Concedida. |
 | `75` | Agotada (`reason: "limit"`) o bloqueada (`reason: "block"`); `retry_after` dice en cuántos segundos cabe. |
 | `125` | Cualquier otro fallo de `grun`: uso (`quota.usage`), `quota.unknown`, `quota.bad_name`, `quota.bad_limits`, `quota.too_big` (el coste nunca cabe), `quota.unavailable`. |
-| `128+N` | La señal N (SIGINT, SIGTERM, SIGHUP) canceló `--wait` (`quota.cancelled`). |
+| `128+N` (el proceso muere por la señal N) | La señal N (SIGINT, SIGTERM, SIGHUP) canceló `--wait` (`quota.cancelled`): se escribe el resultado y el proceso muere por esa señal, para que un bucle de shell se corte; el código de salida visto es 128+N. |
 
 Con `--json`, la salida estándar lleva **un solo objeto** en todos los casos:
 
