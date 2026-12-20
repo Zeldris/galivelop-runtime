@@ -770,49 +770,63 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-103
 - Refs: gw-update-0.11.0
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: Retro 0.11.0, P1: ¿añadir en AGENTS.md, fase 1, «con PR a una rama de versión, review-scope.py --base origin/release/<versión>»?
 - Recommendation: sí: una frase en AGENTS.md, sin riesgo
+- Answer: sí
+- Answered: 2026-12-20
 
 ## Q-104
 - Refs: gw-update-0.11.0
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: Retro 0.11.0, W1 (al flujo): ¿pedir que questions.py add tome el id más alto también de las ramas remotas claude/* y la de versión, o avise del choque?
 - Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-20
 
 ## Q-105
 - Refs: gw-update-0.11.0
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: Retro 0.11.0, W2 (al flujo): ¿pedir que private-check corra sobre lo preparado en el pre-commit, no solo en el pre-push?
 - Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-20
 
 ## Q-106
 - Refs: gw-update-0.11.0
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: Retro 0.11.0, W3 (al flujo): ¿pedir que change-size excluya el mismo conjunto de copias del flujo que review-scope.py (.claude/skills/gw-*, .agents/skills/, .githooks/)?
 - Recommendation: sí (repetida de la retro de 0.10.2)
+- Answer: sí
+- Answered: 2026-12-20
 
 ## Q-107
 - Refs: gw-update-0.11.0
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: Retro 0.11.0, W4 (al flujo): ¿pedir que gw-update borre .claude/skills/*/SKILL.md.bak tras el paso 4.7 (y a gvsd que no guarde copias dentro de un repo git)?
 - Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-20
 
 ## Q-108
 - Refs: gw-update-0.11.0
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: Retro 0.11.0, W5 (al flujo): ¿pedir que apply.py --dry-run liste en el merge de .claude/gw.json las claves que añade o cambia?
 - Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-20
 
 ## Q-109
 - Refs: gw-update-0.11.0
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: Retro 0.11.0, W6 (al flujo): ¿pedir que review-scope.py tome por defecto como base el upstream de la rama cuando casa con releaseCheckBranches?
 - Recommendation: sí: es el arreglo de fondo de P1
+- Answer: sí
+- Answered: 2026-12-20

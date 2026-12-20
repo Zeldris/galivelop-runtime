@@ -4,7 +4,7 @@ Rama `claude/gw-update-0.11.0`, PR a `release/0.7`. Sesión corta: 44 llamadas, 
 102k), sin compactaciones; arranque fijo ~20k por llamada (26 %). Revisión de fase 1 en la sesión (diff trivial: 3
 líneas de código con `--base origin/release/0.7`), sin hallazgos.
 
-**Estado:** pendiente de la persona.
+**Estado:** aprobada por la persona el 2026-12-20 (P1, W1…W6; Q-103…Q-109). P1 aplicada en `AGENTS.md`, fase 1; W1…W6 enviadas al flujo con gvsd (P-fgef5a).
 
 ## Del proyecto
 
