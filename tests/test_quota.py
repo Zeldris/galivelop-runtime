@@ -14,7 +14,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from grun import paths, quota, registry
+from grun import paths, quota, quota_table, registry
 from grun.errors import GrunError
 from tests import jsonschema_lite as js
 
@@ -54,6 +54,9 @@ class Clock:
         self.t += seconds
 
 
+SHIPPED_TABLE = quota_table.TABLE
+
+
 class QuotaBase(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -63,6 +66,9 @@ class QuotaBase(unittest.TestCase):
         env = mock.patch.dict(os.environ, {"GALIVELOP_STATE_HOME": str(self.state)})
         env.start()
         self.addCleanup(env.stop)
+        empty = mock.patch("grun.quota_table.TABLE", {"schema": "grun.quotas/0", "quotas": {}})  # not the shipped one
+        empty.start()
+        self.addCleanup(empty.stop)
 
     def quotas(self, entries=None, raw=None):
         self.state.mkdir(parents=True, exist_ok=True)
@@ -421,7 +427,19 @@ class LimitsTests(QuotaBase):
         self.assertTrue(cm.exception.params["path"].endswith("quota_table.py"))
 
     def test_the_shipped_table_is_valid(self):
-        self.assertEqual(quota.limits(), {})
+        with mock.patch("grun.quota_table.TABLE", SHIPPED_TABLE):
+            found = quota.limits()
+        self.assertEqual(sorted(found), ["cerebras.gpt-oss-120b", "cloudflare"])
+        self.assertEqual([(x["unit"], x["window"], x["max"]) for x in found["cerebras.gpt-oss-120b"]],
+                         [("requests", 60, 5), ("tokens", 60, 30000), ("tokens", 3600, 1000000),
+                          ("tokens", 86400, 1000000)])
+        (cloudflare,) = found["cloudflare"]
+        self.assertEqual((cloudflare["window"], cloudflare["max"], cloudflare["reset"]),
+                         (86400, 48826, {"at": "00:00", "tz": "UTC"}))
+        for items in found.values():
+            for item in items:
+                self.assertRegex(item["checked"], r"^\d{4}-\d\d-\d\d$")
+                self.assertTrue(item["source"])
 
     def test_unknown_fields_are_ignored(self):
         item = dict(lim(), note={"x": [1]})
