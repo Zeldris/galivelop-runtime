@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "grun.quota/1",
+  "title": "grun.quota/1 (provisional: R13.1)",
+  "description": "The state of an API quota, <state>/quota/<name>.json. Written only by grun (grun.quota.take and block), replaced atomically while holding the flock of <state>/quota/<name>.lock (never deleted nor replaced); everyone else only reads it. limits: one record per limit of the quota, keyed \"<unit>/<window>\" (^(requests|tokens)/[1-9][0-9]{0,6}$): a sliding one keeps buckets [start, amount] (epoch seconds, buckets of 1 s for windows up to 3600 s, of 60 s for longer ones; a bucket partly inside the window counts whole), a fixed one the start of its current window (epoch seconds) and what was used since. blocked_until: epoch seconds until which the quota looks exhausted, or null. spent: totals charged since the state was created, also of a unit with no limit. reset_at: epoch seconds when grun rewrote it from scratch because it could not be read or was not valid, or null. A reader must treat a file that is not a regular file of at most 1 MiB, UTF-8 JSON without duplicate keys nor more than 16 levels deep, valid against this schema, as missing. Readers must ignore unknown fields.",
+  "type": "object",
+  "required": ["schema", "name", "limits", "blocked_until", "spent", "reset_at"],
+  "properties": {
+    "schema": {"const": "grun.quota/1"},
+    "name": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"},
+    "limits": {"type": "object", "properties": {}},
+    "blocked_until": {"type": ["integer", "null"], "minimum": 0},
+    "spent": {
+      "type": "object",
+      "required": ["requests", "tokens"],
+      "properties": {
+        "requests": {"type": "integer", "minimum": 0},
+        "tokens": {"type": "integer", "minimum": 0}
+      }
+    },
+    "reset_at": {"type": ["integer", "null"], "minimum": 0},
+    "updated": {"type": "string", "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"}
+  },
+  "$defs": {
+    "record": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["buckets"],
+          "properties": {
+            "buckets": {"type": "array", "items": {"type": "array", "items": {"type": "integer", "minimum": 0}}}
+          }
+        },
+        {
+          "type": "object",
+          "required": ["start", "used"],
+          "properties": {
+            "start": {"type": "integer", "minimum": 0},
+            "used": {"type": "integer", "minimum": 0}
+          }
+        }
+      ]
+    }
+  }
+}
