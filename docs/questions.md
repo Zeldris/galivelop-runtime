@@ -743,21 +743,27 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-100
 - Refs: gw-update-0.11.0
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: Aplicar la actualización a v0.11.0 con apply.py --update en claude/gw-update-0.11.0 (117 archivos del flujo, 1 script nuevo exec-default-signals.py, gw.json migrado a 0.11.0; reemplaza ediciones locales en archivos del flujo, toca .githooks/ y puede tocar .claude/settings.json)? a) sí b) no
 - Recommendation: a) sí: --update ahora en esta rama
+- Answer: a
+- Answered: 2026-12-20
 
 ## Q-101
 - Refs: gw-update-0.11.0
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: Crear en el repo las dos notas personales .claude/gw/gw-media-content.md y gw-media-content-web.md (vienen de ~/.claude/gw/notas: carpeta docs/difusion, canales, plantilla del muro de Portal-Galivelop)? a) sí b) no
 - Recommendation: b) no: --no-personal-notes; nunca se han subido al repo y el proyecto no publica difusión desde aquí
+- Answer: b
+- Answered: 2026-12-20
 
 ## Q-102
 - Refs: gw-update-0.11.0
-- Status: open
+- Status: answered
 - Asked: 2026-12-20
 - Question: core.hooksPath es una ruta absoluta (la carpeta .githooks de este checkout), así que un worktree corre los ganchos de otra rama. ¿Lo paso a relativo (git config core.hooksPath .githooks, solo config local)? a) sí b) no
 - Recommendation: a) sí: git config core.hooksPath .githooks
+- Answer: a
+- Answered: 2026-12-20

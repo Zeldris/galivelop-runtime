@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.10.2 -->
+<!-- galivelop-workflow v0.11.0 -->
 # Bitácora (traspaso)
 
 > Léela entera al empezar cualquier sesión. Lo que no está subido no existe: commit + push en cada punto estable,
@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/gw-update-0.11.0` (desde `origin/release/0.7`, `f6b08b3`, 2026-12-20), PR a `release/0.7`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). R13.1 sigue en `claude/r13-1-quota` (tramo A hecho y revisado, `99c5758`). |
-| **Fase / tarea** | 0.7: actualización del flujo 0.10.2 → v0.11.0 (`/gw-update`). Hecho: prueba en seco (117 archivos, 1 script nuevo, gw.json migrado; las plantillas es solo cambian la marca, nada que fusionar a mano). Flujo leído desde un worktree de la etiqueta en el scratchpad (el clon no se mueve). Presupuesto de compactaciones: 0. Compactaciones: 0 de 0. |
+| **Fase / tarea** | 0.7: actualización del flujo 0.10.2 → v0.11.0 (`/gw-update`). Hecho: `apply.py --update --no-personal-notes` (117 archivos, `exec-default-signals.py` nuevo, gw.json a 0.11.0), CLAUDE.md tomado, marcas a v0.11.0 (AGENTS.md, REVIEW.md, GLOSSARY.md, bitácora, `.claude/gw/gw-opt-tokens.md`; las plantillas es no cambian nada más), skills de gvsd reinstaladas, `core.hooksPath` relativo. Q-100…Q-102 contestadas (lo recomendado). `doctor.py` sin FAIL (2 WARN previos: nombres privados y prefijo de las skills de gvsd); `apply.py --check` en sincronía. Presupuesto de compactaciones: 0. Compactaciones: 0 de 0. |
 | **Último punto estable** | En `main`: 0.6 (R12.5, PR #23 → `release/0.6` → PR #26, `bb11404`). |
-| **Siguiente paso** | Esperando a la persona: Q-100 (aplicar `apply.py --update`), Q-101 (notas personales de difusión, recomendado no), Q-102 (`core.hooksPath` relativo) en `docs/questions.md` (numeradas desde 100: Q-83…Q-99 están en la rama de R13.1). Luego `--update`, marcas a v0.11.0 (AGENTS.md, CLAUDE.md, REVIEW.md, GLOSSARY.md, bitácora, `.claude/gw/gw-opt-tokens.md`), `doctor.py`, `apply.py --check`, check, tres fases y PR a `release/0.7`. Después, volver a `claude/r13-1-quota`: tramo B de R13.1. `origin/claude/gw-update` tiene 2 commits de docs sin fusionar (README en inglés). Al empezar cada sesión, `gvsd inbox`. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (731 tests, 2026-12-08, sobre el merge con `release/0.7`). |
+| **Siguiente paso** | Tres fases antes del PR a `release/0.7`: (1) revisión de lo que lista `review-scope.py --workflow <worktree v0.11.0>` (lo copiado tal cual no se revisa), (2) `gw-opt-tokens` y retro presentadas a la persona, (3) `reviewed.sh`, descripción con la skill `pr`, PR y fusión con el CI en verde. Después, volver a `claude/r13-1-quota` (merge de `release/0.7`) y seguir con el tramo B de R13.1. `origin/claude/gw-update` tiene 2 commits de docs sin fusionar (README en inglés). Al empezar cada sesión, `gvsd inbox`. |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (731 tests, 2026-12-20, flujo v0.11.0 aplicado). |
 
 ## Autoría
 
