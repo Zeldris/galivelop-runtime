@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.10.2 -->
+<!-- galivelop-workflow v0.11.0 -->
 # Bitácora (traspaso)
 
 > Léela entera al empezar cualquier sesión. Lo que no está subido no existe: commit + push en cada punto estable,
@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/r13-1-quota` (desde `origin/release/0.7`, `f6b08b3`, 2026-12-09), PR a `release/0.7`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | 0.7: R13.1 (`grun.quota/1`), diseño cerrado (Q-83 a Q-99, todo lo recomendado; ficha `docs/tasks/R13.1.md`, D-25). Tramo A hecho y revisado (`grun/quota.py`, esquemas, 90 tests). Para el tramo B: el registro de espera usa `resource: "quota:<nombre>"` y `grun.wait/0` y `status._waits` no admiten `:` (ampliarlos). Aviso A-zh058g a WMF. Buzón de gvsd (2026-12-20): P-9b9n0p, P-pr8qdt y P-gx3rbe cerradas. Presupuesto de compactaciones: 1. Compactaciones: 1 de 1. |
+| **Fase / tarea** | 0.7: R13.1 (`grun.quota/1`), diseño cerrado (Q-83 a Q-99, todo lo recomendado; ficha `docs/tasks/R13.1.md`, D-25). Tramo A hecho y revisado (`grun/quota.py`, esquemas, 90 tests). Para el tramo B: el registro de espera usa `resource: "quota:<nombre>"` y `grun.wait/0` y `status._waits` no admiten `:` (ampliarlos). Aviso A-zh058g a WMF. Buzón de gvsd (2026-12-20): P-9b9n0p, P-pr8qdt y P-gx3rbe cerradas. Flujo a v0.11.0 en `release/0.7` (PR #32, `732f422`, 2026-12-21; retro aprobada, W1…W6 enviadas al flujo como P-fgef5a, a cerrar con su Entrega) y fusionado aquí. Presupuesto de compactaciones: 1. Compactaciones: 1 de 1. |
 | **Último punto estable** | En `main`: 0.6 (R12.5, PR #23 → `release/0.6` → PR #26, `bb11404`). |
-| **Siguiente paso** | Revisión del bloque del tramo A cerrada (opus, 2026-12-20, `Findings: 2`: estado compacto con cota en `_validate` y guarda al escribir; reloj atrasado en ventana fija; leves en `pending.md`). Ahora `/clear` y tramo B de R13.1 (CLI `grun quota`, `status`, `doctor`, protocolo, GLOSSARY) y tramo C (tabla con los límites de `docs/research/quota-limits.md`); PR a `release/0.7`. Al empezar cada sesión, `gvsd inbox`. Pendiente: R13.3 y R13.4, test inestable, instalador con Freya, `discover -s tests -t .` (`pending.md`). |
+| **Siguiente paso** | `release/0.7` fusionada (flujo v0.11.0). Revisión del bloque del tramo A cerrada (opus, 2026-12-20, `Findings: 2`: estado compacto con cota en `_validate` y guarda al escribir; reloj atrasado en ventana fija; leves en `pending.md`). Ahora `/clear` y tramo B de R13.1 (CLI `grun quota`, `status`, `doctor`, protocolo, GLOSSARY) y tramo C (tabla con los límites de `docs/research/quota-limits.md`); PR a `release/0.7`. Al empezar cada sesión, `gvsd inbox`. Pendiente: R13.3 y R13.4, test inestable, instalador con Freya, `discover -s tests -t .` (`pending.md`). |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (821 tests, 2026-12-20, arreglos de la revisión del tramo A de R13.1). |
 
 ## Autoría

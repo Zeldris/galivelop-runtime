@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.10.2 -->
+<!-- galivelop-workflow v0.11.0 -->
 # galivelop-runtime — instrucciones para agentes
 
 Este proyecto se trabaja por relevos: una sesión puede acabarse en cualquier momento (tokens, contenedor, cambio de
@@ -111,7 +111,9 @@ Cada sesión puede correr en un contenedor temporal: **lo que no está subido no
 
 Nunca sobre trabajo ya fusionado.
 1. **Código:** `git fetch origin main` y revisión del diff contra `origin/main` con todos los
-   hallazgos (en Claude Code, `/code-review --max-findings all`), con el criterio de `REVIEW.md`. Arreglos con commit y subidos:
+   hallazgos (en Claude Code, `/code-review --max-findings all`), con el criterio de `REVIEW.md`. Con PR a una rama de versión,
+   la base es esa rama: `git fetch origin release/<versión>` y `review-scope.py --base origin/release/<versión>` (el PR
+   `release/<versión>` → `main` sigue contra `origin/main`). Arreglos con commit y subidos:
    lo grave o medio y lo que el propio arreglo rompe; lo leve se apunta como pendiente en la bitácora y no vuelve a revisarse en
    ese PR. Solo el código necesita revisión: lo que casa con `content` de `.claude/gw.json` es contenido. Tampoco se revisa lo
    copiado tal cual del flujo (`python3 .claude/gw/scripts/review-scope.py --workflow <repo del flujo>` lista lo que sí se
