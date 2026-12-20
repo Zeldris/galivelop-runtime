@@ -740,3 +740,66 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: sí: ampliar la fila R13.4, sin tarea nueva
 - Answer: ok
 - Answered: 2026-12-06
+
+## Q-83
+- Refs: R13.1
+- Status: open
+- Asked: 2026-12-20
+- Question: R13.1 ronda 1: ¿el gasto de una cuota es instantáneo (take suma y suelta el candado al momento; la aplicación llama después y no retiene nada), y no un titular retenido durante la llamada?
+- Recommendation: sí: take toma el flock solo para leer, sumar y escribir, y lo suelta; la llamada va después. Las cuotas salen del orden D-21 y no se toman con grun hold; las llamadas a la vez se limitan con una plaza (grun hold <recurso>)
+
+## Q-84
+- Refs: R13.1
+- Status: open
+- Asked: 2026-12-20
+- Question: R13.1 ronda 1: ¿qué ventana: deslizante (lo gastado en los últimos N segundos), fija alineada a un reinicio con hora y zona, o las dos según el límite?
+- Recommendation: las dos, por límite: deslizante de serie (cubos por segundo para ventanas cortas y por minuto para las de un día, para que el archivo no crezca) y fija con hora y zona solo cuando la tabla del proveedor la documenta
+
+## Q-85
+- Refs: R13.1
+- Status: open
+- Asked: 2026-12-20
+- Question: R13.1 ronda 1: ¿de dónde salen los límites: una tabla que trae grun con fecha y fuente, que la persona puede cambiar en <state>/quotas.json, o solo el archivo de la persona?
+- Recommendation: tabla en el repo con los límites del nivel gratuito, cada uno con checked y source; la persona los cambia en <state>/quotas.json (lo escribe ella, grun nunca; roto, quota.bad_limits sin aplicar a medias); grun doctor avisa de un límite comprobado hace más de 90 días
+
+## Q-86
+- Refs: R13.1
+- Status: open
+- Asked: 2026-12-20
+- Question: R13.1 ronda 1: ¿con la cuota agotada, take falla al momento con quota.exhausted y retry_after, y espera solo con --wait S si cabe dentro de S?
+- Recommendation: sí: sin --wait falla al momento con quota.exhausted y retry_after; con --wait S espera solo si cabe dentro de S, si no falla ya; un coste mayor que el límite es quota.too_big
+
+## Q-87
+- Refs: R13.1
+- Status: open
+- Asked: 2026-12-20
+- Question: R13.1 ronda 1: ¿un 429 se comparte: la app que lo recibe lo apunta (grun quota block) y las demás ven la cuota agotada hasta entonces?
+- Recommendation: sí, en R13.1: grun quota block <nombre> --for S; todas las apps ven la cuota agotada hasta entonces
+
+## Q-88
+- Refs: R13.1
+- Status: open
+- Asked: 2026-12-20
+- Question: R13.1 ronda 1: ¿el gasto que grun no ve (VeriNews en producción, otra máquina, la consola del proveedor) se cubre sin margen automático, bajando la persona los límites?
+- Recommendation: sin margen automático: si la clave se usa fuera de la máquina, la persona baja sus límites en quotas.json; el block del 429 cubre el resto
+
+## Q-89
+- Refs: R13.1
+- Status: open
+- Asked: 2026-12-20
+- Question: R13.1 ronda 1: ¿qué identifica una cuota: un nombre libre que es el proveedor, o proveedor.modelo donde el proveedor limita por modelo, y uno por clave cuando hay dos claves del mismo proveedor?
+- Recommendation: nombre libre con la regla de los recursos; la tabla usa el proveedor (groq) y proveedor.modelo solo donde el proveedor limita por modelo; dos claves distintas del mismo proveedor son dos nombres que pone la persona (groq-tarkor, groq-verinews)
+
+## Q-90
+- Refs: R13.1
+- Status: open
+- Asked: 2026-12-20
+- Question: R13.1 ronda 1: ¿en qué se gasta: peticiones y tokens, cobrando los tokens por adelantado como tope y sin corregir con usage tras la llamada?
+- Recommendation: take cobra siempre 1 en requests y --tokens N como tope (estimación del prompt + max_tokens, que WMF ya fija); sin corrección tras la llamada en R13.1, queda pendiente un grun quota settle para cuando un consumidor lea usage
+
+## Q-91
+- Refs: R13.1
+- Status: open
+- Asked: 2026-12-20
+- Question: R13.1 ronda 1: ¿el cliente TypeScript de WMF (R13.2) llama a la CLI grun quota take --json, y no reimplementa el flock en Node?
+- Recommendation: por la CLI: grun quota take ... --json con execFile, sin reimplementar el protocolo en TypeScript; sin grun instalado, el cliente de referencia avisa y sigue (la app no se para por no tener contador)

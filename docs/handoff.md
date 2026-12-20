@@ -9,7 +9,7 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/r13-1-quota` (desde `origin/release/0.7`, `f6b08b3`, 2026-12-09), PR a `release/0.7`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | 0.7: R13.1 (`grun.quota/1`) sin empezar. Buzón de gvsd (2026-12-09): P-pqw2yy (ADE, `06ebb8f`, T18 y T27) y P-wttvg0 (terminal, `eca573a`, fila T41) entregadas, comprobadas y cerradas. Antes: segunda revisión de lo que `grun` necesita de otros repos (2026-12-08): 3 mensajes nuevos (gmod, client-center, shared-dealer) y D-7 añadida al Hilo de P-pr8qdt; lista en «Peticiones abiertas». Retro aprobada (R1, R2 aplicadas; R3 al flujo, P-qga42k). En `release/0.7` por el PR #31 (`f6b08b3`, CI en verde, 2026-12-08); la primera (14 mensajes), por el PR #30. Compactaciones: 0 de 1. |
+| **Fase / tarea** | 0.7: R13.1 (`grun.quota/1`) en diseño con `grilling` (Opus high): ronda 1, Q-83 a Q-91, a la espera de respuesta. Datos de WMF para el diseño: sin límites escritos, no lee `usage` ni `retry-after`, ante un 429 pasa al siguiente proveedor, un modelo fijo por proveedor, `max_tokens` fijo y solo `fetch`. Presupuesto de compactaciones: 1. Buzón de gvsd (2026-12-20): P-9b9n0p (gimg 0.13.0), P-pr8qdt (gvoice `f8debdf`) y P-gx3rbe (gmod `1d4a390`, el esquema pasa a `/1` en H6) entregadas, comprobadas y cerradas. Buzón (2026-12-09): P-pqw2yy (ADE, `06ebb8f`, T18 y T27) y P-wttvg0 (terminal, `eca573a`, fila T41) entregadas, comprobadas y cerradas. Antes: segunda revisión de lo que `grun` necesita de otros repos (2026-12-08): 3 mensajes nuevos (gmod, client-center, shared-dealer) y D-7 añadida al Hilo de P-pr8qdt; lista en «Peticiones abiertas». Retro aprobada (R1, R2 aplicadas; R3 al flujo, P-qga42k). En `release/0.7` por el PR #31 (`f6b08b3`, CI en verde, 2026-12-08); la primera (14 mensajes), por el PR #30. Compactaciones: 0 de 1. |
 | **Último punto estable** | En `main`: 0.6 (R12.5, PR #23 → `release/0.6` → PR #26, `bb11404`). |
 | **Siguiente paso** | R13.1 en esta rama (`merge-main.py` y la skill `gw-selector` al empezar), con PR a `release/0.7`. Al empezar cada sesión, `gvsd inbox`: comprobar y cerrar (`gvsd close <id>`) las Entregas de «Peticiones abiertas». Pendiente: R13.3 y R13.4, test inestable, instalador con Freya, `discover -s tests -t .` (`pending.md`). |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (731 tests, 2026-12-08, sobre el merge con `release/0.7`). |
@@ -32,22 +32,17 @@ Enviadas el 2026-12-08 desde este repo (las cuatro últimas filas, en una segund
 |---|---|---|---|
 | P-e1ae2w | gw | `doctor.py`: línea INFO de gvsd y sin aviso de prefijo en las skills de gvsd | retro de gvsd (P1, P2) |
 | P-eqgdxr | gw | Propuestas de retros sin recoger: `change-size`, `merge-branch.sh` y el ledger, gasto de todos los repos, y otras | D-26, retros |
-| P-9b9n0p | image-generator | Tomar `gpu`, registrarse, `grun doctor` en `gimg doctor` | R2, R4, R12 |
 | P-m02eeb | world-maker-fantasy | `ollamaQueue.ts` y `generar.sh` por el turno de GPU (`LC_ALL=C` con `flock -w`) | R5, R12 |
 | P-23zqj4 | evaluator | Lector de `grun.run/1` a `main`, puerto distinto del 8765 | R6.2, Q-42 |
 | P-mvh8ye | developer | Bancos, tareas y `llama-server` dentro de `grun hold gpu` | R12 |
 | P-4tkdph | worlds | Candado de GPU a `main` conforme a `grun.lock/1`, también en embeddings | R12 |
 | P-6mrwj2 | instalador-wmf-tarkor | Usar el Ollama de la máquina si ya hay uno | D-24, Q-41 |
 | P-1xkevx | gart | Namespace `grun` actualizado con los esquemas vigentes | validación con gart |
-| P-pr8qdt | voice-generator | Volver a vendorizar `grun` desde 0.6 y registrar el servidor | R3, R12.3 |
 | P-bx0hdb | gw | Skill `retro`: con gvsd, enviar las propuestas generales aprobadas | retro de las Peticiones (P2) |
 | A-yw2cz3 | forge (Aviso) | `grun` 0.6 en `main`: ya existe lo que esperan `MachinePort` y `QueuePort` | D-4 |
-| P-gx3rbe | models | `gmod.machine/0` y `gmod detect --json` (con `schema`) como contrato estable con `grun` de consumidor | D-12, `ProfileLoader` |
 | A-ha6cm0 | client-center (Aviso) | La numeración de facturas (`scripts/factura.py:195-199`) no tiene candado | inventario §«Sin revisar» |
 | P-r0td7b | shared-dealer | Volver a vendorizar gart cuando entregue P-1xkevx (su copia describe mal el namespace `grun`) | validación con gart |
 | P-qga42k | gw | `review-scope.py` con la rama de versión como base en los PR a `release/<v>` | retro de la segunda revisión (R3) |
-
-En el Hilo de P-pr8qdt (gvoice) se añadió: su copia escribe `grun.lock/0` (pasa a `/1` al revendorizar) y D-7, retirar su script de desalojo.
 
 Sin Repo: `Desarrollos/scripts/abrir-opencode.sh` sigue con `OLLAMA_KEEP_ALIVE=-1` y arranca su propio Ollama
 (D-24, Q-41). Lo cambia la persona.
