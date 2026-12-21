@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/r13-7-quota-leves` (desde `origin/release/0.8` tras el PR #41), PR a `release/0.8`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | R13.7 hecha y revisada ([ficha](tasks/R13.7.md)); dos leves en `pending.md`. Retro aplicada (Q-121, Q-122). PR a `release/0.8`. Presupuesto de compactaciones: 1. |
-| **Último punto estable** | En `main`: 0.7 (PR #38). En `release/0.8`: R13.5 (PR #40) y R13.6 (PR #41). |
-| **Siguiente paso** | PR de R13.7 a `release/0.8` y fusión con el CI en verde; después R13.8 (perfil de `gmod`, P-6vq9c6, aceptada). La orden `grun` está instalada en `~/.local/bin` y ejecuta este checkout. Al empezar cada sesión, `gvsd inbox`. |
+| **Rama** | `claude/r13-8-perfil-gmod` (desde `origin/release/0.8` tras el PR #42), PR a `release/0.8`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
+| **Fase / tarea** | R13.8 sin empezar: perfil de máquina de `gmod` en `grun` (P-6vq9c6, aceptada). Presupuesto de compactaciones: 1. |
+| **Último punto estable** | En `main`: 0.7 (PR #38). En `release/0.8`: R13.5 (PR #40), R13.6 (PR #41) y R13.7 (PR #42). |
+| **Siguiente paso** | R13.8 (leer P-6vq9c6 con `gvsd show`); con ella se cierra `0.8` y se pregunta antes de fusionar `release/0.8` en `main`. La orden `grun` está instalada en `~/.local/bin` y ejecuta este checkout. Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.7, 2026-12-21). |
 
 ## Autoría
