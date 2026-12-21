@@ -1,20 +1,13 @@
 import os
-import socket
 import threading
 import unittest
 from unittest import mock
 
 from grun import machine_lock, ollama
 from grun.errors import GrunError
-from tests.fake_ollama import FakeOllama
+from tests.fake_ollama import FakeOllama, closed_url
 
 MODEL = {"name": "llama3:8b", "size": 5000}
-
-
-def closed_port_url():
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return "http://127.0.0.1:%d" % s.getsockname()[1]
 
 
 class CheckLocalTests(unittest.TestCase):
@@ -44,7 +37,7 @@ class LoadedTests(unittest.TestCase):
             self.assertEqual(ollama.loaded(fake.url), ["llama3:8b"])
 
     def test_errors_are_empty(self):
-        self.assertEqual(ollama.loaded(closed_port_url(), timeout=1), [])
+        self.assertEqual(ollama.loaded(closed_url(), timeout=1), [])
         for body in (b"not json", b"[]", b'{"models": 3}', b'{"models": [1, null]}'):
             with FakeOllama(ps_body=body) as fake:
                 self.assertEqual(ollama.loaded(fake.url), [], body)
@@ -69,7 +62,7 @@ class UnloadTests(unittest.TestCase):
                 ("POST", "/api/embed", {"model": "llama3:8b", "input": "", "keep_alive": 0})])
 
     def test_errors_are_ignored(self):
-        ollama.unload(closed_port_url(), "x", timeout=1)
+        ollama.unload(closed_url(), "x", timeout=1)
 
 
 class RedirectTests(unittest.TestCase):  # invariant 11
@@ -145,7 +138,7 @@ class EvictTests(unittest.TestCase):
             self.assertEqual(fake.requests, [])
 
     def test_ollama_off_is_nothing_loaded(self):
-        self.assertEqual(ollama.evict(self.machine(closed_port_url()), wait_s=0.1), [])
+        self.assertEqual(ollama.evict(self.machine(closed_url()), wait_s=0.1), [])
 
     def test_wait_is_cancellable_invariant_4(self):  # invariant 4
         with FakeOllama([MODEL], unloads=False) as fake:

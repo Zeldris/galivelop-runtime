@@ -45,10 +45,26 @@ def _queue(data):
     return {"exists": exists, "readable": error is None, "counts": counts}
 
 
+def shown_url(url: str) -> str:
+    """`url` without its credentials, to be shown: the ``user:password`` before the last ``@`` of the authority (the
+    part after ``://`` up to the first ``/``, ``?`` or ``#``; without ``://``, the whole text up to them) becomes
+    ``***``, as `urllib.parse.urlsplit` splits it. Plain text work: never an exception, also on a URL that does not
+    parse."""
+    head, sep, rest = url.partition("://")
+    if not sep:
+        head, rest = "", url
+    end = min([i for i in (rest.find(c) for c in "/?#") if i >= 0], default=len(rest))
+    authority = rest[:end]
+    if "@" not in authority:
+        return url
+    return head + sep + "***@" + authority.rpartition("@")[2] + rest[end:]
+
+
 def _ollama() -> dict:
     """``{url, reachable, loaded}`` from a single ``GET /api/ps`` with a short timeout, to a local host only
     (invariant 11). Not local, refused, a timeout, a redirect or an error status: not reachable. A body that is too
-    big, not JSON or of an odd shape: reachable with nothing loaded. Never an exception."""
+    big, not JSON or of an odd shape: reachable with nothing loaded. Never an exception. ``url`` is the one asked,
+    without credentials (`shown_url`)."""
     url = os.environ.get(ollama.URL_ENV) or ollama.DEFAULT_URL
     try:
         url = ollama.check_local(url)  # invariant 11: never ask a host that is not local
@@ -56,8 +72,8 @@ def _ollama() -> dict:
     except Exception as exc:  # not local, refused, timeout, redirect, bad answer: not reachable, never an exception
         if isinstance(exc, urllib.error.HTTPError):
             exc.close()  # a redirect or an error status carries the open answer
-        return {"url": url, "reachable": False, "loaded": []}
-    return {"url": url, "reachable": True, "loaded": ollama.names(raw)}
+        return {"url": shown_url(url), "reachable": False, "loaded": []}
+    return {"url": shown_url(url), "reachable": True, "loaded": ollama.names(raw)}
 
 
 def ollama_check(gpu) -> tuple:
@@ -98,25 +114,30 @@ def _waits() -> dict:
     return out
 
 
-def resources(gpu=None):
+def resources(gpu=None, waits=None):
     """``(resources, warnings)``: ``gpu`` (``busy``, ``holder``, ``capacity``, ``waits``) and every other known
     resource (``capacity``, ``slots`` from `slots.slots_status`, ``waits``), in the fixed order. A broken
-    ``resources.json`` is the warning ``bad_resources`` (``path``, ``field``) and only ``gpu`` is listed. ``slots``
-    has the slots ``0`` to ``capacity - 1`` and, after them, the higher ones still held after the capacity was
-    lowered (`slots.over_capacity`, Q-77; not a warning here: `grun doctor` would make it a problem, and it is an
-    allowed state, Q-75). `gpu`, when given, is the ``(busy, holder)`` already probed (`ollama_check`). A pure
-    read, shared by `grun status` and `grun doctor`: it creates nothing."""
+    ``resources.json`` (``machine.bad_resources``; any other error is raised) is the warning ``bad_resources``
+    (``path``, ``field``) and only ``gpu`` is listed. Only the known resources are listed: one taken out of
+    ``resources.json`` while someone holds it is not seen (``docs/protocol/grun.slot.1.md``). ``slots`` has the slots
+    ``0`` to ``capacity - 1`` and, after them, the higher ones still held after the capacity was lowered
+    (`slots.over_capacity`, Q-77). Those are not among the warnings returned here: `collect` gives
+    ``status.slot_over_capacity`` for each, and `grun doctor` lists them without a problem (an allowed state,
+    Q-75). `gpu`, when given, is the ``(busy, holder)`` already probed (`ollama_check`), and `waits` the `_waits`
+    already read. A pure read, shared by `grun status` and `grun doctor`: it creates nothing."""
     warnings = []
     try:
         known = slots.known()
     except GrunError as exc:
+        if exc.code != "machine.bad_resources":
+            raise
         warnings.append({"code": "bad_resources", "params": {"path": exc.params.get("path"),
                                                              "field": exc.params.get("field")}})
-        known = [("gpu", 1)]
-    waits = _waits()
+        known = [("gpu", slots.DEFAULTS["gpu"])]
+    waits = _waits() if waits is None else waits
     if gpu is None:
         gpu = slots.probe("gpu", 0)
-    out = {"gpu": {"busy": gpu[0], "holder": gpu[1] or {}, "capacity": 1,
+    out = {"gpu": {"busy": gpu[0], "holder": gpu[1] or {}, "capacity": slots.DEFAULTS["gpu"],
                    "waits": waits.get("gpu", [])}}
     for name, capacity in known:
         if name != "gpu":
@@ -143,7 +164,8 @@ def quotas(waits=None):
 def collect() -> dict:
     """The ``grun.status/0`` report. A pure read (see the module)."""
     ollama_, gpu, models = ollama_check(slots.probe("gpu", 0))
-    resources_, found = resources(gpu=gpu)
+    waits = _waits()  # read once: the resources and the quotas show the same waits
+    resources_, found = resources(gpu=gpu, waits=waits)
     apps = []
     for item in registry.records():
         record = item["record"]
@@ -163,7 +185,7 @@ def collect() -> dict:
                  for s in res["slots"] if s["slot"] >= res["capacity"] and s["busy"] is True]
     if models:
         warnings.append({"code": "status.ollama_without_gpu", "params": {"models": ", ".join(models)}})
-    quotas_, found = quotas()
+    quotas_, found = quotas(waits)
     warnings += found
     return {"schema": SCHEMA, "resources": resources_, "quotas": quotas_,
             "apps": apps, "ollama": ollama_, "warnings": warnings}
@@ -225,7 +247,11 @@ def render(report: dict, lang: str | None = None) -> str:
                        port=q(a["port"]) if a["port"] is not None else "-",
                        data=q(a["data"]) if a["data"] is not None else "-"))
         queue = a["queue"]
-        if queue and queue["readable"]:
+        if queue and not queue["exists"]:
+            lines.append(t("status.app_queue_missing"))
+        elif queue and not queue["readable"]:
+            lines.append(t("status.app_queue_unreadable"))
+        elif queue:
             counts = ", ".join("%s %d" % (s, queue["counts"][s]) for s in doctor.STATES if s in queue["counts"])
             lines.append(t("status.app_queue", counts=counts or t("status.empty")))
     o = report["ollama"]

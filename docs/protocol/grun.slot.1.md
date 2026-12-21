@@ -89,6 +89,17 @@ Abrir el archivo existente sin crearlo, sin bloquear, y pedir `LOCK_SH | LOCK_NB
 Sin archivo, libre. No regular, imposible de abrir o un `flock` que falla por otra razón: **desconocido**
 (`grun.slots.busy` da `None`), que no es libre.
 
+Dos límites de esa lectura (R13.4):
+
+- **Solo se miran los recursos conocidos**: los de serie y los de `resources.json`. Un recurso que se quita del archivo
+  mientras alguien tiene una de sus plazas no sale en `grun status` ni en `grun doctor`, ni con aviso, aunque el
+  titular la siga teniendo hasta soltarla.
+- **La sonda toma `LOCK_SH` un instante.** Quien pruebe esa plaza con `LOCK_EX | LOCK_NB` justo entonces la ve
+  ocupada: si era la única libre (con capacidad 1, la plaza), `grun hold` empieza a esperar, avisa de la espera y
+  escribe su registro de espera aunque no haya nadie dentro, y la toma en el sondeo siguiente (0,05 s). No se pierde
+  ni se reparte nada; solo sale un aviso de espera de más. Lo mismo pasa con `gpu.lock` y la sonda de
+  [`grun.lock/1`](grun.lock.1.md).
+
 **Plazas por encima de la capacidad** (Q-77): `grun status` y `grun doctor` listan, tras las de `0` a `N-1`, las de
 número `N` a `63` que sigan ocupadas tras bajar la capacidad, y `grun status` avisa con `status.slot_over_capacity`
 (en `grun doctor` no es un problema: es un estado permitido, Q-75). Lectura pura: se mira cada `<i>.lock` de ese tramo

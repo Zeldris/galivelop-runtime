@@ -3,7 +3,12 @@
 `diagnose` is a pure read (D-15): it creates no file or folder, takes no lock (the probes of `machine_lock` and
 `fsutil.held` are shared and non-blocking), recovers nothing and never writes ``queue.json``; it reports, it does not
 repair. Lock files are never deleted (invariant 5). `diagnose` is public API (``gimg doctor`` calls it) and prints
-nothing; `main` is the command line."""
+nothing; `main` is the command line.
+
+`diagnose` also asks Ollama, once, ``GET /api/ps`` (`status.ollama_check`), at ``GRUN_OLLAMA_URL`` or
+``http://localhost:11434``, local hosts only, with a timeout of 2 s for connecting and for each read (not for the
+whole request). Whoever calls it in tests (``gimg doctor``) sets ``GRUN_OLLAMA_URL`` to a closed local port or to a
+fake, or the tests ask the real Ollama of the machine."""
 from __future__ import annotations
 
 import argparse

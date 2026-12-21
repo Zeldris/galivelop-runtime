@@ -101,12 +101,12 @@ def evict(machine, should_cancel=None, *, wait_s: float = 15.0, poll_s: float = 
     url = check_local(os.environ.get(URL_ENV) or engine.get("ollamaUrl") or DEFAULT_URL)
     if mode == "ignore":
         return []
-    names = loaded(url)
-    if not names:
+    models = loaded(url)
+    if not models:
         return []
     if mode == "abort":
-        raise GrunError("engine.ollama_loaded", models=", ".join(names))
-    for name in names:
+        raise GrunError("engine.ollama_loaded", models=", ".join(models))
+    for name in models:
         if should_cancel is not None and should_cancel():
             raise machine_lock.WaitCancelled()
         unload(url, name)
@@ -116,7 +116,7 @@ def evict(machine, should_cancel=None, *, wait_s: float = 15.0, poll_s: float = 
             raise machine_lock.WaitCancelled()
         left = loaded(url)
         if not left:
-            return names
+            return models
         if time.monotonic() >= deadline:
             raise GrunError("engine.ollama_loaded", models=", ".join(left))
         time.sleep(poll_s)
