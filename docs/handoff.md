@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/r14-gvrun` (desde `release/0.10`, creada desde `main` el 2026-12-21). Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | R14.1 (renombrado `grun` → `gvrun`) hecho y subido (`9865a60`, CI verde, 927 tests). Falta la retro: `docs/records/retro-2026-12-21-r14-1.md` está presentada y a la espera de la decisión de la persona (P1, P2, W1); después `reviewed.sh` y el PR a `release/0.10`. Luego R14.2 (avisos por gvsd), `0.11` pruebas, `0.12` front y `1.0`. |
+| **Fase / tarea** | R14.1 (renombrado `grun` → `gvrun`) hecho y subido; retro aprobada y aplicada (P1: `tests/test_old_name.py`; P2 en el roadmap; W1 enviada, P-nrt8vc). Falta `reviewed.sh` y el PR a `release/0.10`. Luego R14.2 (avisos por gvsd), `0.11` pruebas, `0.12` front y `1.0`. |
 | **Último punto estable** | En `main`: 0.9 (PR #48). |
-| **Siguiente paso** | Con la decisión de la persona sobre la retro: escribirla en `**Estado:**`, aplicar P1 y P2, enviar W1 a gw, `bash .claude/gw/scripts/reviewed.sh`, push y PR a `release/0.10`. Al empezar cada sesión, `gvsd inbox`. |
+| **Siguiente paso** | `bash .claude/gw/scripts/reviewed.sh`, push y PR a `release/0.10`; con el CI en verde se fusiona. Después R14.2: `gvsd notify` a los repos que usan `gvrun`. Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.9, 2026-12-21). |
 
 ## Autoría
@@ -38,6 +38,7 @@ Enviadas el 2026-12-08 desde este repo (las cuatro últimas filas, en una segund
 | P-4tkdph | worlds | Candado de GPU a `main` conforme a `gvrun.lock/1`, también en embeddings | R12 |
 | P-6mrwj2 | instalador-wmf-tarkor | Usar el Ollama de la máquina si ya hay uno | D-24, Q-41 |
 | P-3qnyfz | gw | `Stop`: no pedir commit con un subagente en marcha (2026-12-21) | retro de R13.4 (W1) |
+| P-nrt8vc | gw | Trailer `Mechanical:` para que `change-size` no avise en commits puramente mecánicos (2026-12-21) | retro de R14.1 (W1) |
 | P-kccpfa | gw | `Stop`: no pedir el CI si ya se está esperando (2026-12-21) | retro de R13.4 (W2) |
 | P-1xkevx | gart | Namespace `gvrun` actualizado con los esquemas vigentes | validación con gart |
 | P-bx0hdb | gw | Skill `retro`: con gvsd, enviar las propuestas generales aprobadas | retro de las Peticiones (P2) |

@@ -4,6 +4,8 @@ Reparto de la escalera de hitos del [DDD](design/ddd.md) (§7, R0-R6) en version
 D-1..D-26. Lo que se hace en otro repo (gimg, gvoice, WMF, GVE) no es una versión de `gvrun`: se apunta en la versión
 de `gvrun` que lo hace posible.
 
+Una fila nueva usa solo los estados `pendiente` y `en curso`; se cierra con `roadmap.py done <id>`.
+
 Mientras la versión sea `0.x`, cada versión menor puede romper la interfaz de Python; los esquemas `gvrun.*/N` con
 N ≥ 1 no cambian nunca (invariante 14). Cada versión se cierra con su check en verde, las tres fases antes de `main` y
 una etiqueta `vX.Y.0`.
