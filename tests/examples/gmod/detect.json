@@ -1,0 +1,1 @@
+{"computeApis":["vulkan","cpu"],"cpu":{"cores":4,"model":"AMD Custom APU 0405","threads":8},"gpus":[{"integrated":true,"name":"AMD 163f","sharedMemory":true,"vendor":"AMD","vramMiB":null}],"os":"linux","ramMiB":14798,"schema":"gmod.machine/0"}

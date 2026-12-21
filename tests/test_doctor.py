@@ -607,10 +607,10 @@ class MainTests(DoctorBase):
         report = json.loads(out)
         self.assertEqual(code, 1)
         self.assertEqual(sorted(report), sorted(doctor.diagnose(self.data)))
-        self.assertEqual(sorted(report), ["app", "locks", "machine", "ollama", "orphans", "problems", "queue",
-                                          "resources", "warnings"])
+        self.assertEqual(sorted(report), ["app", "hardware", "locks", "machine", "ollama", "orphans", "problems",
+                                          "queue", "resources", "warnings"])
         self.assertEqual((report["machine"], report["queue"], report["locks"]), (None, None, []))
-        self.assertEqual((report["ollama"], report["warnings"]), (None, []))
+        self.assertEqual((report["ollama"], report["hardware"], report["warnings"]), (None, None, []))
 
     def test_control_characters_of_the_holder_are_not_printed(self):
         holder = {"app": "gimg\x1b[31m", "entry": "1\n2", "pid": 7, "since": "2026\x1b]0;x\x07"}
