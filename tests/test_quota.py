@@ -29,7 +29,8 @@ def utc(*args) -> int:
     return int(datetime.datetime(*args, tzinfo=UTC).timestamp())
 
 
-def lim(unit="requests", window=60, top=3, reset=None, checked="2026-12-01", source="test"):
+def lim(unit="requests", window=60, top=3, reset=None, checked="9999-01-01", source="test"):
+    """A limit for a test. The default `checked` is never stale, whatever the date the tests run."""
     out = {"unit": unit, "window": window, "max": top, "checked": checked, "source": source}
     if reset is not None:
         out["reset"] = reset
@@ -57,6 +58,14 @@ class Clock:
 SHIPPED_TABLE = quota_table.TABLE
 
 
+def without_shipped_table(test):
+    """Empty the built-in table for `test`: its `checked` dates turn stale with time, and `doctor` then warns. It only
+    reaches this process, not the ones the test starts."""
+    empty = mock.patch("grun.quota_table.TABLE", {"schema": "grun.quotas/0", "quotas": {}})
+    empty.start()
+    test.addCleanup(empty.stop)
+
+
 class QuotaBase(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -66,9 +75,7 @@ class QuotaBase(unittest.TestCase):
         env = mock.patch.dict(os.environ, {"GALIVELOP_STATE_HOME": str(self.state)})
         env.start()
         self.addCleanup(env.stop)
-        empty = mock.patch("grun.quota_table.TABLE", {"schema": "grun.quotas/0", "quotas": {}})  # not the shipped one
-        empty.start()
-        self.addCleanup(empty.stop)
+        without_shipped_table(self)
 
     def quotas(self, entries=None, raw=None):
         self.state.mkdir(parents=True, exist_ok=True)

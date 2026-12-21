@@ -12,7 +12,7 @@ from unittest import mock
 
 from grun import doctor, fsutil, paths, quota, quota_cli, registry, status
 from tests import jsonschema_lite as js
-from tests.test_quota import ROOT, T0, Clock, QuotaBase, lim
+from tests.test_quota import ROOT, T0, Clock, QuotaBase, lim, without_shipped_table
 from tests.test_status import SCHEMA as STATUS_SCHEMA
 from tests.test_status import StatusBase
 
@@ -151,6 +151,10 @@ class CommandLineTests(QuotaBase):
 
 
 class QuotaStatusBase(StatusBase):
+    def setUp(self):
+        super().setUp()
+        without_shipped_table(self)
+
     def quotas_file(self, entries=None, raw=None):
         paths.state_dir().mkdir(parents=True, exist_ok=True)
         if raw is None:
