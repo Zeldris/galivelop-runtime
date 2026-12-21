@@ -1081,3 +1081,19 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: aceptar, como tarea nueva de 0.8 o posterior (sustituir el ProfileLoader, D-12, por la lectura de gmod), comprobando antes si gmod ya pasó a gmod.machine/1
 - Answer: a
 - Answered: 2026-12-21
+
+## Q-121
+- Refs:
+- Status: answered
+- Asked: 2026-12-21
+- Question: Retro R13.7, P1: ¿apunto en .claude/gw/gw-orchestrate-dealer.md que la sesión principal trate el worktree de un worker con git -C y rutas absolutas, sin cd? Recomiendo sí.
+- Answer: sí
+- Answered: 2026-12-21
+
+## Q-122
+- Refs:
+- Status: answered
+- Asked: 2026-12-21
+- Question: Retro R13.7, W1: ¿propongo la misma regla a Galivelop-workflow (Petición con gvsd send)? Recomiendo sí.
+- Answer: sí
+- Answered: 2026-12-21
