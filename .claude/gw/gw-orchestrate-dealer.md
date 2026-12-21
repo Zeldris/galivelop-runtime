@@ -20,3 +20,5 @@
 - El worker de un barrido de leves es `sonnet medium`; `opus` solo si el barrido cambia cómo se leen registros, candados
   o esperas. La revisión de un barrido hecho con `sonnet` va en `opus` (retro de R13.4, P1; Q-116). Se vuelve atrás si
   uno sale con algo grave o medio.
+- Aquí los subagentes corren en segundo plano: el que escribe va **siempre** en un worktree (`isolation: "worktree"`),
+  aunque sea uno solo (retro de R13.6, P1).

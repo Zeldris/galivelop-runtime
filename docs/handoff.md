@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/r13-6-orden-grun` (desde `origin/release/0.8`, `246a4be`), PR a `release/0.8`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | R13.6 hecha y subida, sin revisar: `python3 -m grun install` ([ficha](tasks/R13.6.md)). |
+| **Fase / tarea** | R13.6 hecha, revisada y con la retro aprobada ([ficha](tasks/R13.6.md)). Sin tarea en curso. |
 | **Último punto estable** | En `main`: 0.7 (PR #38). En `release/0.8`: R13.5 (PR #40). |
-| **Siguiente paso** | R13.6 revisada (1 leve a pendientes) y retro escrita (`records/retro-2026-12-21-r13-6.md`), pendiente de la persona (P1, S1); tras su decisión, `reviewed.sh` y PR a `release/0.8`; después `install` real y entrega a P-hbeekq (Q-115). Q-120 sin responder. |
+| **Siguiente paso** | PR de R13.6 a `release/0.8` y fusionarlo con el CI verde; instalar la orden (`python3 -m grun install`). Después, R13.7 (leves de `grun quota`) y R13.8 (perfil de `gmod`, P-6vq9c6, aceptada) en ramas nuevas desde `origin/release/0.8`. P-hbeekq ya está cerrada. Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.6, 2026-12-21). |
 
 ## Autoría

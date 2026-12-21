@@ -1075,7 +1075,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-120
 - Refs: R13.6
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: Petición P-6vq9c6 de galivelop-models: que grun lea el perfil de máquina de gmod (commit en main con test sobre un ejemplo de la salida). ¿a) la acepto, b) la rechazo (con qué motivo)?
 - Recommendation: a: aceptar, como tarea nueva de 0.8 o posterior (sustituir el ProfileLoader, D-12, por la lectura de gmod), comprobando antes si gmod ya pasó a gmod.machine/1
+- Answer: a
+- Answered: 2026-12-21
