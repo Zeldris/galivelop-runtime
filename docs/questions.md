@@ -1000,3 +1000,24 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: sí, dejarlos así
 - Answer: ok
 - Answered: 2026-12-21
+
+## Q-112
+- Refs: R13.3
+- Status: open
+- Asked: 2026-12-21
+- Question: Retro R13.3, P1: en diffs de menos de ~200 líneas de código, ¿el revisor revisa él, sin lanzar /code-review anidado?
+- Recommendation: Aplicar: el revisor opus ya tiene contexto limpio
+
+## Q-113
+- Refs: R13.3
+- Status: open
+- Asked: 2026-12-21
+- Question: Retro R13.3, P2: ¿mirar el PR anterior solo con 'gh pr view <n> --json state' y no leer fichas de tareas fusionadas?
+- Recommendation: Aplicar: sin riesgo
+
+## Q-114
+- Refs: R13.3
+- Status: open
+- Asked: 2026-12-21
+- Question: Retro R13.3, W1: ¿proponer al flujo que gw-reviewer revise sin anidar otro revisor?
+- Recommendation: Enviarlo a Galivelop-workflow con gvsd
