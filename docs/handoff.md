@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/cierre-0-8` (cierre de 0.8, PR a `release/0.8`); después PR `release/0.8` → `main`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | 0.8 completa en `release/0.8`: R13.5 (PR #40), R13.6 (#41), R13.7 (#42) y R13.8 (#43). Presupuesto de compactaciones: 1. |
-| **Último punto estable** | En `main`: 0.7 (PR #38). En `release/0.8`: 0.8 entera. |
-| **Siguiente paso** | Preguntar a la persona antes de fusionar el PR `release/0.8` → `main`. Ya en `main`: `gvsd deliver` de P-6vq9c6. Después 0.9 (R13.9). La orden `grun` está instalada en `~/.local/bin` y ejecuta este checkout. Al empezar cada sesión, `gvsd inbox`. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.8, 2026-12-21). |
+| **Rama** | `claude/cierre-0-9` (cierre de 0.9, PR a `release/0.9`); después PR `release/0.9` → `main`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
+| **Fase / tarea** | 0.9 completa en `release/0.9`: R13.9 (PR #46). Solo documentos en este cierre. Presupuesto de compactaciones: 0. |
+| **Último punto estable** | En `main`: 0.8 (PR #45). En `release/0.9`: 0.9 entera. |
+| **Siguiente paso** | Preguntar a la persona antes de fusionar el PR `release/0.9` → `main`. Después, la versión siguiente: el roadmap no tiene más filas, se define con la persona. Al empezar cada sesión, `gvsd inbox`. |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.9, 2026-12-21). |
 
 ## Autoría
 
