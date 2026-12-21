@@ -135,7 +135,8 @@ def _quotas(now=None) -> tuple:
                                                          "field": exc.params.get("field")}}], []
     t = time.time() if now is None else now
     return [], [{"code": "doctor.quota_stale", "params": {"name": name, "unit": limit["unit"],
-                                                          "window": limit["window"], "checked": limit["checked"]}}
+                                                          "window": limit["window"], "checked": limit["checked"],
+                                                          "days": quota.STALE_DAYS}}
                 for name in sorted(known) for limit in known[name] if quota._stale(limit["checked"], t)]
 
 

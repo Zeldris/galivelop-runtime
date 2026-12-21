@@ -47,13 +47,21 @@ concedido cuenta aunque la llamada al proveedor falle (no hay devolución).
 | `125` | Cualquier otro fallo de `grun`: uso (`quota.usage`), `quota.unknown`, `quota.bad_name`, `quota.bad_limits`, `quota.too_big` (el coste nunca cabe), `quota.unavailable`. |
 | `128+N` (el proceso muere por la señal N) | La señal N (SIGINT, SIGTERM, SIGHUP) canceló `--wait` (`quota.cancelled`): se escribe el resultado y el proceso muere por esa señal, para que un bucle de shell se corte; el código de salida visto es 128+N. |
 
-Con `--json`, la salida estándar lleva **un solo objeto** en todos los casos:
+Con `--json`, la salida estándar lleva **un solo objeto** en todos los casos (lo que no está en el ejemplo y cuándo no sale
+ninguno, debajo; vale para `take`, `block` y `status`):
 
 ```json
 {"granted": true, "name": "groq", "spent": {"requests": 1, "tokens": 900}, "retry_after": null, "reason": null}
 {"granted": false, "name": "groq", "error": {"code": "quota.exhausted", "message": "…", "params": {…}}, "retry_after": 12, "reason": "limit"}
 {"granted": false, "name": "groq", "error": {"code": "quota.unknown", "message": "…", "params": {…}}, "retry_after": null, "reason": null}
 ```
+
+- Un error inesperado de `grun` es `125` con `error.code` `quota.internal` (`params.reason`). Un Ctrl-C (SIGINT) fuera
+  de `--wait` es `quota.interrupted`: mismo objeto, y el proceso muere por SIGINT (130). Si llega después de cobrar,
+  el `take` puede haber contado.
+- **No sale ningún objeto** (o sale cortado) si la salida estándar está cerrada (el código de salida no cambia) o si
+  el proceso muere sin tratar la señal: SIGKILL, SIGTERM o SIGHUP fuera de `--wait`, o una señal antes de que la
+  orden arranque.
 
 Sin `--json`, los fallos van a la salida de error. Con `--wait S`, si `retry_after` cabe en lo que queda de S,
 `grun` espera (dejando `<estado>/waiting/<pid>-quota:<nombre>.json`, `grun.wait/0` con `resource: "quota:<nombre>"`)

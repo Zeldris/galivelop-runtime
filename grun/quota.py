@@ -539,12 +539,14 @@ def take(name, tokens=0, wait=0, should_cancel=None, app=None, now=None, sleep=N
     ``quota:<name>``), sleeps (`should_cancel` true raises `WaitCancelled`) and tries again; the record is removed at
     the end. Before charging anything: ``quota.bad_name``, ``quota.bad_limits``, ``quota.unknown``,
     ``quota.too_big`` (a limit whose ``max`` is below the cost, always) and ``quota.bad_argument``. `now` (a function
-    or a value) and `sleep` replace the clock for tests."""
+    or a value, the latter only with no `wait`) and `sleep` replace the clock for tests."""
     if not _int(tokens, 0, MAX_MAX):
         raise _bad_argument("tokens", tokens)
     if (isinstance(wait, bool) or not isinstance(wait, (int, float)) or not math.isfinite(wait)
             or not 0 <= wait <= MAX_COUNT):
         raise _bad_argument("wait", wait)
+    if wait > 0 and now is not None and not callable(now):  # a clock that never moves: the wait would never end
+        raise _bad_argument("now", now)
     if app is not None and not isinstance(app, str):
         raise _bad_argument("app", app)
     clock = _clock(now)

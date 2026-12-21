@@ -4,6 +4,7 @@ import datetime
 import fcntl
 import json
 import os
+import re
 import signal
 import stat
 import subprocess
@@ -236,7 +237,7 @@ class TakeTests(QuotaBase):
     def test_too_big_is_always_an_error_and_charges_nothing(self):
         self.quotas({"a": [lim(window=60, top=3), lim(unit="tokens", window=60, top=100)]})
         with self.assertRaises(GrunError) as cm:
-            quota.take("a", tokens=101, wait=1000, now=T0)
+            quota.take("a", tokens=101, wait=1000, now=Clock(T0))
         self.assert_code(cm, "quota.too_big")
         self.assertEqual((cm.exception.params["unit"], cm.exception.params["max"], cm.exception.params["cost"]),
                          ("tokens", 100, 101))
@@ -323,6 +324,81 @@ class TakeTests(QuotaBase):
         self.assertNotEqual(js.errors(lim(unit="bytes"), {"$ref": "#/$defs/limit"}, LIMITS_SCHEMA), [])
 
 
+class SchemaRejectsTests(unittest.TestCase):
+    """The schemas reject what grun rejects (those of the files; see their `description` for what they cannot say)."""
+
+    def quotas_errors(self, limit=None, name="a", data=None):
+        if data is None:
+            data = {"schema": "grun.quotas/0", "quotas": {name: {"limits": [limit or lim()]}}}
+        return js.errors(data, LIMITS_SCHEMA, LIMITS_SCHEMA)
+
+    def test_valid_limits_pass(self):
+        for limit in (lim(), lim(window=604800, top=10 ** 12, source="x" * 1000), dict(lim(), reset=None),
+                      lim(window=86400, reset={"at": "23:59", "tz": "Europe/Madrid"})):
+            self.assertEqual(self.quotas_errors(limit), [], limit)
+        self.assertEqual(self.quotas_errors(data=SHIPPED_TABLE), [])
+
+    def test_invalid_limits_fail(self):
+        cases = [("unit", lim(unit="bytes")), ("window", lim(window=0)), ("window", lim(window=604801)),
+                 ("max", lim(top=10 ** 12 + 1)), ("source", lim(source="x" * 1001)), ("source", lim(source="  ")),
+                 ("source", lim(source="a\nb")), ("source", lim(source="a\n")), ("checked", lim(checked="2026-1-1")),
+                 ("reset", lim(window=86400, reset={"at": "00:00", "tz": ""})),
+                 ("anyOf", lim(window=60, reset={"at": "00:00", "tz": "UTC"}))]
+        for where, limit in cases:
+            found = self.quotas_errors(limit)
+            self.assertTrue(any(where in e for e in found), (where, limit, found))
+        for name in ("a b", ".a", "a\n", "x" * 101):
+            found = self.quotas_errors(name=name)
+            self.assertTrue(any(" key " in e for e in found), (name, found))
+        found = self.quotas_errors(data={"schema": "grun.quotas/0", "quotas": {"a": {"limits": 3}}})
+        self.assertTrue(any("$.quotas.a.limits" in e for e in found), found)
+
+    def state_errors(self, **changes):
+        data = dict(quota._empty("a"), **changes)
+        return js.errors(data, STATE_SCHEMA, STATE_SCHEMA)
+
+    def test_the_state_schema_agrees_with_grun_on_the_records(self):
+        top = quota.MAX_COUNT
+        good = [{"buckets": []}, {"buckets": [[0, top]]}, {"start": 0, "used": top},
+                {"buckets": [], "start": "x"}]
+        bad = [{}, {"buckets": [[1]]}, {"buckets": [[1, 2, 3]]}, {"buckets": [[1, top + 1]]}, {"buckets": 3},
+               {"buckets": 3, "start": 0, "used": 0}, {"start": 0}, {"start": 0, "used": top + 1}, 3]
+        for record, valid in [(r, True) for r in good] + [(r, False) for r in bad]:
+            data = dict(quota._empty("a"), limits={"requests/60": record})
+            self.assertEqual(self.state_errors(limits=data["limits"]) == [], valid, record)
+            try:
+                quota._valid_state(data, "a")
+                accepted = True
+            except quota._Invalid:
+                accepted = False
+            self.assertEqual(accepted, valid, record)
+
+    def test_invalid_keys_and_totals_of_the_state_fail(self):
+        for key in ("bytes/60", "requests/0", "requests/60\n"):
+            found = self.state_errors(limits={key: {"buckets": []}})
+            self.assertTrue(any(" key " in e for e in found), (key, found))
+        over = quota.MAX_COUNT + 1
+        for changes in ({"blocked_until": over}, {"reset_at": over}, {"spent": {"requests": over, "tokens": 0}},
+                        {"spent": {"requests": 0, "tokens": over}}):
+            found = self.state_errors(**changes)
+            self.assertTrue(any("is above" in e for e in found), (changes, found))
+
+    def test_the_numbers_of_the_schema_and_the_protocol_are_those_of_the_code(self):
+        limit = LIMITS_SCHEMA["$defs"]["limit"]
+        props = limit["properties"]
+        self.assertEqual((props["window"]["maximum"], props["max"]["maximum"]), (quota.MAX_WINDOW, quota.MAX_MAX))
+        self.assertEqual(props["source"]["maxLength"], quota.MAX_TEXT)
+        self.assertEqual(props["reset"]["oneOf"][1]["properties"]["tz"]["maxLength"], quota.MAX_ZONE)
+        self.assertEqual(limit["anyOf"][1]["properties"]["window"]["const"], quota.FIXED_WINDOW)
+        self.assertEqual(STATE_SCHEMA["properties"]["blocked_until"]["maximum"], quota.MAX_COUNT)
+        doc = (ROOT / "docs" / "protocol" / "grun.quota.1.md").read_text(encoding="utf-8")
+        status = (ROOT / "schemas" / "grun.status.0.json").read_text(encoding="utf-8")
+        self.assertIn("más de %d días" % quota.STALE_DAYS, doc)
+        self.assertIn("more than %d days ago" % quota.STALE_DAYS, status)
+        for text in ("de 1 a %d" % quota.MAX_BLOCK, "Math.min(%d" % quota.MAX_BLOCK, "de 1 a %d" % quota.MAX_WINDOW):
+            self.assertIn(text, doc)
+
+
 class BlockTests(QuotaBase):
     def test_block_lengthens_and_never_shortens(self):
         self.quotas({"a": [lim(top=10)]})
@@ -383,6 +459,24 @@ class WaitTests(QuotaBase):
         self.assertEqual(clock.slept, [])
         self.assertEqual(self.waits(), [])
 
+    def test_a_fixed_now_with_a_wait_is_a_bad_argument(self):
+        def sleep(seconds):
+            self.fail("slept: the clock never moves, so the wait would never end")
+        with self.assertRaises(GrunError) as cm:
+            quota.take("a", wait=120, now=T0, sleep=sleep)
+        self.assert_code(cm, "quota.bad_argument")
+        self.assertEqual(cm.exception.params["argument"], "now")
+        self.assertEqual(self.waits(), [])
+        self.exhausted(wait=0, now=T0)  # with no wait a fixed `now` is fine
+
+    def test_a_wait_with_the_real_clock(self):
+        self.quotas({"b": [lim(window=1, top=1)]})
+        quota.take("b")
+        started = time.monotonic()
+        self.assertTrue(quota.take("b", wait=10)["granted"])
+        self.assertGreater(time.monotonic() - started, 0.5)
+        self.assertEqual(self.waits(), [])
+
     def test_a_cancelled_wait_removes_its_record(self):
         clock = Clock(T0)
         asks = []
@@ -409,6 +503,27 @@ class LimitsTests(QuotaBase):
             self.assert_code(cm, "quota.bad_limits", field)
             self.assertEqual(cm.exception.params["path"], str(self.state / "quotas.json"))
         self.assertFalse(paths.quota_dir().exists())
+
+    def test_the_values_of_the_research_document_load(self):
+        text = (ROOT / "docs" / "research" / "quota-limits.md").read_text(encoding="utf-8")
+        rows = re.findall(r"^\| `([^`]+)` \| (\w+) \| (\d+) \| ([\d ]+) \| (.+?) \|$",
+                          text.split("Valores para `grun/quota_table.py`:")[1], re.M)
+        entries = {}
+        for name, unit, window, top, reset in rows:
+            fixed = re.match(r"(\d\d:\d\d) `([^`]+)`", reset)
+            entries.setdefault(name, []).append(lim(
+                unit=unit, window=int(window), top=int("".join(top.split())), checked="2026-12-20",
+                reset={"at": fixed.group(1), "tz": fixed.group(2)} if fixed else None,
+                source="docs/research/quota-limits.md"))
+        self.assertEqual(sorted(entries), ["cerebras.gpt-oss-120b", "cloudflare"])
+        self.quotas(entries)
+        found = quota.limits()
+        self.assertEqual([(x["unit"], x["window"], x["max"]) for x in found["cerebras.gpt-oss-120b"]],
+                         [("requests", 60, 5), ("tokens", 60, 30000), ("tokens", 3600, 1000000),
+                          ("tokens", 86400, 1000000)])
+        self.assertEqual(found["cloudflare"][0]["reset"], {"at": "00:00", "tz": "UTC"})
+        self.assertTrue(quota.take("cloudflare", tokens=48826, now=T0)["granted"])
+        self.assertEqual(self.exhausted("cloudflare", tokens=1, now=T0)["max"], 48826)
 
     def test_no_file_is_the_table_alone(self):
         self.assertEqual(quota.limits(), {})
