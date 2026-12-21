@@ -37,9 +37,11 @@ console.log(JSON.stringify(result ?? null));
 """
 
 
-@unittest.skipIf(SKIP is not None, SKIP)
+@unittest.skipIf(SKIP is not None and not os.environ.get("CI"), SKIP)
 class TypeScriptClientTests(unittest.TestCase):
     def setUp(self):
+        if SKIP is not None:
+            self.fail(SKIP)  # only reached in CI, where skipping would hide the client
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.tmp = Path(tmp.name)

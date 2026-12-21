@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/r13-2-ts-client` (desde `origin/release/0.7`, `3f39bfa`), PR a `release/0.7`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | 0.7: R13.2 (cliente TypeScript de `grun.quota/1`), hecha y revisada (2 medias arregladas, leves en `pending.md`), pendiente de PR; ficha `docs/tasks/R13.2.md`. R13.1 fusionada en `release/0.7` (PR #33). Presupuesto de compactaciones: 1; compactaciones: 0. |
+| **Fase / tarea** | 0.7: R13.2 (cliente TypeScript de `grun.quota/1`), hecha y revisada (2 medias arregladas, leves en `pending.md`), retro aprobada, PR abierto a `release/0.7` (se fusiona con el CI en verde); ficha `docs/tasks/R13.2.md`. R13.1 fusionada en `release/0.7` (PR #33). Presupuesto de compactaciones: 1; compactaciones: 0. |
 | **Último punto estable** | En `main`: 0.6 (R12.5, PR #23 → `release/0.6` → PR #26, `bb11404`). |
-| **Siguiente paso** | PR de R13.2 a `release/0.7`; después, R13.3. Al empezar cada sesión, `gvsd inbox`. |
+| **Siguiente paso** | Fusionar el PR de R13.2 si sigue abierto y su CI está en verde; después, R13.3. Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (851 tests, 2026-12-21, arreglos de la revisión de R13.2). |
 
 ## Autoría

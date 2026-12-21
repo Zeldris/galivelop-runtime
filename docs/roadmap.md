@@ -115,6 +115,7 @@ tarea externa):
 | Id | Qué | Estado |
 |---|---|---|
 | R13.5 | **Barrido de leves de `grun doctor`** (retro de R13.1, P2): en `grun/doctor.py`, el aviso de plaza solo cuando `busy` da `None`; el texto de `doctor.slot_busy_undetermined`, los 64 problemas de una carpeta ilegible y el sondeo repetido; el docstring que no dice que `diagnose` hace un `GET /api/ps` (si R13.4 lo arregla antes, sale de aquí). Las entradas de `pending.md` que nombran `grun/doctor.py`, salvo la aceptada de R8.2 | pendiente |
+| R13.6 | **Orden `grun` en el `PATH`** (Q-110): instalar un envoltorio `grun` para que la use el cliente TypeScript de WMF; sin ella solo avisa y deja llamar | pendiente |
 
 ## Bloqueos externos
 

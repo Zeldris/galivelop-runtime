@@ -985,14 +985,18 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-110
 - Refs: R13.2
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: ¿Cómo se instala la orden grun para que la use WMF? Hoy no hay ninguna en el PATH y sin ella el cliente solo avisa y deja llamar.
 - Recommendation: tarea aparte que instale un envoltorio 'grun' en el PATH; no entra en R13.2
+- Answer: ok
+- Answered: 2026-12-21
 
 ## Q-111
 - Refs: R13.2
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: Cliente TypeScript de R13.2: ¿valen Retry-After ausente o ilegible = 60 s, tiempo límite del hijo = 5 s y sin --wait?
 - Recommendation: sí, dejarlos así
+- Answer: ok
+- Answered: 2026-12-21
