@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/r13-5-doctor-leves` (desde `origin/release/0.8`, `59d373e`), PR a `release/0.8`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | R13.5 en curso ([ficha](tasks/R13.5.md)): código repartido a un worker `sonnet`. Presupuesto de compactaciones: 1. |
-| **Último punto estable** | En `main`: 0.7 (R13.1-R13.4, PR #38, `f77a14b`). |
-| **Siguiente paso** | Revisar (`opus`) y fusionar `agent/R13.5-doctor-leves`, PR a `release/0.8`. Al empezar cada sesión, `gvsd inbox`. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (863 tests, 1 omitido, 2026-12-21, R13.4). |
+| **Fase / tarea** | R13.5 hecha y revisada (opus, sin hallazgos) ([ficha](tasks/R13.5.md)). Falta la fase 2 (retro) y el PR a `release/0.8`. Presupuesto de compactaciones: 1. |
+| **Último punto estable** | `d849b93` (merge de R13.5) en `claude/r13-5-doctor-leves`. |
+| **Siguiente paso** | `gw-opt-tokens` y `retro`, `reviewed.sh`, PR a `release/0.8` (se fusiona con CI verde). Después, R13.6. Al empezar cada sesión, `gvsd inbox`. |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (merge de R13.5, 2026-12-21). |
 
 ## Autoría
 
