@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/r13-9-registry` (desde `release/0.9`, creada de `main` en 52e905f), PR a `release/0.9`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | R13.9 sin empezar: leves de `grun/registry.py` (Q-126). Presupuesto de compactaciones: 0. |
+| **Fase / tarea** | R13.9 hecha y fusionada en la rama (1dab9a9, revisión en `opus` sin hallazgos). Faltan `gw-opt-tokens`, `retro`, `reviewed.sh` y el PR. Presupuesto de compactaciones: 0. |
 | **Último punto estable** | En `main`: 0.8 (PR #45, con la confirmación de la persona). P-6vq9c6 entregada (52e905f). |
-| **Siguiente paso** | R13.9: las dos leves de `grun/registry.py` de `pending.md`. La orden `grun` está instalada en `~/.local/bin` y ejecuta este checkout. Al empezar cada sesión, `gvsd inbox`. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.8, 2026-12-21). |
+| **Siguiente paso** | Fases previas al PR a `release/0.9`: `gw-opt-tokens`, `retro` (con la confirmación de la persona), `reviewed.sh`, PR. Al empezar cada sesión, `gvsd inbox`. |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.9, 2026-12-21). |
 
 ## Autoría
 
