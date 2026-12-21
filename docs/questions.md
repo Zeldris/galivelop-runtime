@@ -1066,7 +1066,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-119
 - Refs: R13.5
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: R13.5 está en 0.8 en el roadmap, pero la bitácora manda hacerla desde release/0.7. a) cerrar antes 0.7 (PR release/0.7 → main, se pide confirmación antes de fusionar) y hacer R13.5 en release/0.8; b) meter R13.5 en 0.7 y cerrar después.
 - Recommendation: a: las cuatro tareas de 0.7 (R13.1-R13.4) están fusionadas en release/0.7 y AGENTS.md la sube a main al cerrar la versión; R13.5 figura en 0.8 en el roadmap, así que no debe entrar en release/0.7
+- Answer: a
+- Answered: 2026-12-21
