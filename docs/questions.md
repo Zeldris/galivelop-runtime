@@ -1027,3 +1027,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Enviarlo a Galivelop-workflow con gvsd
 - Answer: ok
 - Answered: 2026-12-21
+
+## Q-115
+- Refs: R13
+- Status: open
+- Asked: 2026-12-21
+- Question: Petición P-hbeekq de galivelop-social-manage: que los AppImage de todas tus apps vivan en ~/Desktop/galivelop-apps/. ¿a) la acepto, b) la rechazo (con qué motivo)?
+- Recommendation: a: aceptar. grun no tiene AppImage ni instalador; cuesta anotar la regla (~/Desktop/galivelop-apps/) en la tarea R13.6, que instala la orden grun, y entregar ese commit
