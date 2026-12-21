@@ -9,10 +9,10 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/r13-7-quota-leves` (desde `origin/release/0.8` tras el PR #41), PR a `release/0.8`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | R13.6 hecha, revisada y con la retro aprobada ([ficha](tasks/R13.6.md)). Sin tarea en curso. |
+| **Fase / tarea** | R13.7 hecha y revisada ([ficha](tasks/R13.7.md)); dos leves en `pending.md`. Falta la fase 2 (retro) y el PR a `release/0.8`. Presupuesto de compactaciones: 1. |
 | **Último punto estable** | En `main`: 0.7 (PR #38). En `release/0.8`: R13.5 (PR #40) y R13.6 (PR #41). |
-| **Siguiente paso** | R13.7 (leves de `grun quota`, en esta rama); después R13.8 (perfil de `gmod`, P-6vq9c6, aceptada). La orden `grun` está instalada en `~/.local/bin` y ejecuta este checkout. Al empezar cada sesión, `gvsd inbox`. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.6, 2026-12-21). |
+| **Siguiente paso** | Retro de R13.7 (la decide la persona), `reviewed.sh` y PR a `release/0.8`; después R13.8 (perfil de `gmod`, P-6vq9c6, aceptada). La orden `grun` está instalada en `~/.local/bin` y ejecuta este checkout. Al empezar cada sesión, `gvsd inbox`. |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.7, 2026-12-21). |
 
 ## Autoría
 
@@ -55,11 +55,11 @@ Sin Repo: `Desarrollos/scripts/abrir-opencode.sh` sigue con `OLLAMA_KEEP_ALIVE=-
 
 ## Hecho (5 últimas)
 
-1. 2026-12-21 — R13.6: `python3 -m grun install` escribe la orden `grun`; regla de AppImage en el README.
-2. 2026-12-21 — R13.3: barrido de leves de `grun hold` (señales en las ventanas de antes y después de la orden; tres tests que pasaban sin su arreglo).
-3. 2026-12-21 — R13.2: cliente TypeScript de referencia en `docs/protocol/grun.quota.1.md`, con test que lo ejecuta con `node` contra `grun quota`.
-4. 2026-12-21 — R13.1: `grun.quota/1`, CLI `grun quota`, cuotas en `status` y `doctor`, tabla de serie (Cerebras y Cloudflare); flujo a v0.11.0 (PR #32); PR a `release/0.7`.
-5. 2026-12-08 — Segunda revisión de lo que `grun` necesita de otros repos (los 8 repos de gvsd sin mensajes, el inventario «Sin revisar» y las cuotas): P-gx3rbe (gmod), A-ha6cm0 (client-center), P-r0td7b (shared-dealer) y D-7 en el Hilo de P-pr8qdt; en `release/0.7` por el PR #31. Nadie tiene contador de cuota (WMF y VeriNews solo reaccionan al 429): es la entrada de R13.1.
+1. 2026-12-21 — R13.7: barrido de leves de `grun quota` (esquemas que rechazan lo que `grun` rechaza, `now` fijo con `wait>0`, un objeto JSON también ante excepción o Ctrl-C).
+2. 2026-12-21 — R13.6: `python3 -m grun install` escribe la orden `grun`; regla de AppImage en el README.
+3. 2026-12-21 — R13.3: barrido de leves de `grun hold` (señales en las ventanas de antes y después de la orden; tres tests que pasaban sin su arreglo).
+4. 2026-12-21 — R13.2: cliente TypeScript de referencia en `docs/protocol/grun.quota.1.md`, con test que lo ejecuta con `node` contra `grun quota`.
+5. 2026-12-21 — R13.1: `grun.quota/1`, CLI `grun quota`, cuotas en `status` y `doctor`, tabla de serie (Cerebras y Cloudflare); flujo a v0.11.0 (PR #32); PR a `release/0.7`.
 
 ## Pendiente
 
