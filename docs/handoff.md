@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/r14-gvrun` (desde `release/0.10`, creada desde `main` el 2026-12-21). Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | R14.1 (renombrado `grun` → `gvrun`) hecho y subido; retro aprobada y aplicada (P1: `tests/test_old_name.py`; P2 en el roadmap; W1 enviada, P-nrt8vc). Falta `reviewed.sh` y el PR a `release/0.10`. Luego R14.2 (avisos por gvsd), `0.11` pruebas, `0.12` front y `1.0`. |
+| **Rama** | `claude/r14-2-avisos` (desde `release/0.10`, 2026-12-21). Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
+| **Fase / tarea** | R14.1 (renombrado `grun` → `gvrun`) cerrada: PR #50 fusionado en `release/0.10` con CI en verde. En curso: R14.2 (avisos por gvsd). Luego `0.11` pruebas, `0.12` front y `1.0`. |
 | **Último punto estable** | En `main`: 0.9 (PR #48). |
-| **Siguiente paso** | `bash .claude/gw/scripts/reviewed.sh`, push y PR a `release/0.10`; con el CI en verde se fusiona. Después R14.2: `gvsd notify` a los repos que usan `gvrun`. Al empezar cada sesión, `gvsd inbox`. |
+| **Siguiente paso** | R14.2: `gvsd notify` a los repos que usan `gvrun`. Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.9, 2026-12-21). |
 
 ## Autoría
