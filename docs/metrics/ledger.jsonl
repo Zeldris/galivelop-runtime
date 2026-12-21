@@ -1119,3 +1119,6 @@
 {"agent":"main","branch":"claude/r14-2-avisos","cacheRead":73369,"cacheWrite":796,"date":"2026-12-21","input":2,"model":"claude-sonnet-5-5","output":190,"recorded":"2026-12-21T23:05:26Z","refs":["R14.2"],"session":"2cd0b35a"}
 {"agent":"main","branch":"claude/r14-2-avisos","cacheRead":148695,"cacheWrite":861,"date":"2026-12-21","input":6,"model":"claude-sonnet-5-5","output":209,"recorded":"2026-12-21T23:06:35Z","refs":["R14.2"],"session":"2cd0b35a"}
 {"agent":"main","branch":"claude/r14-2-avisos","cacheRead":287926,"cacheWrite":26241,"date":"2026-12-21","input":12,"model":"claude-sonnet-5-5","output":2092,"recorded":"2026-12-21T23:08:37Z","refs":["R14.2"],"session":"a7e21c7e"}
+{"agent":"main","branch":"claude/r14-2-avisos","cacheRead":165711,"cacheWrite":1698,"date":"2026-12-21","input":6,"model":"claude-sonnet-5-5","output":846,"recorded":"2026-12-21T23:10:49Z","refs":[],"session":"a7e21c7e"}
+{"agent":"main","branch":"claude/r14-2-avisos","cacheRead":113300,"cacheWrite":974,"date":"2026-12-21","input":6,"model":"claude-sonnet-5-5","output":427,"recorded":"2026-12-21T23:11:55Z","refs":[],"session":"a7e21c7e"}
+{"agent":"main","branch":"claude/r14-2-avisos","cacheRead":115593,"cacheWrite":1230,"date":"2026-12-21","input":4,"model":"claude-sonnet-5-5","output":304,"recorded":"2026-12-21T23:12:11Z","refs":[],"session":"a7e21c7e"}

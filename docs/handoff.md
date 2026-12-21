@@ -11,7 +11,7 @@
 | **Rama** | `claude/r14-2-avisos` (desde `release/0.10`, 2026-12-21). Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
 | **Fase / tarea** | R14.1 (renombrado `grun` → `gvrun`) cerrada: PR #50 fusionado en `release/0.10` con CI en verde. R14.2 (avisos por gvsd) hecha: 13 Avisos enviados (A-c40hxt gimg, A-2xyxe7 gvoice, A-e6dydg WMF, A-rbyk8b instalador WMF, A-e17e30 evaluator, A-0f39g1 developer, A-tnvkab worlds, A-3pqq8z ADE, A-b7j4xv terminal, A-0hgpd7 forge, A-kexkf7 gw, A-5a8rb8 gart, A-mfehp6 shared-dealer) y respuesta en el hilo de 7 Peticiones abiertas. Luego `0.11` pruebas, `0.12` front y `1.0`. |
 | **Último punto estable** | En `main`: 0.9 (PR #48). |
-| **Siguiente paso** | Retro de R14.2 escrita (`docs/records/retro-2026-12-22-r14-2.md`, Estado pendiente): presentarla a la persona; con su aprobación, `reviewed.sh`, push y PR de `claude/r14-2-avisos` a `release/0.10`; luego cierre de 0.10 y `0.11`. Al empezar cada sesión, `gvsd inbox`. |
+| **Siguiente paso** | Retro de R14.2 aprobada (2026-12-22): `reviewed.sh`, push y PR de `claude/r14-2-avisos` a `release/0.10`; luego cierre de 0.10 y `0.11`. Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.9, 2026-12-21). |
 
 ## Autoría
