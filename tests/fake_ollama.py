@@ -5,6 +5,8 @@ import socket
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
+from tests import isolate
+
 
 class FakeOllama:
     """`models`: what `/api/ps` lists (dicts with name and size). `unloads`: whether a ``keep_alive: 0`` request
@@ -76,10 +78,10 @@ class FakeOllama:
 
 
 def closed_url() -> str:
-    """A local URL where nothing listens: connection refused, never the real Ollama of the machine."""
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return "http://127.0.0.1:%d" % s.getsockname()[1]
+    """A local URL where nothing listens: connection refused, never the real Ollama of the machine. It is the port
+    `tests/isolate.py` keeps bound (and never listening) while the process lives, so no other bind can take it in
+    between; `isolate` cannot import this module, because it must set the variable before anything else."""
+    return isolate.URL
 
 
 @contextlib.contextmanager

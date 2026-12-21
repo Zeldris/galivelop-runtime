@@ -60,9 +60,13 @@ def write_json(path, data, mode=None) -> None:
     """Write JSON (indent 2, sorted keys, trailing newline) via temp file + os.replace. `mode` is the file's
     permission bits (e.g. ``0o600``), set on the temp file before the rename so there is no window with another mode;
     ``None`` gives the mode a plain open() would (`honour_umask`)."""
+    write_text(path, json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + "\n", mode=mode)
+
+
+def write_text(path, text: str, mode=None) -> None:
+    """Write `text` (UTF-8) via temp file + ``fsync`` + os.replace, with `mode` as in `write_json`."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    text = json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
     fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix="." + path.name + ".", suffix=".tmp")
     try:
         fh = os.fdopen(fd, "w", encoding="utf-8")

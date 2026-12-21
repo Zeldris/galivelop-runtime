@@ -176,6 +176,25 @@ class Measure(unittest.TestCase):
         for script in ('host.sh', 'z.sh', 'b.py'):
             self.assertNotIn(script, by_file)
 
+    def test_by_file_flags_a_path_outside_the_repo_root(self):
+        d = folder()
+        root = os.path.realpath(d)
+        subprocess.run(['git', 'init', '-q', root], check=True)
+        write(os.path.join(root, 'in.md'), 'x')
+        subprocess.run(['git', '-C', root, 'add', '-A'], check=True)
+        path = log(os.path.join(root, 's.jsonl'),
+            response('m1', 100, call('t1', '', name='Read', file_path=f'{root}/in.md')),
+            result('t1', 'x' * 350),
+            response('m2', 100, call('t2', '', name='Read', file_path='/etc/hostname')),
+            result('t2', 'x' * 350),
+            response('m3', 100))
+        r = subprocess.run(['python3', MEASURE, '--session', path, '--hours', '0'], capture_output=True, text=True, cwd=root)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        by_file = r.stdout.split('BY FILE')[1].split('REPEATED')[0]
+        self.assertRegex(by_file, r'/etc/hostname\s+1x.*\[outside repo\]')
+        self.assertNotRegex(by_file, r'in\.md\s+1x.*\[outside repo\]')
+        self.assertIn('not under the repo root', by_file)
+
     def test_splits_by_model_the_session_and_its_subagents(self):
         """Which model did what, with the subagents of `<session>/subagents/`."""
         out = self.measure([response('m1', 100), response('m2', 200),
@@ -309,6 +328,16 @@ class Measure(unittest.TestCase):
                              capture_output=True, text=True, cwd=repo)
         self.assertNotEqual(bad.returncode, 0)
         self.assertIn('--since: "no-such-xyz" is neither a commit nor an ISO-8601 date', bad.stderr)
+
+    def test_since_notes_when_the_log_starts_after_the_period(self):  # E178
+        """With an explicit `--since`, a log that starts after it measures only the closing, and says so."""
+        parts = [response('m0', 10, timestamp=ago(3)), response('m1', 20, timestamp=ago(2))]
+        late = self.measure(parts, extra=('--since', ago(10)))
+        self.assertIn('Note: the log starts at ', late)
+        self.assertIn('after the period start: it measures only the closing, not the whole period since ', late)
+        covered = self.measure(parts, extra=('--since', ago(2.5)))
+        self.assertNotIn('measures only the closing', covered)
+        self.assertNotIn('measures only the closing', self.measure(parts))  # no explicit period
 
     def test_since_picks_the_session_that_covers_the_period(self):
         """D70: the newest log (a later session) must not win over the one that has the calls of the period."""

@@ -12,6 +12,7 @@ from unittest import mock
 
 from grun import doctor, fsutil, machine_lock, paths, registry
 from tests.fake_ollama import FakeOllama, closed_url, hanging_url
+from tests.test_quota import without_shipped_table
 
 ROOT = Path(__file__).resolve().parent.parent
 HOLD_EX = (  # another process holding a lock file exclusively
@@ -42,6 +43,7 @@ class DoctorBase(unittest.TestCase):
                                            "GRUN_OLLAMA_URL": closed_url()})  # never the real Ollama
         env.start()
         self.addCleanup(env.stop)
+        without_shipped_table(self)  # the subprocess tests only look at problems, which a stale table never adds
 
     def spawn(self, code, *args):
         env = dict(os.environ, PYTHONPATH=str(ROOT))

@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.10.0 -->
+<!-- galivelop-workflow v0.11.0 -->
 # gw-opt-tokens — notas del proyecto
 
 Las lee la skill `gw-opt-tokens` antes de proponer nada, y se actualizan cuando la persona aprueba un cambio. El flujo
@@ -10,6 +10,9 @@ las crea una vez; desde entonces son del proyecto.
 - `python3 .claude/gw/scripts/recover.py --state` y `--search "<texto>"`: recuperar lo que se llevó una
   compactación.
 - `gw-orchestrate-dealer`: el trabajo de más de un paso, repartido a subagentes de contexto limpio.
+- gvsd: `gvsd inbox` (lo que nos llega), `gvsd list --from runtime` (lo nuestro; sin filtro salen todos los repos,
+  ~2,3 k), `gvsd show <id>`, `gvsd repo list`; no hay `status` ni `--version` (retro de la segunda revisión de
+  Peticiones, R1: ~5 llamadas tanteando la CLI).
 
 ## Costes conocidos
 
@@ -27,6 +30,10 @@ las crea una vez; desde entonces son del proyecto.
   arreglos corrieron con el contexto entre 110 k y 156 k; ~2 M de entrada por tarea de dos tramos).
 - En la sesión principal, nada de `cat` de varios archivos enteros al empezar una tarea: `grep -n` de firmas y
   secciones y `sed -n` del rango; el worker los lee enteros (R12.2: dos `cat` múltiples, ~490 k arrastrados).
+- Bitácora, «Estado actual»: «Fase / tarea» dice la tarea y su ficha, y «Siguiente paso» solo el siguiente paso; lo
+  hecho va en la ficha y en «Hecho» (van en el gancho de inicio y se pagan en cada llamada; retro de R13.1, P1).
+- El PR anterior se mira con `gh pr view <n> --json state`; la ficha de una tarea fusionada no se lee (retro de R13.3, P2:
+  3,7 k que arrastraron 44 k).
 
 <!-- Lo que se ha visto que cuesta mucho en este proyecto (archivos grandes leídos enteros, salidas largas...). -->
 

@@ -359,6 +359,11 @@ def files_read(name, entry, root):
     return sorted({repo_path(os.path.normpath(p[len(prefix):] if p.startswith(prefix) else p), root) for p in paths})
 
 
+def outside_root(path):
+    """Whether a path from `files_read` lies outside the repo root: it stays absolute or climbs with `..`."""
+    return path.startswith('/') or path == '..' or path.startswith('../')
+
+
 def repo_path(path, root, cache={}):
     """A path relative to another working directory (`src/x.ts` from `backend/`) is resolved to the only tracked
     file that ends the same way; if there are several or none, it stays as it is."""
@@ -486,6 +491,7 @@ def main():
     call_models = []  # model of each call (or None)
     per_model = collections.defaultdict(lambda: [0, 0, 0])  # (who, model) -> calls, input, output
     clipped = False  # with --hours/--since: the session started before the period
+    first_stamp = None  # the first timestamp of the log, to tell when it starts after the period
     own_log = is_subagent_log(path)  # a subagent's log is measured like a main one: its lines are all sidechain
     with open(path, encoding='utf-8') as log:
         for line in log:
@@ -494,6 +500,8 @@ def main():
             except json.JSONDecodeError:
                 continue
             stamp = d.get('timestamp')
+            if stamp and first_stamp is None:
+                first_stamp = parse_time(stamp)
             if since and stamp and parse_time(stamp) < since:
                 clipped = True
                 continue
@@ -575,6 +583,9 @@ def main():
     print(f'Session: {os.path.basename(path)}  |  period: {period}')
     if note:
         print(note)
+    if since and not cut and not clipped and first_stamp and first_stamp > since:  # explicit --since/--hours
+        print(f'Note: the log starts at {first_stamp:%Y-%m-%d %H:%M} UTC, after the period start: it measures only the '
+              f'closing, not the whole period since {since:%Y-%m-%d %H:%M} UTC')
     print(f'API calls: {api_calls}  |  compactions: {len(cuts)}')
     print(f'Input {total_in:,.0f} tokens (cache read {usage["cache_read_input_tokens"]:,.0f} = '
           f'{100 * usage["cache_read_input_tokens"] / max(total_in, 1):.0f} %, written '
@@ -644,7 +655,11 @@ def main():
         print()
         print('BY FILE (reads with Read or Bash | tokens | dragged; a command with several files splits its result)')
         for r, (n, t, dragged) in sorted(per_file.items(), key=lambda x: -x[1][2])[: a.top]:
-            print(f'  {r[-60:]:<60} {n:>4}x  {t:>9,.0f} tok  {dragged:>13,.0f} dragged')
+            print(f'  {r[-60:]:<60} {n:>4}x  {t:>9,.0f} tok  {dragged:>13,.0f} dragged'
+                  f'{"  [outside repo]" if outside_root(r) else ""}')
+        if any(outside_root(r) for r in per_file):
+            print('  [outside repo]: the path is not under the repo root, so no repo pointer or map can shorten it; '
+                  'check whether the session read another project or a system file')
     rep = [(n, k) for k, n in repeated.items() if n > 1]
     if rep:
         print()

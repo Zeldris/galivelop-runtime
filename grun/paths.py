@@ -95,6 +95,29 @@ def slot_path(resource: str, index: int) -> Path:
     return slots_dir() / resource / ("%d.lock" % index)
 
 
+def quotas_path() -> Path:
+    """The person's API quota limits: ``<state>/quotas.json`` (``grun.quotas/0``). Written by the person, never by
+    `grun`."""
+    return state_dir() / "quotas.json"
+
+
+def quota_dir() -> Path:
+    """``<state>/quota``: the lock and the state of every API quota (``grun.quota/1``)."""
+    return state_dir() / "quota"
+
+
+def quota_lock_path(name: str) -> Path:
+    """The ``flock`` of quota `name`: ``<state>/quota/<name>.lock``. Never deleted nor replaced. `name` must already
+    be a `registry.safe_name`."""
+    return quota_dir() / (name + ".lock")
+
+
+def quota_state_path(name: str) -> Path:
+    """The state of quota `name` (``grun.quota/1``): ``<state>/quota/<name>.json``, replaced atomically under the
+    lock. `name` must already be a `registry.safe_name`."""
+    return quota_dir() / (name + ".json")
+
+
 def queue_path(data: Path) -> Path:
     """The queue of an application: ``<data>/queue.json``."""
     return Path(data) / "queue.json"

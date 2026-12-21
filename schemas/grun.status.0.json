@@ -4,7 +4,7 @@
   "title": "grun.status/0 (provisional: R12.3, resources: R12.4)",
   "description": "The report of `grun status --json`: the holder and the live waits of the gpu and of every other known resource (its slots), the live application records with their queue counters, Ollama, and the warnings. A pure read; informative only (invariant 17). Readers must ignore unknown fields.",
   "type": "object",
-  "required": ["schema", "resources", "apps", "ollama", "warnings"],
+  "required": ["schema", "resources", "quotas", "apps", "ollama", "warnings"],
   "properties": {
     "schema": {"const": "grun.status/0"},
     "resources": {
@@ -25,6 +25,11 @@
         "cpu": {"$ref": "#/$defs/resource"}
       }
     },
+    "quotas": {
+      "description": "Keyed by quota name (R13.1, grun.quota/1): what `grun quota status --json` gives for every known quota, plus its live waits (resource quota:<name>). A broken quotas.json is the warning `status.bad_quotas` and no quota is listed.",
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/quota"}
+    },
     "apps": {"type": "array", "items": {"$ref": "#/$defs/app"}},
     "ollama": {
       "type": "object",
@@ -36,13 +41,13 @@
       }
     },
     "warnings": {
-      "description": "`status.ollama_without_gpu` (params `models`, the names joined with \", \"): Ollama answers, has models loaded and gpu is free in a probe made after asking Ollama, the one `resources.gpu` shows (D-24). Nothing when gpu is busy or cannot be probed.",
+      "description": "Every warning of the report, as `{code, params}` (the text is the locale key `code`). The codes: `status.bad_resources`, `status.dead_record`, `status.port_repeated`, `status.slot_over_capacity`, `status.ollama_without_gpu`, `status.bad_quotas` and `status.quota_state_reset`. `status.ollama_without_gpu` (params `models`, the names joined with \", \"): Ollama answers, has models loaded and gpu is free in a probe made after asking Ollama, the one `resources.gpu` shows (D-24); nothing when gpu is busy or cannot be probed.",
       "type": "array",
       "items": {
         "type": "object",
         "required": ["code", "params"],
         "properties": {
-          "code": {"enum": ["status.port_repeated", "status.dead_record", "status.bad_resources", "status.slot_over_capacity", "status.ollama_without_gpu"]},
+          "code": {"enum": ["status.port_repeated", "status.dead_record", "status.bad_resources", "status.slot_over_capacity", "status.ollama_without_gpu", "status.bad_quotas", "status.quota_state_reset"]},
           "params": {"type": "object"}
         }
       }
@@ -67,6 +72,38 @@
             }
           }
         },
+        "waits": {"type": "array", "items": {"$ref": "#/$defs/wait"}}
+      }
+    },
+    "quota": {
+      "description": "A quota: its limits with `used` in the current window and `stale` (checked more than 90 days ago), `blocked_until` (epoch seconds, null unless a block is on), `spent` (totals since its state was created), `state_reset` (the state was unreadable or rewritten from scratch recently, with the warning `status.quota_state_reset`) and its live waits.",
+      "type": "object",
+      "required": ["limits", "blocked_until", "spent", "state_reset", "waits"],
+      "properties": {
+        "limits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["unit", "window", "max", "reset", "checked", "source", "used", "stale"],
+            "properties": {
+              "unit": {"enum": ["requests", "tokens"]},
+              "window": {"type": "integer", "minimum": 1},
+              "max": {"type": "integer", "minimum": 1},
+              "reset": {"type": ["object", "null"]},
+              "checked": {"type": "string"},
+              "source": {"type": "string"},
+              "used": {"type": "integer", "minimum": 0},
+              "stale": {"type": "boolean"}
+            }
+          }
+        },
+        "blocked_until": {"type": ["integer", "null"], "minimum": 0},
+        "spent": {
+          "type": "object",
+          "required": ["requests", "tokens"],
+          "properties": {"requests": {"type": "integer", "minimum": 0}, "tokens": {"type": "integer", "minimum": 0}}
+        },
+        "state_reset": {"type": "boolean"},
         "waits": {"type": "array", "items": {"$ref": "#/$defs/wait"}}
       }
     },

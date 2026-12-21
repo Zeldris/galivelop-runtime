@@ -86,32 +86,39 @@ copia de `machine_lock.py`» no tiene objeto y la prueba de gimg de la versión 
 
 **Tareas externas** (las hace cada repo, no `grun`; Q-44: cuando la pieza de `grun` está en `main`, la persona abre una sesión en ese repo con el texto de su
 tarea externa):
-- **gimg:** tomar `gpu` (R2, D-17: sigue sin hacer en su `main`); con R12.3, registrarse.
+- **gimg:** tomar `gpu` (R2, D-17: sigue sin hacer en su `main`); con R12.3, registrarse. Petición P-9b9n0p.
 - **gdev:** bancos, tareas y `llama-server` dentro de `grun hold gpu` (o con `grun` vendorizado); su unidad de Ollama,
-  única de la máquina (D-24, Q-41).
+  única de la máquina (D-24, Q-41). Petición P-mvh8ye.
 - **WMF:** `ollamaQueue.ts` y la cola de embeddings por `grun.lock/1` o `grun hold gpu` (R5, D-3);
-  `image-generator/scripts/generar.sh` con `grun hold gpu --evict-ollama`.
-- **GVE:** pasar del puerto 8765, que es de gvoice, a otro (8766, por ejemplo; Q-42); pasar por `gpu` cuando llame a Ollama.
-- **gworld:** comprobar que su copia de `grun.lock/1` cumple el protocolo, o vendorizar `grun`.
-- **Instalador-WMF-Tarkor:** usar el Ollama de la máquina cuando ya existe y no levantar un segundo (D-24, Q-41).
+  `image-generator/scripts/generar.sh` con `grun hold gpu --evict-ollama`. Petición P-m02eeb.
+- **GVE:** pasar del puerto 8765, que es de gvoice, a otro (8766, por ejemplo; Q-42); pasar por `gpu` cuando llame a Ollama. Petición P-23zqj4.
+- **gworld:** comprobar que su copia de `grun.lock/1` cumple el protocolo, o vendorizar `grun`. Petición P-4tkdph.
+- **Instalador-WMF-Tarkor:** usar el Ollama de la máquina cuando ya existe y no levantar un segundo (D-24, Q-41). Petición P-6mrwj2.
 - **`scripts/abrir-opencode.sh`** (en `Desarrollos`, fuera de los repos): quitar `OLLAMA_KEEP_ALIVE=-1` y no arrancar
-  otro Ollama (D-24, Q-41).
+  otro Ollama (D-24, Q-41). Sin repo: lo cambia la persona.
 - **Galivelop-workflow:** sumar el gasto de Claude Code de todos los repos (D-26, Q-43); el check pesado dentro de
-  `grun hold cpu`, cuando exista R12.4 (opcional).
-- **ADE (T18, T27) y GVTerm (T23):** leer `grun status --json`.
-- **forge:** su `QueuePort` y su `MachinePort` sobre `grun` cuando tenga código.
+  `grun hold cpu`, cuando exista R12.4 (opcional). Petición P-eqgdxr.
+- **ADE (T18, T27) y GVTerm (T23):** leer `grun status --json`. Peticiones P-pqw2yy (ADE) y P-wttvg0 (GVTerm).
+- **forge:** su `QueuePort` y su `MachinePort` sobre `grun` cuando tenga código. Aviso A-yw2cz3.
 
 ## `0.7` «Cuotas» (R13)
 
 | Id | Qué | Estado |
 |---|---|---|
-| R13.1 | **`grun.quota/1`** (D-25) y `grun quota take <proveedor> --cost N`: contador por ventana con `flock`; límites de cada proveedor con su fecha y su fuente | pendiente |
-| R13.2 | **Cliente de referencia en TypeScript** en el documento del protocolo, para el cambio de proveedor de WMF (`backend/src/lib/aiProviders/orchestrator.ts`) | pendiente |
-| R13.3 | **Barrido de leves de `grun hold`** (retro de R12.3, R2): en `grun/hold.py`, Ctrl-C antes del `fork` de `Popen` (`sigpending()`) y Ctrl-C de terminal justo tras acabar la orden; en `tests/test_hold.py`, los tres tests que pasan sin su arreglo (coma decimal, `128+n`, descriptor heredado). Las cinco entradas de `pending.md` de R12.2 sobre `hold`; Q-55 queda fuera (diseño) | pendiente |
-| R13.4 | **Barrido de leves de `grun status`** (retro de R12.4, S1; Q-79): en `grun/status.py`, la cola inexistente o ilegible en texto; `GRUN_OLLAMA_URL` con credenciales a la vista; la capacidad de `gpu` repetida a mano; y todo `GrunError` de `slots.known()` tratado como `bad_resources`, con la sonda `LOCK_SH` que puede hacer avisar a un `grun hold`. Las entradas de `pending.md` que nombran `grun/status.py` (la de las dos peticiones a Ollama la arregló R12.5). Ampliada con las 5 leves de la revisión de R12.5 (retro de R12.5, S1; Q-82): dos frases de `docs/protocol/ollama.md`, `closed_url` repetido en tres tests, la prueba de humo de `/api/ps` contra el Ollama real, el docstring de `grun/doctor.py`, la `description` de `warnings` en el esquema y la variable `names` de `ollama.evict` | pendiente |
+| R13.1 | **`grun.quota/1`** (D-25) y `grun quota take <proveedor> --cost N`: contador por ventana con `flock`; límites de cada proveedor con su fecha y su fuente | hecho (2026-12-21) |
+| R13.2 | **Cliente de referencia en TypeScript** en el documento del protocolo, para el cambio de proveedor de WMF (`backend/src/lib/aiProviders/orchestrator.ts`) | hecho (2026-12-21) |
+| R13.3 | **Barrido de leves de `grun hold`** (retro de R12.3, R2): en `grun/hold.py`, Ctrl-C antes del `fork` de `Popen` (`sigpending()`) y Ctrl-C de terminal justo tras acabar la orden; en `tests/test_hold.py`, los tres tests que pasan sin su arreglo (coma decimal, `128+n`, descriptor heredado). Las cinco entradas de `pending.md` de R12.2 sobre `hold`; Q-55 queda fuera (diseño) | hecho (2026-12-21) |
+| R13.4 | **Barrido de leves de `grun status`** (retro de R12.4, S1; Q-79): en `grun/status.py`, la cola inexistente o ilegible en texto; `GRUN_OLLAMA_URL` con credenciales a la vista; la capacidad de `gpu` repetida a mano; y todo `GrunError` de `slots.known()` tratado como `bad_resources`, con la sonda `LOCK_SH` que puede hacer avisar a un `grun hold`. Las entradas de `pending.md` que nombran `grun/status.py` (la de las dos peticiones a Ollama la arregló R12.5). Ampliada con las 5 leves de la revisión de R12.5 (retro de R12.5, S1; Q-82): dos frases de `docs/protocol/ollama.md`, `closed_url` repetido en tres tests, la prueba de humo de `/api/ps` contra el Ollama real, el docstring de `grun/doctor.py`, la `description` de `warnings` en el esquema y la variable `names` de `ollama.evict` | hecho (2026-12-21) |
+
+## `0.8` (por definir)
+
+| Id | Qué | Estado |
+|---|---|---|
+| R13.5 | **Barrido de leves de `grun doctor`** (retro de R13.1, P2): en `grun/doctor.py`, el aviso de plaza solo cuando `busy` da `None`; el texto de `doctor.slot_busy_undetermined`, los 64 problemas de una carpeta ilegible y el sondeo repetido; el docstring que no dice que `diagnose` hace un `GET /api/ps` (si R13.4 lo arregla antes, sale de aquí). Las entradas de `pending.md` que nombran `grun/doctor.py`, salvo la aceptada de R8.2. Y la leve de R13.4 de las credenciales de `GRUN_OLLAMA_URL` (`grun/ollama.py` `check_local`; retro de R13.4, S1; Q-117) | pendiente |
+| R13.6 | **Orden `grun` en el `PATH`** (Q-110): instalar un envoltorio `grun` para que la use el cliente TypeScript de WMF; sin ella solo avisa y deja llamar. Regla de instalación (P-hbeekq, Q-115): si hay un AppImage, queda en `~/Desktop/galivelop-apps/` (crear la carpeta), la entrada de menú, el icono y la actualización apuntan ahí y actualizar lo reemplaza sin copias | pendiente |
 
 ## Bloqueos externos
 
-- La validación con gart espera a que gart tenga su registro; `gmod.machine/0` espera a gmod. Ninguno bloquea
-  `0.1`-`0.3` (D-12).
+- La validación con gart espera a que gart actualice el namespace `grun` (P-1xkevx); leer `gmod.machine/0` espera a que
+  gmod cierre H6, en el que pasa a `/1` (P-gx3rbe, cerrada el 2026-12-20; `gmod detect --json` ya lleva `schema`). Ninguno bloquea `0.1`-`0.3` (D-12).
 - Las prioridades entre aplicaciones son de galivelop-forge (D-4) y no tienen versión aquí.

@@ -10,7 +10,7 @@
     "app": {"type": ["string", "null"]},
     "pid": {"type": "integer", "minimum": 1},
     "pidStart": {"type": ["integer", "null"], "minimum": 0},
-    "resource": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"},
+    "resource": {"type": "string", "pattern": "^(quota:)?[A-Za-z0-9][A-Za-z0-9._-]{0,99}$", "description": "A resource name, or quota:<name> for a wait of `grun quota take --wait` (grun.quota/1)."},
     "entry": {"type": ["string", "integer", "null"]},
     "since": {"type": "string", "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"}
   }

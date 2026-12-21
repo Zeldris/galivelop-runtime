@@ -14,3 +14,9 @@
   registro corrupto, sin excepción (retro de R12.3, R1: el tramo B, `sonnet`, salió con 5 hallazgos de esta clase).
 - Una tarea en tramos: tras revisar y subir cada tramo, con la ficha y la bitácora al día, se pide `/clear` antes del
   siguiente (retro de R12.3, T1).
+- Con menos de ~200 líneas de código cambiadas, el encargo del revisor dice «revisa tú el diff, sin lanzar
+  `/code-review` ni otro subagente» (retro de R13.3, P1: el anidado costó 0,70 M y no encontró nada nuevo). Se vuelve
+  atrás si una revisión posterior encuentra algo que se le pasó.
+- El worker de un barrido de leves es `sonnet medium`; `opus` solo si el barrido cambia cómo se leen registros, candados
+  o esperas. La revisión de un barrido hecho con `sonnet` va en `opus` (retro de R13.4, P1; Q-116). Se vuelve atrás si
+  uno sale con algo grave o medio.

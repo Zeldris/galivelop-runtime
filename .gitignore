@@ -1,6 +1,15 @@
 # galivelop-workflow:gitignore begin (managed block; rerun apply.py --init to refresh it)
-# python
+# common
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+.claude/settings.local.json
+*.gw-tmp
 __pycache__/
+.claude/worktrees/
+# python
 *.py[cod]
 .venv/
 venv/
