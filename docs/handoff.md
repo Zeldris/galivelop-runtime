@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/r13-9-registry` (desde `release/0.9`, creada de `main` en 52e905f), PR a `release/0.9`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | R13.9 hecha y fusionada en la rama (1dab9a9, revisión en `opus` sin hallazgos). Faltan `gw-opt-tokens`, `retro`, `reviewed.sh` y el PR. Presupuesto de compactaciones: 0. |
-| **Último punto estable** | En `main`: 0.8 (PR #45, con la confirmación de la persona). P-6vq9c6 entregada (52e905f). |
-| **Siguiente paso** | Fases previas al PR a `release/0.9`: `gw-opt-tokens`, `retro` (con la confirmación de la persona), `reviewed.sh`, PR. Al empezar cada sesión, `gvsd inbox`. |
+| **Fase / tarea** | R13.9 hecha y fusionada en `release/0.9` (PR #46, CI verde, retro aplicada). Sin tarea abierta. Presupuesto de compactaciones: 0. |
+| **Último punto estable** | `release/0.9` con R13.9 (PR #46). En `main`: 0.8 (PR #45). |
+| **Siguiente paso** | Nueva tarea de `0.9` (el roadmap no tiene más filas: definirla con la persona) o cerrar `0.9` con el PR `release/0.9` → `main` (siempre se pregunta antes). Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.9, 2026-12-21). |
 
 ## Autoría
