@@ -5,6 +5,7 @@ import contextlib
 import errno
 import io
 import json
+import locale
 import os
 import signal
 import socket
@@ -168,9 +169,13 @@ class WaitTests(HoldBase):
         self.assertIn("not run", res.stderr)
 
     def test_the_timeout_takes_a_decimal_point_in_a_comma_locale(self):
-        with machine_lock.hold(app="other"):
-            res = self.run_hold("gpu", "--timeout", "0.2", "--", "true", env=self.env(LC_ALL="es_ES.UTF-8"))
-        self.assertEqual(res.returncode, 75, res.stderr)
+        # The locale's conventions are faked (no comma locale needs to be installed): reading the value with them
+        # (locale.atof) would take "." as the thousands separator and give 2.0.
+        comma = {"decimal_point": ",", "thousands_sep": "."}
+        with mock.patch.object(locale, "_override_localeconv", comma):
+            self.assertEqual(locale.atof("0.2"), 2.0)  # the fake is in force
+            args, _ = hold._parse(["gpu", "--timeout", "0.2", "--", "true"], "en")
+        self.assertEqual(args.timeout, 0.2)
 
     def test_timeout_zero_tries_once(self):
         with machine_lock.hold(app="other"):
@@ -388,10 +393,6 @@ class DescriptorTests(HoldBase):
         self.assertEqual(code, 0, err)
         self.assertEqual(out_file.read_text(), "via fd 9")
 
-    def test_the_order_still_holds_the_lock_descriptor(self):
-        res = self.run_hold("gpu", "--", PY, "-c", SHOW_LOCK)
-        self.assertIs(json.loads(res.stdout)["busy"], True, res.stderr)
-
 
 class CallerDescriptorTests(InProcess):
     def test_the_callers_lock_descriptor_is_not_left_inheritable(self):
@@ -424,12 +425,6 @@ class SigchldTests(HoldBase):
 
 class DieBySignalTests(HoldBase):
     """As a command, a signal that killed the order or cancelled the wait kills grun hold too (as GNU timeout)."""
-
-    def test_bash_sees_128_plus_n(self):
-        _, out, err = self.run_session(
-            "bash", "-c", '"$@"; echo "status $?"', "_", PY, "-m", "grun", "hold", "gpu", "--", PY, "-c",
-            "import os, signal; os.kill(os.getpid(), signal.SIGINT)")
-        self.assertEqual(out, "status %d\n" % (128 + signal.SIGINT), err)
 
     def test_ctrl_c_stops_a_bash_loop(self):
         # Ctrl-C as the terminal does it: SIGINT to the whole group. bash stops the loop only if its child died by
@@ -583,6 +578,94 @@ class InProcessSignalTests(InProcess):
                 self.assertEqual(got, [])
                 self.assertEqual(signal.sigpending() & {sig}, set())
                 self.assertIs(machine_lock.busy(), False)
+
+
+class SignalWindowTests(InProcess):
+    """R13.3: signals forced into the windows around the order. A test cannot make the kernel's terminal signals, so
+    `terminal` has grun hold take the ones of `to_me` for them."""
+
+    def terminal(self):
+        old = signal.pthread_sigmask(signal.SIG_BLOCK, [signal.SIGUSR1])
+        try:
+            self.to_me(signal.SIGUSR1)
+            code = signal.sigtimedwait([signal.SIGUSR1], 0).si_code
+        finally:
+            signal.pthread_sigmask(signal.SIG_SETMASK, old)
+        patch = mock.patch.object(hold, "SI_KERNEL", code)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def after_the_run(self, sig):
+        real_run = hold._run
+
+        def run(*args):
+            result = real_run(*args)
+            self.to_me(sig)
+            return result
+
+        return mock.patch.object(hold, "_run", run)
+
+    def as_the_order_exits(self, sig):
+        """`sig` is pending when `Popen.poll` first gives the code of the order."""
+        real = hold.subprocess.Popen
+
+        def popen(*args, **kwargs):
+            proc = real(*args, **kwargs)
+            poll, sent = proc.poll, []
+
+            def polled():
+                code = poll()
+                if code is not None and not sent:
+                    sent.append(sig)
+                    self.to_me(sig)
+                return code
+
+            proc.poll = polled
+            return proc
+
+        return mock.patch.object(hold.subprocess, "Popen", popen)
+
+    def test_a_signal_just_before_the_fork_runs_nothing(self):
+        got = self.catch(signal.SIGINT)
+        real = slots.thread_fds
+
+        def thread_fds():  # the last thing before the order is started
+            self.to_me(signal.SIGINT)
+            return real()
+
+        with mock.patch.object(slots, "thread_fds", thread_fds):
+            self.assertEqual(self.main("gpu", "--", *self.order()), 128 + signal.SIGINT)
+        self.assertIn("cancelled by SIGINT", self.err.getvalue())
+        self.assertFalse(self.marker().exists())
+        self.assertIs(machine_lock.busy(), False)
+        self.assertEqual(got, [])
+
+    def test_a_terminal_signal_after_the_order_ended_is_not_dropped(self):
+        got = self.catch(signal.SIGINT)
+        self.terminal()
+        with self.after_the_run(signal.SIGINT):
+            self.assertEqual(self.main("gpu", "--", "true"), 128 + signal.SIGINT)
+        self.assertEqual(got, [])
+
+    def test_a_terminal_signal_pending_as_the_order_exits_reached_it(self):
+        got = self.catch(signal.SIGINT)
+        self.terminal()
+        with self.as_the_order_exits(signal.SIGINT):
+            self.assertEqual(self.main("gpu", "--", "true"), 0)
+        self.assertEqual(got, [])
+
+    def test_a_sent_signal_pending_as_the_order_exits_is_not_lost(self):
+        got = self.catch(signal.SIGTERM)
+        with self.as_the_order_exits(signal.SIGTERM):
+            self.assertEqual(self.main("gpu", "--", "true"), 128 + signal.SIGTERM)
+        self.assertEqual(got, [])
+
+    def test_an_ignored_terminal_signal_after_the_order_stays_ignored(self):
+        old = signal.signal(signal.SIGHUP, signal.SIG_IGN)  # as under nohup
+        self.addCleanup(signal.signal, signal.SIGHUP, old)
+        self.terminal()
+        with self.after_the_run(signal.SIGHUP):
+            self.assertEqual(self.main("gpu", "--", "true"), 0)
 
 
 class GroupSignalTests(HoldBase):

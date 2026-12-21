@@ -14,7 +14,8 @@ Signals (`FORWARD`) stay blocked in this process and are taken with `sigtimedwai
 unloading they cancel; while the order runs they are forwarded to it, except those the kernel generated (Ctrl-C,
 Ctrl-\\, a terminal hangup: ``si_code == SI_KERNEL``), which already reached the order because it is in the same
 process group. A signal sent to the whole group (``killpg``, ``kill %1``, ``timeout``) therefore reaches the order
-twice: directly and forwarded (docs/tasks/R12.2.md, Q-55). The order starts with the signal mask grun hold started
+twice: directly and forwarded (docs/tasks/R12.2.md, Q-55). A terminal signal that arrives once grun hold has seen the
+order exit did not reach it: it ends grun hold, unless grun hold ignores it (``nohup``). The order starts with the signal mask grun hold started
 with. If this process is killed with SIGKILL, the order keeps running and keeps its slots. As a command (`cli`), when a
 signal of `FORWARD` killed the order or cancelled the wait, grun hold dies by the same signal after releasing its
 slots."""
@@ -150,11 +151,13 @@ def _blocked():
             signal.pthread_sigmask(signal.SIG_SETMASK, old)
 
 
-def _run(order, sigs: _Signals, mask, lang):
+def _run(order, sigs: _Signals, mask, late, lang):
     """Start the order with the slot descriptors of this thread (`slots.thread_fds`: never those another thread of
     the process holds, which the order would keep after that thread lets go) and the signal `mask` grun hold started
     with (set in the child between fork and exec), forward the signals a process sent us; (its code, the signal of
-    `FORWARD` that killed it or ``None``, whether it was started). As ``flock(1)``, the order also gets every descriptor grun hold inherited
+    `FORWARD` that killed it or ``None``, whether it was started). A signal still pending here just before `Popen`
+    raises `machine_lock.WaitCancelled` (one that arrives between that look and the fork is still missed). Once the
+    order exited, the pending signals a process sent go to `late`; the terminal's are dropped, the order got them. As ``flock(1)``, the order also gets every descriptor grun hold inherited
     (``cat <(...)``, the jobserver of ``make -j``, ``LISTEN_FDS``, ``3>file``): the slot ones are made inheritable and
     nothing is closed (``pass_fds`` would force ``close_fds``). Python's own descriptors are not inheritable
     (PEP 446). The slot descriptors get back their inheritable flag once the order started: ``slots.hold`` is
@@ -164,6 +167,9 @@ def _run(order, sigs: _Signals, mask, lang):
         for fd in was:
             os.set_inheritable(fd, True)
         try:
+            # The last look, as close to the fork as it gets: a Ctrl-C before the fork never reaches the order.
+            if sigs.cancelled():
+                raise machine_lock.WaitCancelled()
             child = subprocess.Popen(order, close_fds=False,
                                      preexec_fn=lambda: signal.pthread_sigmask(signal.SIG_SETMASK, mask))
         finally:
@@ -178,6 +184,13 @@ def _run(order, sigs: _Signals, mask, lang):
     while True:
         code = child.poll()
         if code is not None:
+            # The terminal signals the order got are pending by now (sent to the group at once); later ones are ours.
+            while True:
+                info = signal.sigtimedwait(FORWARD, 0)
+                if info is None:
+                    break
+                if info.si_code != SI_KERNEL:
+                    late.append(info)
             if code < 0:
                 return 128 - code, (-code if -code in FORWARD else None), True
             return code, None, True
@@ -272,7 +285,7 @@ def _hold(args, order, caps, lang):
         if args.timeout != 0:
             _say("hold.waiting", lang, resource=resource, holder=_holder_text(resource, caps.get(resource, 1), lang))
 
-    ran = False  # the order ran: a terminal signal that arrives late already reached it
+    ran = False  # the order ran
     # With --app, the process is registered as `hold` of that application while it runs (informative only: a
     # registry that fails changes nothing, invariant 17). Inside `_blocked`, so a signal cannot cut a write.
     registration = registry.registered(args.app, "hold") if args.app else contextlib.nullcontext()
@@ -284,9 +297,7 @@ def _hold(args, order, caps, lang):
                     evicted = ollama.evict({}, sigs.cancelled, wait_s=EVICT_WAIT_S, poll_s=min(1.0, EVICT_WAIT_S))
                     if evicted:
                         _say("hold.evicted", lang, models=", ".join(evicted))
-                if sigs.cancelled():
-                    raise machine_lock.WaitCancelled()
-                code, killed_by, ran = _run(order, sigs, mask, lang)
+                code, killed_by, ran = _run(order, sigs, mask, late, lang)
         except machine_lock.WaitCancelled:
             if sigs.got is None:  # not a signal: the deadline
                 missing = waiting[-1] if waiting else ",".join(slots.ordered(args.names))
@@ -311,9 +322,10 @@ def _hold(args, order, caps, lang):
     if killed_by is not None:
         return code, killed_by
     # A signal that arrived after the last sigtimedwait (whatever the path) could not be forwarded nor cancel
-    # anything: it ends grun hold as a cancel does. One the kernel generated (terminal) while the order ran already
-    # reached the order, which survived it: it is dropped.
-    late_sigs = [info.si_signo for info in late if not (ran and info.si_code == SI_KERNEL)]
+    # anything: it ends grun hold as a cancel does (`_run` already dropped the terminal ones the order got). After the
+    # order, a terminal signal grun hold ignores (the hangup under ``nohup``) is still ignored.
+    late_sigs = [info.si_signo for info in late
+                 if not (ran and info.si_code == SI_KERNEL and signal.getsignal(info.si_signo) == signal.SIG_IGN)]
     if late_sigs:
         return 128 + late_sigs[0], late_sigs[0]
     return code, None
