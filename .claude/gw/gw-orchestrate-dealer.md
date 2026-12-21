@@ -24,3 +24,4 @@
   aunque sea uno solo (retro de R13.6, P1).
 - La sesión principal mira y corrige el worktree de un worker con `git -C <ruta>` y rutas absolutas, sin `cd` dentro:
   la fusión se hace desde el checkout principal (retro de R13.7, P1; Q-121).
+- El encargo de un barrido pide que cada test nuevo diga en su docstring si prueba el arreglo o un invariante que ya se cumplía; este último pasa también sin el arreglo y `red-without-fix.sh` no lo cuenta como fallo (retro de R13.9, P1).
