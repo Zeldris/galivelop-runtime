@@ -24,7 +24,27 @@ class CheckLocalTests(unittest.TestCase):
         err = self.code("http://example.com:11434")
         self.assertEqual((err.code, err.params["host"]), ("net.non_local_host", "example.com"))
         self.assertEqual(self.code("http://localhost.evil.com").code, "net.non_local_host")
-        self.assertEqual(self.code("http://user@example.com@localhost.x").code, "net.non_local_host")
+        self.assertEqual(self.code("http://user@example.com@localhost.x").code, "engine.ollama_url")
+
+    def test_credentials_are_refused_and_never_in_the_error(self):  # invariant 11
+        for url in ("http://user:s3cret@localhost:11434", "http://user@127.0.0.1", "http://:s3cret@[::1]:1/",
+                    "http://@localhost", "http://user:s3cret@example.com", "ftp://user:s3cret@localhost",
+                    "http://user:s3/cret@localhost", "http://user:s3cret@[::1", "user:s3cret@localhost"):
+            err = self.code(url)
+            self.assertEqual(err.code, "engine.ollama_url", url)
+            self.assertIn("***@", err.params["url"], url)
+            for lang in ("en", "es"):
+                for secret in ("user:", "user@", "s3", "cret"):
+                    self.assertNotIn(secret, err.message(lang), (url, lang))
+
+    def test_evict_with_credentials_looks_up_no_name(self):  # invariant 11
+        with mock.patch.dict(os.environ, {"GRUN_OLLAMA_URL": "http://user:s3cret@localhost:11434"}), \
+                mock.patch("socket.getaddrinfo") as lookup:
+            with self.assertRaises(GrunError) as cm:
+                ollama.evict({})
+        self.assertEqual((cm.exception.code, cm.exception.params["url"]),
+                         ("engine.ollama_url", "http://***@localhost:11434"))
+        lookup.assert_not_called()
 
     def test_invariant_11_other_scheme(self):  # invariant 11
         for url in ("ftp://localhost", "file:///etc/passwd", "localhost:11434", "", None):

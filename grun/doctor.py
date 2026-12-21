@@ -1,4 +1,5 @@
-"""`grun doctor`: who holds the machine lock, what waits in the queue, which entries are orphans, which locks are taken.
+"""`grun doctor`: who holds the machine lock, what waits in the queue, which entries are orphans, which locks are taken
+and what state the resources and their slots are in.
 
 `diagnose` is a pure read (D-15): it creates no file or folder, takes no lock (the probes of `machine_lock` and
 `fsutil.held` are shared and non-blocking), recovers nothing and never writes ``queue.json``; it reports, it does not
@@ -13,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import time
@@ -61,6 +63,44 @@ def _exists(path: Path) -> bool:
         return path.exists()
     except OSError:
         return False
+
+
+def _unwritable(path: Path) -> bool:
+    """Would `grun hold` fail to open the slot file `path` for writing (``O_RDWR | O_CREAT``, after creating its
+    folders)? By `os.access`, without creating or opening anything: the file without write permission or, with no
+    file, the closest existing folder without write or search permission (or not being a folder: a dangling link).
+    Only for a slot `slots.busy` could tell about."""
+    if os.path.lexists(path):
+        return not os.access(path, os.W_OK)
+    folder = path.parent
+    while not os.path.lexists(folder) and folder != folder.parent:
+        folder = folder.parent
+    return not (os.path.isdir(folder) and os.access(folder, os.W_OK | os.X_OK))
+
+
+def _slot_problems(resources: dict) -> list:
+    """The slots `grun hold` fails on, one problem per resource and code: ``doctor.slot_busy_undetermined``
+    (`slots.busy` cannot tell) or else ``doctor.slot_unwritable`` (`_unwritable`), with the first slot affected, its
+    path and how many are (``count``). ``gpu`` is the machine lock, and a slot above the capacity is never used by
+    `grun hold` (Q-77)."""
+    problems = {}
+    for name, res in resources.items():
+        if name == "gpu":
+            continue
+        for s in res["slots"]:
+            if s["slot"] >= res["capacity"]:
+                continue
+            path = paths.slot_path(name, s["slot"])
+            if s["busy"] is None:
+                code = "doctor.slot_busy_undetermined"
+            elif _unwritable(path):
+                code = "doctor.slot_unwritable"
+            else:
+                continue
+            problem = problems.setdefault((name, code), {"code": code, "params": {
+                "resource": name, "slot": s["slot"], "path": str(path), "count": 0}})
+            problem["params"]["count"] += 1
+    return list(problems.values())
 
 
 def _read_queue(path: Path):
@@ -146,10 +186,7 @@ def diagnose(data, *, app: str | None = None) -> dict:
         problems.append({"code": "doctor.orphans", "params": {"count": len(orphans),
                                                                "ids": ", ".join(str(i) for i in orphans)}})
     resources, found = status.resources(gpu=(busy, holder))
-    problems += [{"code": "doctor.slot_busy_undetermined",
-                  "params": {"resource": name, "slot": s["slot"], "path": str(paths.slot_path(name, s["slot"]))}}
-                 for name, res in resources.items() if name != "gpu" for s in res["slots"]
-                 if s["busy"] is None and s["slot"] < res["capacity"]]  # above it: grun hold never uses it (Q-77)
+    problems += _slot_problems(resources)
     problems += [{"code": "doctor." + f["code"], "params": f["params"]} for f in found + registry.findings()]
     bad, stale = _quotas()
     problems += bad
@@ -228,7 +265,8 @@ def main(argv=None) -> int:
     usage; the warnings never change it (Q-80). A `GrunError` becomes a problem, never a traceback."""
     parser = _Parser(prog="grun")
     sub = parser.add_subparsers(dest="command", required=True)
-    cmd = sub.add_parser("doctor", help="report the machine lock, the queue, the orphans and the locks")
+    cmd = sub.add_parser("doctor", help="report the machine lock, the queue, the orphans, the locks, the resources "
+                                        "with their slots and Ollama")
     cmd.add_argument("--data", required=True, help="the application's data folder")
     cmd.add_argument("--json", action="store_true", help="print the report as JSON")
     cmd.add_argument("--lang", help="language of the text (default: the environment's)")

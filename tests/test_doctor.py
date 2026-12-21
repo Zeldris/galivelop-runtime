@@ -10,7 +10,8 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from grun import doctor, fsutil, machine_lock, paths, registry
+from grun import doctor, fsutil, machine_lock, paths, registry, slots
+from grun.errors import GrunError
 from tests.fake_ollama import FakeOllama, closed_url, hanging_url
 from tests.test_quota import without_shipped_table
 
@@ -367,7 +368,7 @@ class ResourceTests(DoctorBase):
         os.mkfifo(str(path))
         report = doctor.diagnose(self.data)
         self.assertEqual(report["problems"], [{"code": "doctor.slot_busy_undetermined", "params": {
-            "resource": "cpu", "slot": 0, "path": str(path)}}])
+            "resource": "cpu", "slot": 0, "path": str(path), "count": 1}}])
         code, text = self.run_main("--lang", "en")
         self.assertEqual(code, 1)
         self.assertIn("cannot tell whether anyone holds slot 0 of cpu", text)
@@ -400,8 +401,141 @@ class ResourceTests(DoctorBase):
             "path": str(paths.resources_path()), "field": "json"}}])
         code, text = self.run_main("--lang", "es")
         self.assertEqual(code, 1)
-        self.assertIn("no es válido (json)", text)
+        self.assertIn("no es válido o no se puede leer (json)", text)
         self.assertNotIn("doctor.", text)
+
+
+class SlotAccessTests(DoctorBase):
+    """R13.5: the slots `grun hold` cannot open for writing, one problem per resource and code."""
+
+    def setUp(self):
+        super().setUp()
+        if os.geteuid() == 0:
+            self.skipTest("root ignores the permissions")
+
+    def capacity(self, **capacities):
+        self.state.mkdir(parents=True, exist_ok=True)
+        paths.resources_path().write_text(json.dumps({"schema": "grun.resources/0", "capacity": capacities}),
+                                          encoding="utf-8")
+
+    def slot(self, index, mode=0o600, resource="cpu"):
+        path = paths.slot_path(resource, index)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"")
+        path.chmod(mode)
+        return path
+
+    def chmod(self, folder, mode):
+        folder.chmod(mode)
+        self.addCleanup(folder.chmod, 0o700)
+
+    def problem(self, code, path, slot=0, count=1, resource="cpu"):
+        return {"code": code, "params": {"resource": resource, "slot": slot, "path": str(path), "count": count}}
+
+    def assert_hold_fails(self, resource="cpu"):
+        with self.assertRaises(GrunError) as cm:
+            with slots.hold(resource):
+                pass
+        self.assertEqual(cm.exception.code, "slots.unavailable")
+
+    def test_a_read_only_slot_is_a_problem(self):
+        path = self.slot(0, 0o400)
+        before = tree(self.state)
+        self.assertEqual(doctor.diagnose(self.data)["problems"], [self.problem("doctor.slot_unwritable", path)])
+        self.assertEqual(tree(self.state), before)  # a pure read (D-15)
+        for lang, words in (("en", "cannot be opened for writing"), ("es", "no se puede abrir para escribir")):
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(doctor.main(["doctor", "--data", str(self.data), "--lang", lang]), 1)
+            self.assertIn(words, out.getvalue())
+        self.assert_hold_fails()
+
+    def test_a_missing_slot_under_a_read_only_folder_is_a_problem(self):
+        self.state.mkdir()
+        self.chmod(self.state, 0o500)
+        self.assertEqual(doctor.diagnose(self.data)["problems"],
+                         [self.problem("doctor.slot_unwritable", paths.slot_path("cpu", 0))])
+        self.assertEqual(tree(self.state), [])
+        self.assert_hold_fails()
+
+    def test_a_missing_slot_behind_a_dangling_link_is_a_problem(self):
+        self.state.mkdir()
+        os.symlink(str(self.tmp / "nowhere"), str(paths.slots_dir()))
+        self.assertEqual(doctor.diagnose(self.data)["problems"],
+                         [self.problem("doctor.slot_unwritable", paths.slot_path("cpu", 0))])
+        self.assert_hold_fails()
+
+    def test_a_missing_state_folder_under_a_writable_one_is_no_problem(self):
+        self.assertEqual(doctor.diagnose(self.data)["problems"], [])
+        self.assertFalse(self.state.exists())
+
+    def test_a_slot_that_cannot_be_probed_is_not_reported_twice(self):
+        path = self.slot(0)
+        self.chmod(path.parent, 0o600)  # unsearchable
+        self.assertEqual(doctor.diagnose(self.data)["problems"],
+                         [self.problem("doctor.slot_busy_undetermined", path)])
+
+    def test_a_read_only_slot_above_the_capacity_is_ignored(self):
+        self.slot(0)
+        self.slot(1, 0o400)
+        self.assertEqual(doctor.diagnose(self.data)["problems"], [])
+
+    def test_one_problem_per_resource_and_code_with_the_first_slot_and_the_count(self):
+        self.capacity(cpu=4, net=2)
+        self.slot(0)
+        read_only = self.slot(1, 0o400)
+        unreadable = self.slot(2, 0)
+        self.slot(3, 0o400)
+        other = self.slot(0, 0o400, "net")
+        self.slot(1, 0o400, "net")
+        self.assertEqual(doctor.diagnose(self.data)["problems"],
+                         [self.problem("doctor.slot_unwritable", read_only, 1, 2),
+                          self.problem("doctor.slot_busy_undetermined", unreadable, 2, 1),
+                          self.problem("doctor.slot_unwritable", other, 0, 2, "net")])
+
+    def test_an_unreadable_slots_folder_is_one_problem(self):
+        self.capacity(cpu=64)
+        folder = paths.slot_path("cpu", 0).parent
+        folder.mkdir(parents=True)
+        self.chmod(folder, 0)
+        self.assertEqual(doctor.diagnose(self.data)["problems"],
+                         [self.problem("doctor.slot_busy_undetermined", paths.slot_path("cpu", 0), 0, 64)])
+
+
+class TextTests(DoctorBase):
+    """R13.5 point 3."""
+
+    def line(self, code, lang, **params):
+        return doctor.render({"problems": [{"code": code, "params": params}]}, lang)
+
+    def test_the_causes_of_an_unknown_slot_and_of_bad_resources_are_not_closed(self):
+        params = {"resource": "cpu", "slot": 0, "path": "/x", "count": 3}
+        for lang, folder, count, unreadable in (
+                ("en", "its folder cannot be read", "slots affected: 3", "not valid or cannot be read"),
+                ("es", "su carpeta no se puede leer", "plazas afectadas: 3", "no es válido o no se puede leer")):
+            text = self.line("doctor.slot_busy_undetermined", lang, **params)
+            self.assertIn(folder, text)
+            self.assertIn(count, text)
+            self.assertIn(unreadable, self.line("doctor.bad_resources", lang, path="/x", field="file"))
+
+    def test_the_help_of_doctor_names_the_resources(self):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(doctor.main(["--help"]), 0)
+        self.assertIn("resources", " ".join(out.getvalue().split()))
+
+
+class CredentialsTests(DoctorBase):
+    def test_json_and_text_never_show_the_credentials_of_the_ollama_url(self):
+        for url in ("http://user:s3cret@localhost:1", "http://user:s3cret@example.com:11434",
+                    "http://user:s3/cret@localhost:1"):
+            for argv in (["--json"], ["--lang", "en"]):
+                out = io.StringIO()
+                with mock.patch.dict(os.environ, {"GRUN_OLLAMA_URL": url}), redirect_stdout(out):
+                    doctor.main(["doctor", "--data", str(self.data), *argv])
+                self.assertIn("http://***@", out.getvalue(), url)
+                for secret in ("user:", "s3", "cret"):
+                    self.assertNotIn(secret, out.getvalue(), url)
 
 
 class MainTests(DoctorBase):
