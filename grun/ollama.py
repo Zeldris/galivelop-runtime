@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 import urllib.parse
 import urllib.error  # noqa: F401  (HTTPError on a refused redirect)
@@ -31,17 +32,30 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
 
 
+def shown_url(url: str) -> str:
+    """`url` without its credentials, to be shown: everything from after the scheme (without one, from the start) to
+    the last ``@`` becomes ``***``. The last ``@`` of the whole text, not only of the authority: a password with an
+    unescaped ``/``, ``?`` or ``#`` ends the authority early. Plain text work: never an exception, also on a URL that
+    does not parse."""
+    if "@" not in url:
+        return url
+    scheme = re.match(r"[A-Za-z][A-Za-z0-9+.-]*://", url)
+    return (scheme.group() if scheme else "") + "***@" + url.rpartition("@")[2]
+
+
 def check_local(url) -> str:
-    """The URL without a trailing ``/``, if it is http(s) on a local host; else `GrunError`."""
+    """The URL without a trailing ``/``, if it is http(s) on a local host and has no ``user[:password]@``; else
+    `GrunError`, never with the credentials (`shown_url`). Refused before any name is looked up: `http.client` would
+    hand ``user:password@host`` to the resolver (invariant 11)."""
     try:
         parts = urllib.parse.urlsplit(url if isinstance(url, str) else "")
         host = parts.hostname or ""
     except ValueError:
         parts, host = None, ""
     if parts is None or parts.scheme not in ("http", "https"):
-        raise GrunError("engine.ollama_url", url=str(url))
-    if parts.query or parts.fragment or parts.path not in ("", "/") or "?" in url or "#" in url:
-        raise GrunError("engine.ollama_url", url=url)
+        raise GrunError("engine.ollama_url", url=shown_url(str(url)))
+    if ("@" in url or parts.query or parts.fragment or parts.path not in ("", "/") or "?" in url or "#" in url):
+        raise GrunError("engine.ollama_url", url=shown_url(url))
     if host.lower() not in LOCAL_HOSTS:
         raise GrunError("net.non_local_host", host=host)
     return url.rstrip("/")
