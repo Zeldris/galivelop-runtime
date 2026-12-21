@@ -5,9 +5,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from grun import i18n
+from gvrun import i18n
 
-LOCALES = Path(__file__).resolve().parent.parent / "grun" / "locales"
+LOCALES = Path(__file__).resolve().parent.parent / "gvrun" / "locales"
 
 
 def load(lang):

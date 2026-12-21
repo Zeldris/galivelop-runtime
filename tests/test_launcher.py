@@ -12,10 +12,10 @@ from contextlib import redirect_stderr
 from pathlib import Path
 from unittest import mock
 
-from grun import launcher as launcher_module
-from grun import paths, queue
-from grun.errors import GrunError
-from grun.launcher import Launcher
+from gvrun import launcher as launcher_module
+from gvrun import paths, queue
+from gvrun.errors import GvrunError
+from gvrun.launcher import Launcher
 
 COMMAND = ["python", "-m", "app", "work"]
 
@@ -355,7 +355,7 @@ class FailureTests(LauncherBase):
         self.assertIn("no such program", lines[0])
 
     def test_a_queue_error_is_reported_once_and_never_raised(self):
-        with mock.patch.object(self.q, "list_runnable", side_effect=GrunError("queue.corrupt", path="x")):
+        with mock.patch.object(self.q, "list_runnable", side_effect=GvrunError("queue.corrupt", path="x")):
             err = io.StringIO()
             with redirect_stderr(err):
                 for _ in range(3):

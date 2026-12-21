@@ -15,13 +15,13 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from grun import paths, quota, quota_table, registry
-from grun.errors import GrunError
+from gvrun import paths, quota, quota_table, registry
+from gvrun.errors import GvrunError
 from tests import jsonschema_lite as js
 
 ROOT = Path(__file__).resolve().parent.parent
-STATE_SCHEMA = json.loads((ROOT / "schemas" / "grun.quota.1.json").read_text(encoding="utf-8"))
-LIMITS_SCHEMA = json.loads((ROOT / "schemas" / "grun.quotas.0.json").read_text(encoding="utf-8"))
+STATE_SCHEMA = json.loads((ROOT / "schemas" / "gvrun.quota.1.json").read_text(encoding="utf-8"))
+LIMITS_SCHEMA = json.loads((ROOT / "schemas" / "gvrun.quotas.0.json").read_text(encoding="utf-8"))
 UTC = datetime.timezone.utc
 T0 = int(datetime.datetime(2026, 12, 20, 12, 0, tzinfo=UTC).timestamp())  # a multiple of 60
 
@@ -62,7 +62,7 @@ SHIPPED_TABLE = quota_table.TABLE
 def without_shipped_table(test):
     """Empty the built-in table for `test`: its `checked` dates turn stale with time, and `doctor` then warns. It only
     reaches this process, not the ones the test starts."""
-    empty = mock.patch("grun.quota_table.TABLE", {"schema": "grun.quotas/0", "quotas": {}})
+    empty = mock.patch("gvrun.quota_table.TABLE", {"schema": "gvrun.quotas/0", "quotas": {}})
     empty.start()
     test.addCleanup(empty.stop)
 
@@ -81,7 +81,7 @@ class QuotaBase(unittest.TestCase):
     def quotas(self, entries=None, raw=None):
         self.state.mkdir(parents=True, exist_ok=True)
         if raw is None:
-            raw = json.dumps({"schema": "grun.quotas/0",
+            raw = json.dumps({"schema": "gvrun.quotas/0",
                               "quotas": {name: {"limits": items} for name, items in (entries or {}).items()}})
         (self.state / "quotas.json").write_bytes(raw if isinstance(raw, bytes) else raw.encode("utf-8"))
 
@@ -91,7 +91,7 @@ class QuotaBase(unittest.TestCase):
             self.assertEqual(cm.exception.params.get("field"), field)
 
     def exhausted(self, name="a", **kw):
-        with self.assertRaises(GrunError) as cm:
+        with self.assertRaises(GvrunError) as cm:
             quota.take(name, **kw)
         self.assert_code(cm, "quota.exhausted")
         return cm.exception.params
@@ -148,7 +148,7 @@ class SlidingTests(QuotaBase):
         self.assertEqual(self.exhausted(now=T0)["retry_after"], 91)
 
     def write_state(self, records, **extra):
-        data = {"schema": "grun.quota/1", "name": "a", "limits": records, "blocked_until": None,
+        data = {"schema": "gvrun.quota/1", "name": "a", "limits": records, "blocked_until": None,
                 "spent": {"requests": 0, "tokens": 0}, "reset_at": None}
         data.update(extra)
         path = paths.quota_state_path("a")
@@ -236,7 +236,7 @@ class TakeTests(QuotaBase):
 
     def test_too_big_is_always_an_error_and_charges_nothing(self):
         self.quotas({"a": [lim(window=60, top=3), lim(unit="tokens", window=60, top=100)]})
-        with self.assertRaises(GrunError) as cm:
+        with self.assertRaises(GvrunError) as cm:
             quota.take("a", tokens=101, wait=1000, now=Clock(T0))
         self.assert_code(cm, "quota.too_big")
         self.assertEqual((cm.exception.params["unit"], cm.exception.params["max"], cm.exception.params["cost"]),
@@ -247,7 +247,7 @@ class TakeTests(QuotaBase):
         for setup in (lambda: None, lambda: self.quotas({"b": [lim()]})):
             setup()
             for call in (lambda: quota.take("a"), lambda: quota.block("a", 10), lambda: quota.status("a")):
-                with self.assertRaises(GrunError) as cm:
+                with self.assertRaises(GvrunError) as cm:
                     call()
                 self.assert_code(cm, "quota.unknown")
         self.assertFalse(paths.quota_dir().exists())
@@ -259,7 +259,7 @@ class TakeTests(QuotaBase):
             if name is not None:  # status(None) is every quota
                 calls.append(lambda: quota.status(name))
             for call in calls:
-                with self.assertRaises(GrunError) as cm:
+                with self.assertRaises(GvrunError) as cm:
                     call()
                 self.assert_code(cm, "quota.bad_name")
         self.assertFalse(paths.quota_dir().exists())
@@ -269,7 +269,7 @@ class TakeTests(QuotaBase):
         for kw, argument in (({"tokens": -1}, "tokens"), ({"tokens": True}, "tokens"), ({"tokens": 2.0}, "tokens"),
                              ({"wait": -1}, "wait"), ({"wait": float("nan")}, "wait"), ({"wait": "1"}, "wait"),
                              ({"app": 3}, "app")):
-            with self.assertRaises(GrunError) as cm:
+            with self.assertRaises(GvrunError) as cm:
                 quota.take("a", **kw)
             self.assert_code(cm, "quota.bad_argument")
             self.assertEqual(cm.exception.params["argument"], argument)
@@ -291,7 +291,7 @@ class TakeTests(QuotaBase):
         target.write_text("keep", encoding="utf-8")
         paths.quota_dir().mkdir(parents=True)
         os.symlink(str(target), str(paths.quota_lock_path("a")))
-        with self.assertRaises(GrunError) as cm:
+        with self.assertRaises(GvrunError) as cm:
             quota.take("a", now=T0)
         self.assert_code(cm, "quota.unavailable")
         self.assertEqual(target.read_text(encoding="utf-8"), "keep")
@@ -301,7 +301,7 @@ class TakeTests(QuotaBase):
         self.quotas({"a": [lim()]})
         paths.quota_dir().mkdir(parents=True)
         os.mkfifo(str(paths.quota_lock_path("a")))
-        with self.assertRaises(GrunError) as cm:
+        with self.assertRaises(GvrunError) as cm:
             quota.take("a", now=T0)
         self.assert_code(cm, "quota.unavailable")
 
@@ -314,10 +314,10 @@ class TakeTests(QuotaBase):
         self.assertEqual(js.errors(data, STATE_SCHEMA, STATE_SCHEMA), [])
         for record in data["limits"].values():
             self.assertEqual(js.errors(record, {"$ref": "#/$defs/record"}, STATE_SCHEMA), [])
-        self.assertNotEqual(js.errors({"schema": "grun.quota/0"}, STATE_SCHEMA, STATE_SCHEMA), [])
+        self.assertNotEqual(js.errors({"schema": "gvrun.quota/0"}, STATE_SCHEMA, STATE_SCHEMA), [])
 
     def test_a_quotas_file_follows_its_schema(self):
-        data = {"schema": "grun.quotas/0", "quotas": {"a": {"limits": [
+        data = {"schema": "gvrun.quotas/0", "quotas": {"a": {"limits": [
             lim(), lim(unit="tokens", window=86400, top=9, reset={"at": "00:00", "tz": "UTC"})]}}}
         self.assertEqual(js.errors(data, LIMITS_SCHEMA, LIMITS_SCHEMA), [])
         self.assertEqual(js.errors(data["quotas"]["a"], {"$ref": "#/$defs/quota"}, LIMITS_SCHEMA), [])
@@ -325,11 +325,11 @@ class TakeTests(QuotaBase):
 
 
 class SchemaRejectsTests(unittest.TestCase):
-    """The schemas reject what grun rejects (those of the files; see their `description` for what they cannot say)."""
+    """The schemas reject what gvrun rejects (those of the files; see their `description` for what they cannot say)."""
 
     def quotas_errors(self, limit=None, name="a", data=None):
         if data is None:
-            data = {"schema": "grun.quotas/0", "quotas": {name: {"limits": [limit or lim()]}}}
+            data = {"schema": "gvrun.quotas/0", "quotas": {name: {"limits": [limit or lim()]}}}
         return js.errors(data, LIMITS_SCHEMA, LIMITS_SCHEMA)
 
     def test_valid_limits_pass(self):
@@ -350,14 +350,14 @@ class SchemaRejectsTests(unittest.TestCase):
         for name in ("a b", ".a", "a\n", "x" * 101):
             found = self.quotas_errors(name=name)
             self.assertTrue(any(" key " in e for e in found), (name, found))
-        found = self.quotas_errors(data={"schema": "grun.quotas/0", "quotas": {"a": {"limits": 3}}})
+        found = self.quotas_errors(data={"schema": "gvrun.quotas/0", "quotas": {"a": {"limits": 3}}})
         self.assertTrue(any("$.quotas.a.limits" in e for e in found), found)
 
     def state_errors(self, **changes):
         data = dict(quota._empty("a"), **changes)
         return js.errors(data, STATE_SCHEMA, STATE_SCHEMA)
 
-    def test_the_state_schema_agrees_with_grun_on_the_records(self):
+    def test_the_state_schema_agrees_with_gvrun_on_the_records(self):
         top = quota.MAX_COUNT
         good = [{"buckets": []}, {"buckets": [[0, top]]}, {"start": 0, "used": top},
                 {"buckets": [], "start": "x"}]
@@ -391,8 +391,8 @@ class SchemaRejectsTests(unittest.TestCase):
         self.assertEqual(props["reset"]["oneOf"][1]["properties"]["tz"]["maxLength"], quota.MAX_ZONE)
         self.assertEqual(limit["anyOf"][1]["properties"]["window"]["const"], quota.FIXED_WINDOW)
         self.assertEqual(STATE_SCHEMA["properties"]["blocked_until"]["maximum"], quota.MAX_COUNT)
-        doc = (ROOT / "docs" / "protocol" / "grun.quota.1.md").read_text(encoding="utf-8")
-        status = (ROOT / "schemas" / "grun.status.0.json").read_text(encoding="utf-8")
+        doc = (ROOT / "docs" / "protocol" / "gvrun.quota.1.md").read_text(encoding="utf-8")
+        status = (ROOT / "schemas" / "gvrun.status.0.json").read_text(encoding="utf-8")
         self.assertIn("más de %d días" % quota.STALE_DAYS, doc)
         self.assertIn("more than %d days ago" % quota.STALE_DAYS, status)
         for text in ("de 1 a %d" % quota.MAX_BLOCK, "Math.min(%d" % quota.MAX_BLOCK, "de 1 a %d" % quota.MAX_WINDOW):
@@ -423,7 +423,7 @@ class BlockTests(QuotaBase):
     def test_bad_seconds(self):
         self.quotas({"a": [lim()]})
         for seconds in (0, -1, 86401, True, 2.0, "2", None):
-            with self.assertRaises(GrunError) as cm:
+            with self.assertRaises(GvrunError) as cm:
                 quota.block("a", seconds)
             self.assert_code(cm, "quota.bad_argument")
         self.assertEqual(quota.block("a", 86400, now=T0)["blocked_until"], T0 + 86400)
@@ -448,7 +448,7 @@ class WaitTests(QuotaBase):
         self.assertTrue(all(s <= quota.POLL_S for s in clock.slept))
         record = seen[0][0]
         self.assertEqual((record["schema"], record["resource"], record["app"], record["pid"]),
-                         ("grun.wait/0", "quota:a", "wmf", os.getpid()))
+                         ("gvrun.wait/0", "quota:a", "wmf", os.getpid()))
         self.assertTrue(all(len(s) == 1 for s in seen))  # one record for the whole wait
         self.assertEqual(self.waits(), [])
 
@@ -462,7 +462,7 @@ class WaitTests(QuotaBase):
     def test_a_fixed_now_with_a_wait_is_a_bad_argument(self):
         def sleep(seconds):
             self.fail("slept: the clock never moves, so the wait would never end")
-        with self.assertRaises(GrunError) as cm:
+        with self.assertRaises(GvrunError) as cm:
             quota.take("a", wait=120, now=T0, sleep=sleep)
         self.assert_code(cm, "quota.bad_argument")
         self.assertEqual(cm.exception.params["argument"], "now")
@@ -498,7 +498,7 @@ class LimitsTests(QuotaBase):
         self.quotas(entries, raw)
         for call in (quota.limits, lambda: quota.take("a"), lambda: quota.take("ok"), lambda: quota.block("ok", 5),
                      quota.status):
-            with self.assertRaises(GrunError) as cm:
+            with self.assertRaises(GvrunError) as cm:
                 call()
             self.assert_code(cm, "quota.bad_limits", field)
             self.assertEqual(cm.exception.params["path"], str(self.state / "quotas.json"))
@@ -507,7 +507,7 @@ class LimitsTests(QuotaBase):
     def test_the_values_of_the_research_document_load(self):
         text = (ROOT / "docs" / "research" / "quota-limits.md").read_text(encoding="utf-8")
         rows = re.findall(r"^\| `([^`]+)` \| (\w+) \| (\d+) \| ([\d ]+) \| (.+?) \|$",
-                          text.split("Valores para `grun/quota_table.py`:")[1], re.M)
+                          text.split("Valores para `gvrun/quota_table.py`:")[1], re.M)
         entries = {}
         for name, unit, window, top, reset in rows:
             fixed = re.match(r"(\d\d:\d\d) `([^`]+)`", reset)
@@ -531,25 +531,25 @@ class LimitsTests(QuotaBase):
         self.assertFalse(self.state.exists())  # pure reads create nothing
 
     def test_the_file_replaces_a_table_entry_whole_and_adds_names(self):
-        table = {"schema": "grun.quotas/0", "quotas": {"a": {"limits": [lim(), lim(unit="tokens")]},
+        table = {"schema": "gvrun.quotas/0", "quotas": {"a": {"limits": [lim(), lim(unit="tokens")]},
                                                        "b": {"limits": [lim(top=7)]}}}
         self.quotas({"a": [lim(top=5)], "c": [lim(top=9)]})
-        with mock.patch("grun.quota_table.TABLE", table):
+        with mock.patch("gvrun.quota_table.TABLE", table):
             found = quota.limits()
         self.assertEqual(sorted(found), ["a", "b", "c"])
         self.assertEqual([(x["unit"], x["max"]) for x in found["a"]], [("requests", 5)])
         self.assertEqual(found["b"][0]["max"], 7)
 
     def test_a_bad_table_is_bad_limits_with_its_path(self):
-        table = {"schema": "grun.quotas/0", "quotas": {"a": {"limits": [lim(top=0)]}}}
-        with mock.patch("grun.quota_table.TABLE", table):
-            with self.assertRaises(GrunError) as cm:
+        table = {"schema": "gvrun.quotas/0", "quotas": {"a": {"limits": [lim(top=0)]}}}
+        with mock.patch("gvrun.quota_table.TABLE", table):
+            with self.assertRaises(GvrunError) as cm:
                 quota.take("a")
         self.assert_code(cm, "quota.bad_limits", "quotas.a.limits[0].max")
         self.assertTrue(cm.exception.params["path"].endswith("quota_table.py"))
 
     def test_the_shipped_table_is_valid(self):
-        with mock.patch("grun.quota_table.TABLE", SHIPPED_TABLE):
+        with mock.patch("gvrun.quota_table.TABLE", SHIPPED_TABLE):
             found = quota.limits()
         self.assertEqual(sorted(found), ["cerebras.gpt-oss-120b", "cloudflare"])
         self.assertEqual([(x["unit"], x["window"], x["max"]) for x in found["cerebras.gpt-oss-120b"]],
@@ -565,7 +565,7 @@ class LimitsTests(QuotaBase):
 
     def test_unknown_fields_are_ignored(self):
         item = dict(lim(), note={"x": [1]})
-        self.quotas(raw=json.dumps({"schema": "grun.quotas/0", "extra": 1,
+        self.quotas(raw=json.dumps({"schema": "gvrun.quotas/0", "extra": 1,
                                     "quotas": {"a": {"limits": [item], "comment": "x"}}}))
         self.assertEqual(quota.limits()["a"][0]["max"], 3)
 
@@ -579,63 +579,63 @@ class LimitsTests(QuotaBase):
         self.state.mkdir(parents=True)
         os.mkfifo(str(self.state / "quotas.json"))
         for call in (quota.limits, lambda: quota.take("a")):
-            with self.assertRaises(GrunError) as cm:
+            with self.assertRaises(GvrunError) as cm:
                 call()
             self.assert_code(cm, "quota.bad_limits", "file")
 
     def test_bigger_than_64_kib(self):
-        raw = json.dumps({"schema": "grun.quotas/0", "quotas": {"ok": {"limits": [lim()]}}, "pad": "x" * 65536})
+        raw = json.dumps({"schema": "gvrun.quotas/0", "quotas": {"ok": {"limits": [lim()]}}, "pad": "x" * 65536})
         self.bad("file", raw=raw)
 
     def test_symlink(self):
         target = self.tmp / "real.json"
-        target.write_text(json.dumps({"schema": "grun.quotas/0", "quotas": {"ok": {"limits": [lim()]}}}))
+        target.write_text(json.dumps({"schema": "gvrun.quotas/0", "quotas": {"ok": {"limits": [lim()]}}}))
         self.state.mkdir(parents=True)
         os.symlink(str(target), str(self.state / "quotas.json"))
         for call in (quota.limits, lambda: quota.take("ok")):
-            with self.assertRaises(GrunError) as cm:
+            with self.assertRaises(GvrunError) as cm:
                 call()
             self.assert_code(cm, "quota.bad_limits", "file")
 
     def test_folder(self):
         (self.state / "quotas.json").mkdir(parents=True)
-        with self.assertRaises(GrunError) as cm:
+        with self.assertRaises(GvrunError) as cm:
             quota.limits()
         self.assert_code(cm, "quota.bad_limits", "file")
 
     def test_not_utf8(self):
-        self.bad("json", raw=b'{"schema": "grun.quotas/0", "quotas": {"ok": {"limits": []}}, "x": "\xff"}')
+        self.bad("json", raw=b'{"schema": "gvrun.quotas/0", "quotas": {"ok": {"limits": []}}, "x": "\xff"}')
 
     def test_broken_json(self):
-        self.bad("json", raw='{"schema": "grun.quotas/0", "quotas": {')
+        self.bad("json", raw='{"schema": "gvrun.quotas/0", "quotas": {')
 
     def test_not_an_object(self):
         self.bad("json", raw="[]")
 
     def test_repeated_keys(self):
-        self.bad("json", raw='{"schema": "grun.quotas/0", "quotas": {"ok": {"limits": []}, "ok": {"limits": []}}}')
+        self.bad("json", raw='{"schema": "gvrun.quotas/0", "quotas": {"ok": {"limits": []}, "ok": {"limits": []}}}')
 
     def test_too_deep(self):
-        self.bad("json", raw='{"schema": "grun.quotas/0", "quotas": {"ok": {"limits": []}}, "x": %s%s}'
+        self.bad("json", raw='{"schema": "gvrun.quotas/0", "quotas": {"ok": {"limits": []}}, "x": %s%s}'
                  % ("[" * 20, "]" * 20))
 
     def test_far_too_deep(self):
         self.bad("json", raw="[" * 30000 + "]" * 30000)  # RecursionError in the parser, under 64 KiB
 
     def test_other_schema(self):
-        self.bad("schema", raw=json.dumps({"schema": "grun.quotas/1", "quotas": {}}))
+        self.bad("schema", raw=json.dumps({"schema": "gvrun.quotas/1", "quotas": {}}))
 
     def test_quotas_not_an_object(self):
-        self.bad("quotas", raw=json.dumps({"schema": "grun.quotas/0", "quotas": []}))
+        self.bad("quotas", raw=json.dumps({"schema": "gvrun.quotas/0", "quotas": []}))
 
     def test_bad_name(self):
         self.bad('quotas."a b"', {"ok": [lim()], "a b": [lim()]})
 
     def test_entry_not_an_object(self):
-        self.bad("quotas.ok", raw=json.dumps({"schema": "grun.quotas/0", "quotas": {"ok": []}}))
+        self.bad("quotas.ok", raw=json.dumps({"schema": "gvrun.quotas/0", "quotas": {"ok": []}}))
 
     def test_limits_not_a_list(self):
-        self.bad("quotas.ok.limits", raw=json.dumps({"schema": "grun.quotas/0", "quotas": {"ok": {"limits": {}}}}))
+        self.bad("quotas.ok.limits", raw=json.dumps({"schema": "gvrun.quotas/0", "quotas": {"ok": {"limits": {}}}}))
 
     def test_limit_not_an_object(self):
         self.bad("quotas.ok.limits[0]", {"ok": [3]})
@@ -722,7 +722,7 @@ class StateTests(QuotaBase):
         self.path.parent.mkdir(parents=True)
 
     def good(self, **changes):
-        data = {"schema": "grun.quota/1", "name": "a", "limits": {"requests/60": {"buckets": [[T0, 1]]}},
+        data = {"schema": "gvrun.quota/1", "name": "a", "limits": {"requests/60": {"buckets": [[T0, 1]]}},
                 "blocked_until": None, "spent": {"requests": 1, "tokens": 0}, "reset_at": None}
         data.update(changes)
         return data
@@ -790,7 +790,7 @@ class StateTests(QuotaBase):
         self.corrupt(raw="[1]")
 
     def test_other_schema(self):
-        self.corrupt(data=self.good(schema="grun.quota/0"))
+        self.corrupt(data=self.good(schema="gvrun.quota/0"))
 
     def test_other_name(self):
         self.corrupt(data=self.good(name="b"))
@@ -838,7 +838,7 @@ class StateTests(QuotaBase):
     def test_a_folder_cannot_be_rewritten(self):
         self.path.mkdir()
         self.assertTrue(quota.status(now=T0)["quotas"]["a"]["state_reset"])
-        with self.assertRaises(GrunError) as cm:
+        with self.assertRaises(GvrunError) as cm:
             quota.take("a", now=T0)
         self.assert_code(cm, "quota.unavailable")
 
@@ -870,7 +870,7 @@ class StateTests(QuotaBase):
         path = paths.quota_state_path("b")
         records = {"requests/604800": {"buckets": [[T0 + i, 10 ** 12] for i in range(quota.MAX_STATE_BYTES // 20)]}}
         state = quota._empty("b")
-        with self.assertRaises(GrunError) as cm:
+        with self.assertRaises(GvrunError) as cm:
             quota._write_state("b", state, records)
         self.assert_code(cm, "quota.unavailable")
         self.assertIn("more than %d" % quota.MAX_STATE_BYTES, cm.exception.params["reason"])
@@ -899,14 +899,14 @@ class StatusTests(QuotaBase):
 
 WORKER = (  # takes quota "q" until the stop file appears; prints how many it got
     "import os, sys, time\n"
-    "from grun import quota\n"
-    "from grun.errors import GrunError\n"
+    "from gvrun import quota\n"
+    "from gvrun.errors import GvrunError\n"
     "got = 0\n"
     "while not os.path.exists(sys.argv[1]):\n"
     "    try:\n"
     "        quota.take('q')\n"
     "        got += 1\n"
-    "    except GrunError as exc:\n"
+    "    except GvrunError as exc:\n"
     "        if exc.code != 'quota.exhausted':\n"
     "            raise\n"
     "    time.sleep(0.003)\n"

@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from grun import fsutil, paths, queue
-from grun.errors import GrunError
+from gvrun import fsutil, paths, queue
+from gvrun.errors import GvrunError
 
 ROOT = Path(__file__).resolve().parent.parent
 HOLD_WORKER = (  # another process that is the worker: holds worker.lock exclusively
@@ -44,7 +44,7 @@ class QueueBase(unittest.TestCase):
         fsutil.write_json(paths.queue_path(self.data), data)
 
     def code(self, call, *args, **kw):
-        with self.assertRaises(GrunError) as cm:
+        with self.assertRaises(GvrunError) as cm:
             call(*args, **kw)
         return cm.exception.code
 
@@ -132,18 +132,18 @@ class TransitionTests(QueueBase):  # invariant 8
                     continue
                 entry = {"id": 1, "state": a}
                 for via in queue.VIAS:
-                    with self.assertRaises(GrunError) as cm:
+                    with self.assertRaises(GvrunError) as cm:
                         queue._transition(entry, b, via=via)
                     self.assertEqual(cm.exception.code, "queue.invalid_transition")
                     self.assertEqual(entry["state"], a)
 
     def test_pair_with_the_wrong_route_is_refused(self):
         entry = {"id": 1, "state": "queued"}
-        with self.assertRaises(GrunError) as cm:
+        with self.assertRaises(GvrunError) as cm:
             queue._transition(entry, "done", via="finish")
         self.assertEqual(cm.exception.code, "queue.invalid_transition")
         entry = {"id": 1, "state": "queued"}
-        with self.assertRaises(GrunError) as cm:
+        with self.assertRaises(GvrunError) as cm:
             queue._transition(entry, "running", via="recovery")
         self.assertEqual(cm.exception.code, "queue.invalid_transition")
 
@@ -315,7 +315,7 @@ class AtomicTests(QueueBase):  # invariant 10
     def test_failed_replace_keeps_the_previous_queue(self):
         self.add(2, batch=False)
         before = self.raw()
-        with mock.patch("grun.fsutil.os.replace", side_effect=OSError("disk full")):
+        with mock.patch("gvrun.fsutil.os.replace", side_effect=OSError("disk full")):
             with self.assertRaises(OSError):
                 self.add()
             with self.assertRaises(OSError):
@@ -328,7 +328,7 @@ class AtomicTests(QueueBase):  # invariant 10
 
     def test_failed_write_in_claim_leaves_it_queued(self):
         self.add()
-        with mock.patch("grun.fsutil.os.replace", side_effect=OSError("disk full")):
+        with mock.patch("gvrun.fsutil.os.replace", side_effect=OSError("disk full")):
             with self.assertRaises(OSError):
                 self.q.claim()
         self.assertEqual(self.q.get(1)["state"], "queued")
@@ -521,7 +521,7 @@ class ProgressTests(QueueBase):
 
     def test_same_value_does_not_rewrite(self):
         self.q.set_progress(1, {"step": 1, "steps": 2, "etaS": None})
-        with mock.patch("grun.fsutil.write_json") as write:
+        with mock.patch("gvrun.fsutil.write_json") as write:
             self.q.set_progress(1, {"step": 1, "steps": 2, "etaS": None})
         write.assert_not_called()
 
@@ -578,7 +578,7 @@ class HeldTests(QueueBase):
 class HooksTests(QueueBase):
     def test_checks_reject_before_queueing_anything(self):
         self.q = queue.Queue(self.data, checks=lambda i: "no prompt" if not i.get("prompt") else None)
-        with self.assertRaises(GrunError) as cm:
+        with self.assertRaises(GvrunError) as cm:
             self.q.enqueue([{"prompt": "a"}, {"prompt": ""}])
         self.assertEqual(cm.exception.code, "queue.bad_item")
         self.assertEqual(cm.exception.params["index"], 1)
@@ -588,7 +588,7 @@ class HooksTests(QueueBase):
 
     def test_checks_empty_reason_is_a_reason(self):
         self.q = queue.Queue(self.data, checks=lambda i: "")
-        with self.assertRaises(GrunError) as cm:
+        with self.assertRaises(GvrunError) as cm:
             self.q.enqueue([{"a": 1}])
         self.assertEqual(cm.exception.code, "queue.bad_item")
         self.assertEqual(cm.exception.params["reason"], "")
@@ -609,7 +609,7 @@ class HooksTests(QueueBase):
 
     def test_checks_own_error_goes_up_as_is(self):
         def checks(item):
-            raise GrunError("queue.unknown", id=7)
+            raise GvrunError("queue.unknown", id=7)
         self.q = queue.Queue(self.data, checks=checks)
         self.assertEqual(self.code(self.q.enqueue, [{"a": 1}]), "queue.unknown")
 
@@ -682,7 +682,7 @@ class WorkerAliveTests(QueueBase):
     def test_unknown_when_it_cannot_be_opened(self):
         paths.worker_lock_path(self.data).parent.mkdir(parents=True)
         paths.worker_lock_path(self.data).touch()
-        with mock.patch("grun.fsutil.os.open", side_effect=PermissionError):
+        with mock.patch("gvrun.fsutil.os.open", side_effect=PermissionError):
             self.assertIsNone(self.q.worker_alive())
 
 
@@ -731,9 +731,9 @@ class ErrorTextTests(unittest.TestCase):
 
 
 class SourceTests(unittest.TestCase):
-    def test_queue_imports_only_grun_and_stdlib(self):
+    def test_queue_imports_only_gvrun_and_stdlib(self):
         import ast
-        tree = ast.parse((ROOT / "grun" / "queue.py").read_text(encoding="utf-8"))
+        tree = ast.parse((ROOT / "gvrun" / "queue.py").read_text(encoding="utf-8"))
         mods = set()
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):

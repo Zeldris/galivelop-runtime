@@ -16,7 +16,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: F-1
 - Status: answered
 - Asked: 2026-11-26
-- Question: ¿Entra la base del servidor local en grun? (P-2)
+- Question: ¿Entra la base del servidor local en gvrun? (P-2)
 - Recommendation: Sí, desde R4: localhost con comprobación de Host, tabla error→HTTP de gimg, health y rutas de cola; las pantallas se quedan en cada aplicación
 - Answer: ok (recomendación)
 - Answered: 2026-11-26
@@ -62,7 +62,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Status: answered
 - Asked: 2026-11-26
 - Question: ¿Cómo se reparten la memoria Ollama y los demás? (P-7)
-- Recommendation: El desalojo pasa a grun: el titular que no es Ollama descarga sus modelos (keep_alive 0); la guarda de gimg queda como configuración con unload por defecto; el script de gvoice se retira en R3
+- Recommendation: El desalojo pasa a gvrun: el titular que no es Ollama descarga sus modelos (keep_alive 0); la guarda de gimg queda como configuración con unload por defecto; el script de gvoice se retira en R3
 - Answer: ok (recomendación)
 - Answered: 2026-11-26
 
@@ -98,7 +98,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Status: answered
 - Asked: 2026-11-26
 - Question: ¿Quién arranca el worker? (P-11)
-- Recommendation: grun trae el lanzador de gimg como pieza opcional; gimg lo usa desde R4 y gvoice decide
+- Recommendation: gvrun trae el lanzador de gimg como pieza opcional; gimg lo usa desde R4 y gvoice decide
 - Answer: ok (recomendación)
 - Answered: 2026-11-26
 
@@ -106,7 +106,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: F-1
 - Status: answered
 - Asked: 2026-11-26
-- Question: ¿Qué hace grun mientras gart y gmod no tienen código? (P-12)
+- Question: ¿Qué hace gvrun mientras gart y gmod no tienen código? (P-12)
 - Recommendation: No esperarlos: JSON Schema propios validados por sus tests y un ProfileLoader que lee los machine_profiles de cada aplicación
 - Answer: ok (recomendación)
 - Answered: 2026-11-26
@@ -116,7 +116,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Status: answered
 - Asked: 2026-11-26
 - Question: ¿Cuándo pasan los artefactos de /0 a /1? (P-13)
-- Recommendation: grun.lock/1 en R5 y grun.run/1 en R6; grun.queue se queda en /0
+- Recommendation: gvrun.lock/1 en R5 y gvrun.run/1 en R6; gvrun.queue se queda en /0
 - Answer: ok (recomendación)
 - Answered: 2026-11-26
 
@@ -124,8 +124,8 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: F-1
 - Status: answered
 - Asked: 2026-11-26
-- Question: ¿Qué códigos de error son de grun? (P-14)
-- Recommendation: Los existentes con su nombre y sus textos en los locales de grun; nuevos: queue.invalid_transition, queue.orphaned, net.non_local_host
+- Question: ¿Qué códigos de error son de gvrun? (P-14)
+- Recommendation: Los existentes con su nombre y sus textos en los locales de gvrun; nuevos: queue.invalid_transition, queue.orphaned, net.non_local_host
 - Answer: ok (recomendación)
 - Answered: 2026-11-26
 
@@ -133,8 +133,8 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: F-1
 - Status: answered
 - Asked: 2026-11-26
-- Question: ¿grun doctor y gimg doctor? (P-15)
-- Recommendation: grun doctor cubre candado, cola, huérfanas y candados de aplicación; gimg doctor lo llama
+- Question: ¿gvrun doctor y gimg doctor? (P-15)
+- Recommendation: gvrun doctor cubre candado, cola, huérfanas y candados de aplicación; gimg doctor lo llama
 - Answer: ok (recomendación)
 - Answered: 2026-11-26
 
@@ -142,7 +142,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: F-1
 - Status: answered
 - Asked: 2026-11-26
-- Question: ¿Entra grun.trace/0? (P-16)
+- Question: ¿Entra gvrun.trace/0? (P-16)
 - Recommendation: Fuera de R1-R4; pendiente, se decide con GVE en R6
 - Answer: ok (recomendación)
 - Answered: 2026-11-26
@@ -223,8 +223,8 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: 0.4
 - Status: answered
 - Asked: 2026-11-27
-- Question: 0.4 · ¿Tras el barrido sigo con R5 del roadmap (protocolo grun.lock/1, D-13, y turno de Ollama, D-3)?
-- Recommendation: Sí: el roadmap lo marca como 0.4 (R5, protocolo grun.lock/1 y flock en ollamaQueue.ts de WMF); empezar por el protocolo en este repo, WMF lo integra la persona o su sesión.
+- Question: 0.4 · ¿Tras el barrido sigo con R5 del roadmap (protocolo gvrun.lock/1, D-13, y turno de Ollama, D-3)?
+- Recommendation: Sí: el roadmap lo marca como 0.4 (R5, protocolo gvrun.lock/1 y flock en ollamaQueue.ts de WMF); empezar por el protocolo en este repo, WMF lo integra la persona o su sesión.
 - Answer: sí, protocolo en este repo
 - Answered: 2026-11-27
 
@@ -259,8 +259,8 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R6.4
 - Status: answered
 - Asked: 2026-11-29
-- Question: ¿Etiqueto v0.4.0 y v0.5.0 ya (están en main) o espero a sus criterios de cierre (prueba en la Deck; GVE consume grun.run/1)?
-- Recommendation: No etiquetar aún: v0.4.0 espera la prueba en la Deck y v0.5.0 a que GVE consuma grun.run/1, según el criterio de cierre del roadmap
+- Question: ¿Etiqueto v0.4.0 y v0.5.0 ya (están en main) o espero a sus criterios de cierre (prueba en la Deck; GVE consume gvrun.run/1)?
+- Recommendation: No etiquetar aún: v0.4.0 espera la prueba en la Deck y v0.5.0 a que GVE consuma gvrun.run/1, según el criterio de cierre del roadmap
 - Answer: ok
 - Answered: 2026-11-29
 
@@ -313,7 +313,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R12.1
 - Status: answered
 - Asked: 2026-12-05
-- Question: Ampliación a todas las colas: ¿qué controla grun?
+- Question: Ampliación a todas las colas: ¿qué controla gvrun?
 - Recommendation: solo lo que corre en esta máquina; GitHub Actions, Render y las sesiones en la nube como mucho se muestran
 - Answer: según la recomendación
 - Answered: 2026-12-05
@@ -323,7 +323,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Status: answered
 - Asked: 2026-12-05
 - Question: Ampliación: ¿cómo se coordina entre aplicaciones?
-- Recommendation: sin servicio central: plazas por recurso como candados en el estado común, más un registro que lee grun status
+- Recommendation: sin servicio central: plazas por recurso como candados en el estado común, más un registro que lee gvrun status
 - Answer: según la recomendación
 - Answered: 2026-12-05
 
@@ -341,7 +341,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Status: answered
 - Asked: 2026-12-05
 - Question: Ampliación: ¿cómo lo usan los consumidores que no son Python?
-- Recommendation: un protocolo publicado con esquema por recurso nuevo, como grun.lock/1
+- Recommendation: un protocolo publicado con esquema por recurso nuevo, como gvrun.lock/1
 - Answer: según la recomendación
 - Answered: 2026-12-05
 
@@ -350,7 +350,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Status: answered
 - Asked: 2026-12-05
 - Question: Ampliación: ¿quién muestra el estado de la máquina?
-- Recommendation: grun da los datos (JSON y grun status); el ADE (T18, T27) y GVTerm (T23) los pintan
+- Recommendation: gvrun da los datos (JSON y gvrun status); el ADE (T18, T27) y GVTerm (T23) los pintan
 - Answer: según la recomendación
 - Answered: 2026-12-05
 
@@ -386,7 +386,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Status: answered
 - Asked: 2026-12-05
 - Question: Claude Code (D-26): ¿dónde se suma el gasto de todos los repos?
-- Recommendation: en Galivelop-workflow, dueño del ledger y de gw-metrics; grun status solo lo muestra si existe
+- Recommendation: en Galivelop-workflow, dueño del ledger y de gw-metrics; gvrun status solo lo muestra si existe
 - Answer: ok
 - Answered: 2026-12-05
 
@@ -395,7 +395,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Status: answered
 - Asked: 2026-12-05
 - Question: Tareas externas: ¿cómo se entregan a cada repo?
-- Recommendation: cuando la pieza de grun está en main, la persona abre una sesión en ese repo con el texto de su tarea externa del roadmap; grun nunca escribe en otros repos
+- Recommendation: cuando la pieza de gvrun está en main, la persona abre una sesión en ese repo con el texto de su tarea externa del roadmap; gvrun nunca escribe en otros repos
 - Answer: ok
 - Answered: 2026-12-05
 
@@ -448,8 +448,8 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R12.2
 - Status: answered
 - Asked: 2026-12-05
-- Question: R12.2: ¿grun hold lanza la orden como hijo y espera, o la sustituye con exec (misma pid, sin limpieza al acabar)?
-- Recommendation: hijo: grun hold espera a la orden, le reenvía SIGINT/SIGTERM/SIGHUP/SIGQUIT, vacía el titular al acabar y devuelve su código (128+N si murió por señal, como el shell); si grun muere con kill -9, el hijo sigue con el candado (invariante 3)
+- Question: R12.2: ¿gvrun hold lanza la orden como hijo y espera, o la sustituye con exec (misma pid, sin limpieza al acabar)?
+- Recommendation: hijo: gvrun hold espera a la orden, le reenvía SIGINT/SIGTERM/SIGHUP/SIGQUIT, vacía el titular al acabar y devuelve su código (128+N si murió por señal, como el shell); si gvrun muere con kill -9, el hijo sigue con el candado (invariante 3)
 - Answer: ok
 - Answered: 2026-12-05
 
@@ -457,8 +457,8 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R12.2
 - Status: answered
 - Asked: 2026-12-05
-- Question: R12.2: ¿qué códigos propios devuelve grun hold cuando no llega a lanzar la orden?
-- Recommendation: 75 tope vencido (el mismo que la receta flock -E 75 de grun.lock/1, para que cambiar de flock a grun hold no cambie el código); 125 fallo de grun (uso incorrecto, recurso desconocido, candado inaccesible, Ollama que no suelta); 126/127 orden no ejecutable / no encontrada (como env y timeout); espera cancelada por señal: 128+N, y se reescribe la invariante 18 para decir que lo distingue el mensaje y que la orden no corrió
+- Question: R12.2: ¿qué códigos propios devuelve gvrun hold cuando no llega a lanzar la orden?
+- Recommendation: 75 tope vencido (el mismo que la receta flock -E 75 de gvrun.lock/1, para que cambiar de flock a gvrun hold no cambie el código); 125 fallo de gvrun (uso incorrecto, recurso desconocido, candado inaccesible, Ollama que no suelta); 126/127 orden no ejecutable / no encontrada (como env y timeout); espera cancelada por señal: 128+N, y se reescribe la invariante 18 para decir que lo distingue el mensaje y que la orden no corrió
 - Answer: ok
 - Answered: 2026-12-05
 
@@ -476,7 +476,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Status: answered
 - Asked: 2026-12-05
 - Question: R12.2: ¿cómo se comporta --evict-ollama?
-- Recommendation: sí: con --evict-ollama, tras tomar gpu descarga todos los modelos (modo unload de D-7, URL de GRUN_OLLAMA_URL o la de serie) y espera hasta 15 s; si quedan, suelta gpu sin lanzar y sale 125 con engine.ollama_loaded; Ollama apagado = nada que descargar. Sin la opción no se toca Ollama (que sea por defecto lo decide R12.5)
+- Recommendation: sí: con --evict-ollama, tras tomar gpu descarga todos los modelos (modo unload de D-7, URL de GVRUN_OLLAMA_URL o la de serie) y espera hasta 15 s; si quedan, suelta gpu sin lanzar y sale 125 con engine.ollama_loaded; Ollama apagado = nada que descargar. Sin la opción no se toca Ollama (que sea por defecto lo decide R12.5)
 - Answer: ok
 - Answered: 2026-12-05
 
@@ -485,7 +485,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Status: answered
 - Asked: 2026-12-05
 - Question: R12.2: ¿forma de la orden y alcance?
-- Recommendation: sí: python3 -m grun hold gpu [--app A] [--timeout S] [--evict-ollama] -- <orden>; solo gpu hasta R12.4 (cpu da recurso desconocido); un aviso en stderr al empezar a esperar con el titular; sin ejecutable grun instalado en esta tarea (es del instalador)
+- Recommendation: sí: python3 -m gvrun hold gpu [--app A] [--timeout S] [--evict-ollama] -- <orden>; solo gpu hasta R12.4 (cpu da recurso desconocido); un aviso en stderr al empezar a esperar con el titular; sin ejecutable gvrun instalado en esta tarea (es del instalador)
 - Answer: ok
 - Answered: 2026-12-05
 
@@ -547,7 +547,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R12.2
 - Status: answered
 - Asked: 2026-12-05
-- Question: R12.2, retro P2: ¿rellenar testMap en .claude/gw.json (grun/<m>.py -> tests/test_<m>.py; un test cambiado se corre él mismo; command: python3 -m unittest) para que el pre-push de rama y tests-for.py --run corran los tests del módulo?
+- Question: R12.2, retro P2: ¿rellenar testMap en .claude/gw.json (gvrun/<m>.py -> tests/test_<m>.py; un test cambiado se corre él mismo; command: python3 -m unittest) para que el pre-push de rama y tests-for.py --run corran los tests del módulo?
 - Recommendation: sí
 - Answer: ok
 - Answered: 2026-12-05
@@ -565,7 +565,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R12.2
 - Status: answered
 - Asked: 2026-12-05
-- Question: R12.2, retro P4: ¿cuándo se barren las leves de grun/hold.py y tests/test_hold.py?
+- Question: R12.2, retro P4: ¿cuándo se barren las leves de gvrun/hold.py y tests/test_hold.py?
 - Recommendation: aplazar: barrido de las 5 leves de hold.py/test_hold.py al cerrar R12 o dentro de R12.4
 - Answer: ok
 - Answered: 2026-12-05
@@ -583,8 +583,8 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R12.3
 - Status: answered
 - Asked: 2026-12-05
-- Question: Quién escribe el registro (R12.3): a) automático en el worker y en grun hold --app, y el servidor con una llamada explícita de la aplicación; b) todo automático, añadiendo el nombre de la app a server.App y registrando en write_state
-- Recommendation: a) worker (Worker.run) y grun hold --app automáticos; el servidor, con registry.registered(app, port=, data=) que la aplicación pone alrededor de su servidor (write_state no conoce el nombre de la app ni su ciclo de vida); los papeles del mismo proceso se unen en un registro
+- Question: Quién escribe el registro (R12.3): a) automático en el worker y en gvrun hold --app, y el servidor con una llamada explícita de la aplicación; b) todo automático, añadiendo el nombre de la app a server.App y registrando en write_state
+- Recommendation: a) worker (Worker.run) y gvrun hold --app automáticos; el servidor, con registry.registered(app, port=, data=) que la aplicación pone alrededor de su servidor (write_state no conoce el nombre de la app ni su ciclo de vida); los papeles del mismo proceso se unen en un registro
 - Answer: ok (a)
 - Answered: 2026-12-05
 
@@ -637,7 +637,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R12.3
 - Status: answered
 - Asked: 2026-12-05
-- Question: retro R2: tarea de barrido de leves de grun/hold.py y tests/test_hold.py (pending.md líneas 30, 31, 33, 34, 35) para 0.7?
+- Question: retro R2: tarea de barrido de leves de gvrun/hold.py y tests/test_hold.py (pending.md líneas 30, 31, 33, 34, 35) para 0.7?
 - Recommendation: sí: barrido de hold.py y test_hold.py (5 leves) en 0.7
 - Answer: ok
 - Answered: 2026-12-05
@@ -646,8 +646,8 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R12.4
 - Status: answered
 - Asked: 2026-12-05
-- Question: R12.4: ¿qué titular escribe la plaza de gpu? a) grun.lock/1 como hoy; b) grun.slot/1 (lock/1 + resource y slot)
-- Recommendation: a: gpu.lock sigue escribiendo grun.lock/1 sin cambios (WMF lo lee y la invariante 6 lo protege); grun.slot/1 es solo para las plazas de <state>/slots/
+- Question: R12.4: ¿qué titular escribe la plaza de gpu? a) gvrun.lock/1 como hoy; b) gvrun.slot/1 (lock/1 + resource y slot)
+- Recommendation: a: gpu.lock sigue escribiendo gvrun.lock/1 sin cambios (WMF lo lee y la invariante 6 lo protege); gvrun.slot/1 es solo para las plazas de <state>/slots/
 - Answer: a
 - Answered: 2026-12-05
 
@@ -656,7 +656,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Status: answered
 - Asked: 2026-12-05
 - Question: R12.4: si <state>/resources.json está roto o tiene valores no válidos, ¿qué hace quien pide una plaza? a) falla; b) usa las capacidades de serie y avisa
-- Recommendation: a: error claro (machine.bad_resources, 125 en grun hold) sin tomar nada; solo si no existe el archivo valen las de serie
+- Recommendation: a: error claro (machine.bad_resources, 125 en gvrun hold) sin tomar nada; solo si no existe el archivo valen las de serie
 - Answer: a
 - Answered: 2026-12-05
 
@@ -682,7 +682,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R12.4
 - Status: answered
 - Asked: 2026-12-05
-- Question: R12.4: en grun hold, ¿--evict-ollama sin gpu, recursos repetidos y --timeout con varios recursos? a) como la recomendación; b) otra cosa
+- Question: R12.4: en gvrun hold, ¿--evict-ollama sin gpu, recursos repetidos y --timeout con varios recursos? a) como la recomendación; b) otra cosa
 - Recommendation: a: --evict-ollama sin gpu en la lista es error de uso (125); un recurso repetido en la lista se toma una vez; --timeout cubre la toma de todos y, si vence, se sueltan las ya tomadas
 - Answer: a
 - Answered: 2026-12-05
@@ -691,7 +691,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R12.4
 - Status: answered
 - Asked: 2026-12-05
-- Question: Si se baja la capacidad de un recurso con alguien dentro de una plaza alta (Q-75), grun status y grun doctor no muestran esa plaza. ¿Se listan también las plazas altas ocupadas?
+- Question: Si se baja la capacidad de un recurso con alguien dentro de una plaza alta (Q-75), gvrun status y gvrun doctor no muestran esa plaza. ¿Se listan también las plazas altas ocupadas?
 - Recommendation: a) sí: listarlas mientras sigan ocupadas, con un aviso status.slot_over_capacity (lectura pura de slots/<recurso>/); b) no: dejarlo como dice hoy el protocolo (solo 0..capacidad-1)
 - Answer: a
 - Answered: 2026-12-05
@@ -709,8 +709,8 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R12.4
 - Status: answered
 - Asked: 2026-12-05
-- Question: retro S1: ¿tarea R13.4 en 0.7 para barrer las 5 leves de grun/status.py?
-- Recommendation: sí: R13.4 en 0.7 con las 5 leves de grun/status.py
+- Question: retro S1: ¿tarea R13.4 en 0.7 para barrer las 5 leves de gvrun/status.py?
+- Recommendation: sí: R13.4 en 0.7 con las 5 leves de gvrun/status.py
 - Answer: ok
 - Answered: 2026-12-05
 
@@ -718,7 +718,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R12.5
 - Status: answered
 - Asked: 2026-12-05
-- Question: R12.5: cuando hay modelos de Ollama cargados y nadie tiene gpu, ¿qué es en grun doctor? a) un aviso que no cambia el código de salida; b) un problema (salida 1)
+- Question: R12.5: cuando hay modelos de Ollama cargados y nadie tiene gpu, ¿qué es en gvrun doctor? a) un aviso que no cambia el código de salida; b) un problema (salida 1)
 - Recommendation: a) aviso sin cambiar el código de salida: doctor gana una lista warnings aparte de problems (WMF deja el narrador cargado entre turnos a propósito, así que con b doctor saldría en 1 a menudo); b) problema de doctor, código de salida 1
 - Answer: a
 - Answered: 2026-12-05
@@ -727,7 +727,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R12.5
 - Status: answered
 - Asked: 2026-12-05
-- Question: Retro R12.5, P1: ¿fijar GRUN_OLLAMA_URL a un puerto cerrado para toda la suite de tests en un solo sitio, con un test que falle si falta?
+- Question: Retro R12.5, P1: ¿fijar GVRUN_OLLAMA_URL a un puerto cerrado para toda la suite de tests en un solo sitio, con un test que falle si falta?
 - Recommendation: sí, ahora en esta rama: es pequeño y protege el Ollama real de la máquina
 - Answer: ok
 - Answered: 2026-12-06
@@ -746,7 +746,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Status: answered
 - Asked: 2026-12-20
 - Question: R13.1 ronda 1: ¿el gasto de una cuota es instantáneo (take suma y suelta el candado al momento; la aplicación llama después y no retiene nada), y no un titular retenido durante la llamada?
-- Recommendation: sí: take toma el flock solo para leer, sumar y escribir, y lo suelta; la llamada va después. Las cuotas salen del orden D-21 y no se toman con grun hold; las llamadas a la vez se limitan con una plaza (grun hold <recurso>)
+- Recommendation: sí: take toma el flock solo para leer, sumar y escribir, y lo suelta; la llamada va después. Las cuotas salen del orden D-21 y no se toman con gvrun hold; las llamadas a la vez se limitan con una plaza (gvrun hold <recurso>)
 - Answer: ok
 - Answered: 2026-12-20
 
@@ -763,8 +763,8 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R13.1
 - Status: answered
 - Asked: 2026-12-20
-- Question: R13.1 ronda 1: ¿de dónde salen los límites: una tabla que trae grun con fecha y fuente, que la persona puede cambiar en <state>/quotas.json, o solo el archivo de la persona?
-- Recommendation: tabla en el repo con los límites del nivel gratuito, cada uno con checked y source; la persona los cambia en <state>/quotas.json (lo escribe ella, grun nunca; roto, quota.bad_limits sin aplicar a medias); grun doctor avisa de un límite comprobado hace más de 90 días
+- Question: R13.1 ronda 1: ¿de dónde salen los límites: una tabla que trae gvrun con fecha y fuente, que la persona puede cambiar en <state>/quotas.json, o solo el archivo de la persona?
+- Recommendation: tabla en el repo con los límites del nivel gratuito, cada uno con checked y source; la persona los cambia en <state>/quotas.json (lo escribe ella, gvrun nunca; roto, quota.bad_limits sin aplicar a medias); gvrun doctor avisa de un límite comprobado hace más de 90 días
 - Answer: ok
 - Answered: 2026-12-20
 
@@ -781,8 +781,8 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R13.1
 - Status: answered
 - Asked: 2026-12-20
-- Question: R13.1 ronda 1: ¿un 429 se comparte: la app que lo recibe lo apunta (grun quota block) y las demás ven la cuota agotada hasta entonces?
-- Recommendation: sí, en R13.1: grun quota block <nombre> --for S; todas las apps ven la cuota agotada hasta entonces
+- Question: R13.1 ronda 1: ¿un 429 se comparte: la app que lo recibe lo apunta (gvrun quota block) y las demás ven la cuota agotada hasta entonces?
+- Recommendation: sí, en R13.1: gvrun quota block <nombre> --for S; todas las apps ven la cuota agotada hasta entonces
 - Answer: ok
 - Answered: 2026-12-20
 
@@ -790,7 +790,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R13.1
 - Status: answered
 - Asked: 2026-12-20
-- Question: R13.1 ronda 1: ¿el gasto que grun no ve (VeriNews en producción, otra máquina, la consola del proveedor) se cubre sin margen automático, bajando la persona los límites?
+- Question: R13.1 ronda 1: ¿el gasto que gvrun no ve (VeriNews en producción, otra máquina, la consola del proveedor) se cubre sin margen automático, bajando la persona los límites?
 - Recommendation: sin margen automático: si la clave se usa fuera de la máquina, la persona baja sus límites en quotas.json; el block del 429 cubre el resto
 - Answer: ok
 - Answered: 2026-12-20
@@ -809,7 +809,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Status: answered
 - Asked: 2026-12-20
 - Question: R13.1 ronda 1: ¿en qué se gasta: peticiones y tokens, cobrando los tokens por adelantado como tope y sin corregir con usage tras la llamada?
-- Recommendation: take cobra siempre 1 en requests y --tokens N como tope (estimación del prompt + max_tokens, que WMF ya fija); sin corrección tras la llamada en R13.1, queda pendiente un grun quota settle para cuando un consumidor lea usage
+- Recommendation: take cobra siempre 1 en requests y --tokens N como tope (estimación del prompt + max_tokens, que WMF ya fija); sin corrección tras la llamada en R13.1, queda pendiente un gvrun quota settle para cuando un consumidor lea usage
 - Answer: ok
 - Answered: 2026-12-20
 
@@ -817,8 +817,8 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R13.1
 - Status: answered
 - Asked: 2026-12-20
-- Question: R13.1 ronda 1: ¿el cliente TypeScript de WMF (R13.2) llama a la CLI grun quota take --json, y no reimplementa el flock en Node?
-- Recommendation: por la CLI: grun quota take ... --json con execFile, sin reimplementar el protocolo en TypeScript; sin grun instalado, el cliente de referencia avisa y sigue (la app no se para por no tener contador)
+- Question: R13.1 ronda 1: ¿el cliente TypeScript de WMF (R13.2) llama a la CLI gvrun quota take --json, y no reimplementa el flock en Node?
+- Recommendation: por la CLI: gvrun quota take ... --json con execFile, sin reimplementar el protocolo en TypeScript; sin gvrun instalado, el cliente de referencia avisa y sigue (la app no se para por no tener contador)
 - Answer: ok
 - Answered: 2026-12-20
 
@@ -826,8 +826,8 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R13.1
 - Status: answered
 - Asked: 2026-12-20
-- Question: R13.1 ronda 2: ¿la tabla de serie se llena ya en R13.1 con los seis proveedores de WMF, buscados en fuentes primarias, y va dentro del paquete grun para viajar con las copias vendorizadas?
-- Recommendation: sí: los seis de WMF (Cerebras, Mistral, SambaNova, Cloudflare, Gemini, Groq), nivel gratuito, buscados en fuentes primarias con la skill research por un subagente; la tabla va dentro del paquete (grun/quota_limits.json) para que viaje con las copias vendorizadas
+- Question: R13.1 ronda 2: ¿la tabla de serie se llena ya en R13.1 con los seis proveedores de WMF, buscados en fuentes primarias, y va dentro del paquete gvrun para viajar con las copias vendorizadas?
+- Recommendation: sí: los seis de WMF (Cerebras, Mistral, SambaNova, Cloudflare, Gemini, Groq), nivel gratuito, buscados en fuentes primarias con la skill research por un subagente; la tabla va dentro del paquete (gvrun/quota_limits.json) para que viaje con las copias vendorizadas
 - Answer: ok
 - Answered: 2026-12-20
 
@@ -844,8 +844,8 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R13.1
 - Status: answered
 - Asked: 2026-12-20
-- Question: R13.1 ronda 2: ¿las cuotas se ven en grun quota status y en grun status --json, y las esperas de take --wait se apuntan como las demás esperas?
-- Recommendation: sí: grun quota status [nombre] [--json] y una sección quotas en grun status --json (usado y límite por ventana, block vigente, límites caducados); una espera de take --wait se apunta como grun.wait/0 con resource quota:<nombre>
+- Question: R13.1 ronda 2: ¿las cuotas se ven en gvrun quota status y en gvrun status --json, y las esperas de take --wait se apuntan como las demás esperas?
+- Recommendation: sí: gvrun quota status [nombre] [--json] y una sección quotas en gvrun status --json (usado y límite por ventana, block vigente, límites caducados); una espera de take --wait se apunta como gvrun.wait/0 con resource quota:<nombre>
 - Answer: ok
 - Answered: 2026-12-20
 
@@ -853,8 +853,8 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R13.1
 - Status: answered
 - Asked: 2026-12-20
-- Question: R13.1 ronda 2: ¿códigos de salida de grun quota take: 0 concedido, 75 agotado o bloqueado, 125 cualquier otro fallo de grun, como grun hold?
-- Recommendation: sí: 0 concedido; 75 agotado o bloqueado (temporal, con retry_after en el JSON), el mismo que el tiempo agotado de grun hold; 125 cualquier otro fallo de grun (quota.too_big, quota.unknown, quota.bad_limits, uso)
+- Question: R13.1 ronda 2: ¿códigos de salida de gvrun quota take: 0 concedido, 75 agotado o bloqueado, 125 cualquier otro fallo de gvrun, como gvrun hold?
+- Recommendation: sí: 0 concedido; 75 agotado o bloqueado (temporal, con retry_after en el JSON), el mismo que el tiempo agotado de gvrun hold; 125 cualquier otro fallo de gvrun (quota.too_big, quota.unknown, quota.bad_limits, uso)
 - Answer: ok
 - Answered: 2026-12-20
 
@@ -889,8 +889,8 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R13.1
 - Status: answered
 - Asked: 2026-12-20
-- Question: R13.1 ronda 3: con la tabla casi vacía, ¿el cliente de referencia (R13.2) trata un 125 (quota.unknown, quota.bad_limits) como sin grun: avisa y sigue?
-- Recommendation: sí: 125 (quota.unknown, quota.bad_limits) avisa y sigue, como sin grun instalado; solo 75 hace pasar al siguiente proveedor
+- Question: R13.1 ronda 3: con la tabla casi vacía, ¿el cliente de referencia (R13.2) trata un 125 (quota.unknown, quota.bad_limits) como sin gvrun: avisa y sigue?
+- Recommendation: sí: 125 (quota.unknown, quota.bad_limits) avisa y sigue, como sin gvrun instalado; solo 75 hace pasar al siguiente proveedor
 - Answer: ok
 
 ## Q-100
@@ -987,8 +987,8 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R13.2
 - Status: answered
 - Asked: 2026-12-21
-- Question: ¿Cómo se instala la orden grun para que la use WMF? Hoy no hay ninguna en el PATH y sin ella el cliente solo avisa y deja llamar.
-- Recommendation: tarea aparte que instale un envoltorio 'grun' en el PATH; no entra en R13.2
+- Question: ¿Cómo se instala la orden gvrun para que la use WMF? Hoy no hay ninguna en el PATH y sin ella el cliente solo avisa y deja llamar.
+- Recommendation: tarea aparte que instale un envoltorio 'gvrun' en el PATH; no entra en R13.2
 - Answer: ok
 - Answered: 2026-12-21
 
@@ -1033,7 +1033,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Status: answered
 - Asked: 2026-12-21
 - Question: Petición P-hbeekq de galivelop-social-manage: que los AppImage de todas tus apps vivan en ~/Desktop/galivelop-apps/. ¿a) la acepto, b) la rechazo (con qué motivo)?
-- Recommendation: a: aceptar. grun no tiene AppImage ni instalador; cuesta anotar la regla (~/Desktop/galivelop-apps/) en la tarea R13.6, que instala la orden grun, y entregar ese commit
+- Recommendation: a: aceptar. gvrun no tiene AppImage ni instalador; cuesta anotar la regla (~/Desktop/galivelop-apps/) en la tarea R13.6, que instala la orden gvrun, y entregar ese commit
 - Answer: a
 - Answered: 2026-12-21
 
@@ -1050,7 +1050,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R13.4
 - Status: answered
 - Asked: 2026-12-21
-- Question: Retro de R13.4, S1: ¿la leve de las credenciales de GRUN_OLLAMA_URL (salen en el error de grun hold y pueden ir al DNS) entra en la tarea R13.5? a) sí, b) no, se queda en pendientes.
+- Question: Retro de R13.4, S1: ¿la leve de las credenciales de GVRUN_OLLAMA_URL (salen en el error de gvrun hold y pueden ir al DNS) entra en la tarea R13.5? a) sí, b) no, se queda en pendientes.
 - Recommendation: a: sí
 - Answer: a
 - Answered: 2026-12-21
@@ -1077,7 +1077,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R13.6
 - Status: answered
 - Asked: 2026-12-21
-- Question: Petición P-6vq9c6 de galivelop-models: que grun lea el perfil de máquina de gmod (commit en main con test sobre un ejemplo de la salida). ¿a) la acepto, b) la rechazo (con qué motivo)?
+- Question: Petición P-6vq9c6 de galivelop-models: que gvrun lea el perfil de máquina de gmod (commit en main con test sobre un ejemplo de la salida). ¿a) la acepto, b) la rechazo (con qué motivo)?
 - Recommendation: a: aceptar, como tarea nueva de 0.8 o posterior (sustituir el ProfileLoader, D-12, por la lectura de gmod), comprobando antes si gmod ya pasó a gmod.machine/1
 - Answer: a
 - Answered: 2026-12-21
@@ -1102,7 +1102,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R13.8
 - Status: answered
 - Asked: 2026-12-21
-- Question: R13.8: gmod.machine/0 (lo que imprime `gmod detect --json`) solo describe el hardware (CPU, RAM, GPU, API, SO); no trae timeoutS, minFreeMemoryMb ni engine, así que no puede sustituir al ProfileLoader, y H6 (paso a /1) sigue abierto. ¿a) grun gana un lector de gmod.machine/0, lo muestra en grun doctor y el ProfileLoader sigue dando los límites; b) como a) y además doctor avisa si el perfil pide más memoria de la que tiene la máquina; c) esperar a H6 y cerrar 0.8 sin R13.8?
+- Question: R13.8: gmod.machine/0 (lo que imprime `gmod detect --json`) solo describe el hardware (CPU, RAM, GPU, API, SO); no trae timeoutS, minFreeMemoryMb ni engine, así que no puede sustituir al ProfileLoader, y H6 (paso a /1) sigue abierto. ¿a) gvrun gana un lector de gmod.machine/0, lo muestra en gvrun doctor y el ProfileLoader sigue dando los límites; b) como a) y además doctor avisa si el perfil pide más memoria de la que tiene la máquina; c) esperar a H6 y cerrar 0.8 sin R13.8?
 - Recommendation: a: cumple la Petición (un commit en main que lee el contrato, con test sobre un ejemplo) sin inventar límites que gmod no da; un schema distinto de gmod.machine/0 se rechaza diciendo cuál llegó
 - Answer: a
 - Answered: 2026-12-21
@@ -1111,8 +1111,8 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R13.8
 - Status: answered
 - Asked: 2026-12-21
-- Question: R13.8: gmod no está instalado en el PATH. ¿a) grun llama a la CLI `gmod detect --json` y, si no está, doctor lo dice y sigue; b) vendorizar gmod v0.7.2 en este repo con gmod.export --with-code (funciona sin instalar nada, pero hay que actualizar la copia)?
-- Recommendation: a: catalog/README.md de gmod dice que grun lee el hardware con la CLI, y no añade código ajeno al repo
+- Question: R13.8: gmod no está instalado en el PATH. ¿a) gvrun llama a la CLI `gmod detect --json` y, si no está, doctor lo dice y sigue; b) vendorizar gmod v0.7.2 en este repo con gmod.export --with-code (funciona sin instalar nada, pero hay que actualizar la copia)?
+- Recommendation: a: catalog/README.md de gmod dice que gvrun lee el hardware con la CLI, y no añade código ajeno al repo
 - Answer: a
 - Answered: 2026-12-21
 
@@ -1129,7 +1129,7 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Refs: R13.8
 - Status: answered
 - Asked: 2026-12-21
-- Question: Retro R13.8, S1: ¿creo la tarea R13.9 (siguiente versión) para las dos leves de grun/registry.py (alta escrita antes del try; port= acepta cualquier valor)?
+- Question: Retro R13.8, S1: ¿creo la tarea R13.9 (siguiente versión) para las dos leves de gvrun/registry.py (alta escrita antes del try; port= acepta cualquier valor)?
 - Recommendation: sí
 - Answer: sí
 - Answered: 2026-12-21

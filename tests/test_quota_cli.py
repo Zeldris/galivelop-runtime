@@ -1,5 +1,5 @@
-"""R13.1 tramo B: `grun quota take|block|status` (exit codes 0, 75, 125 and 128+N, one JSON object with --json),
-waits on ``quota:<name>`` (grun.wait/0 and `status._waits`), and quotas in `grun status` and `grun doctor`."""
+"""R13.1 tramo B: `gvrun quota take|block|status` (exit codes 0, 75, 125 and 128+N, one JSON object with --json),
+waits on ``quota:<name>`` (gvrun.wait/0 and `status._waits`), and quotas in `gvrun status` and `gvrun doctor`."""
 import contextlib
 import io
 import json
@@ -11,13 +11,13 @@ import time
 from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
 
-from grun import doctor, fsutil, hold, i18n, paths, quota, quota_cli, registry, status
+from gvrun import doctor, fsutil, hold, i18n, paths, quota, quota_cli, registry, status
 from tests import jsonschema_lite as js
 from tests.test_quota import ROOT, T0, Clock, QuotaBase, lim, without_shipped_table
 from tests.test_status import SCHEMA as STATUS_SCHEMA
 from tests.test_status import StatusBase
 
-WAIT_SCHEMA = json.loads((ROOT / "schemas" / "grun.wait.0.json").read_text(encoding="utf-8"))
+WAIT_SCHEMA = json.loads((ROOT / "schemas" / "gvrun.wait.0.json").read_text(encoding="utf-8"))
 
 
 def run(*argv):
@@ -77,10 +77,10 @@ class TakeTests(QuotaBase):
     def test_no_arguments_is_125_and_help_is_0(self):
         code, out, _ = run()
         self.assertEqual(code, 125)
-        self.assertIn("grun quota take", out)  # 125 because there is no command: it prints the usage
+        self.assertIn("gvrun quota take", out)  # 125 because there is no command: it prints the usage
         code, out, _ = run("--help")
         self.assertEqual(code, 0)
-        self.assertIn("grun quota take", out)
+        self.assertIn("gvrun quota take", out)
 
 
 class BlockTests(QuotaBase):
@@ -123,7 +123,7 @@ class StatusCommandTests(QuotaBase):
 
 
 class UnexpectedEndTests(QuotaBase):
-    """One JSON object also when something that is not a `GrunError` ends the command."""
+    """One JSON object also when something that is not a `GvrunError` ends the command."""
 
     def setUp(self):
         super().setUp()
@@ -133,7 +133,7 @@ class UnexpectedEndTests(QuotaBase):
         for target, argv, keys in (
                 ("take", ["take", "a"], ["error", "granted", "name", "reason", "retry_after"]),
                 ("block", ["block", "a", "--for", "5"], ["error"]), ("status", ["status"], ["error"])):
-            with mock.patch("grun.quota." + target, side_effect=RuntimeError("boom")):
+            with mock.patch("gvrun.quota." + target, side_effect=RuntimeError("boom")):
                 try:
                     code, report, err = as_json(*argv)
                 except RuntimeError:
@@ -145,7 +145,7 @@ class UnexpectedEndTests(QuotaBase):
 
     def test_ctrl_c_is_130_with_the_error_as_json_and_dies_by_sigint(self):
         for target, argv in (("block", ["block", "a", "--for", "5"]), ("status", ["status"])):
-            with mock.patch("grun.quota." + target, side_effect=KeyboardInterrupt), \
+            with mock.patch("gvrun.quota." + target, side_effect=KeyboardInterrupt), \
                     mock.patch.object(hold, "_die_by") as die:
                 try:
                     code, report, _ = as_json(*argv)
@@ -159,14 +159,14 @@ class TextNumberTests(QuotaBase):
     """The texts take their numbers from the constants."""
 
     def test_help_takes_the_longest_block(self):
-        with mock.patch("grun.quota.MAX_BLOCK", 123):
+        with mock.patch("gvrun.quota.MAX_BLOCK", 123):
             for lang, text in (("en", "(1 to 123)"), ("es", "de 1 a 123")):
                 with mock.patch.dict(os.environ, {"GALIVELOP_LANG": lang}):
                     self.assertIn(text, run("--help")[1])
 
     def test_status_and_doctor_take_the_stale_days(self):
         self.quotas({"a": [lim(checked="2020-01-01")]})
-        with mock.patch("grun.quota.STALE_DAYS", 45):
+        with mock.patch("gvrun.quota.STALE_DAYS", 45):
             for lang, text in (("en", "more than 45 days ago"), ("es", "más de 45 días")):
                 self.assertIn(text, run("status", "--lang", lang)[1])
                 _, warnings = doctor._quotas(now=T0)
@@ -177,7 +177,7 @@ class CommandLineTests(QuotaBase):
     def child(self, *argv, stdout=subprocess.PIPE):
         env = dict(os.environ, PYTHONPATH=str(ROOT))
         env.pop("PYTHONUNBUFFERED", None)  # a closed pipe only shows on the flush on exit with a buffered stdout
-        proc = subprocess.Popen([sys.executable, "-m", "grun", "quota", *argv], stdout=stdout,
+        proc = subprocess.Popen([sys.executable, "-m", "gvrun", "quota", *argv], stdout=stdout,
                                 stderr=subprocess.PIPE, text=True, cwd=str(ROOT), env=env, start_new_session=True)
 
         def kill():
@@ -201,7 +201,7 @@ class CommandLineTests(QuotaBase):
             _, err = proc.communicate(timeout=30)
             self.assertEqual((proc.returncode, err), (expected, ""), argv)
 
-    def test_python_m_grun_quota_reaches_the_command(self):
+    def test_python_m_gvrun_quota_reaches_the_command(self):
         self.quotas({"a": [lim(top=1)]})
         for expected in (0, 75):
             proc = self.child("take", "a", "--json")
@@ -236,13 +236,13 @@ class QuotaStatusBase(StatusBase):
     def quotas_file(self, entries=None, raw=None):
         paths.state_dir().mkdir(parents=True, exist_ok=True)
         if raw is None:
-            raw = json.dumps({"schema": "grun.quotas/0",
+            raw = json.dumps({"schema": "gvrun.quotas/0",
                               "quotas": {name: {"limits": items} for name, items in (entries or {}).items()}})
         paths.quotas_path().write_text(raw, encoding="utf-8")
 
     def plant_wait(self, resource, name=None):
         pid = os.getpid()
-        record = {"schema": "grun.wait/0", "app": "x", "pid": pid, "pidStart": registry.pid_start(pid),
+        record = {"schema": "gvrun.wait/0", "app": "x", "pid": pid, "pidStart": registry.pid_start(pid),
                   "resource": resource, "entry": None, "since": "2026-01-01T00:00:00Z"}
         fsutil.write_json(registry.waiting_dir() / (name or "%d-w.json" % pid), record, mode=0o600)
         return record
@@ -274,7 +274,7 @@ class QuotaWaitTests(QuotaStatusBase):
             self.assertEqual([js.errors(r, WAIT_SCHEMA, WAIT_SCHEMA) for r in records], [[]])
 
         clock.during = look
-        with mock.patch("grun.quota.time.time", clock):
+        with mock.patch("gvrun.quota.time.time", clock):
             quota.take("a", wait=100, app="wmf", now=clock, sleep=clock.sleep)
         report = seen[0]
         self.assertEqual(js.errors(report, STATUS_SCHEMA, STATUS_SCHEMA), [])
@@ -307,7 +307,7 @@ class StatusAndDoctorTests(QuotaStatusBase):
     def test_a_corrupt_state_is_the_warning_quota_state_reset(self):
         self.quotas_file({"a": [lim()]})
         paths.quota_state_path("a").parent.mkdir(parents=True)
-        paths.quota_state_path("a").write_text('{"schema": "grun.quota/1", "name": "a", "limits": 3}')
+        paths.quota_state_path("a").write_text('{"schema": "gvrun.quota/1", "name": "a", "limits": 3}')
         report = status.collect()
         self.assertEqual(self.codes(report), ["status.quota_state_reset"])
         self.assertTrue(report["quotas"]["a"]["state_reset"])
@@ -315,7 +315,7 @@ class StatusAndDoctorTests(QuotaStatusBase):
         self.assertEqual(js.errors(report, STATUS_SCHEMA, STATUS_SCHEMA), [])
 
     def test_doctor_makes_broken_limits_a_problem(self):
-        self.quotas_file(raw='{"schema": "grun.quotas/0", "quotas": {"a": {"limits": [{"unit": "x"}]}}}')
+        self.quotas_file(raw='{"schema": "gvrun.quotas/0", "quotas": {"a": {"limits": [{"unit": "x"}]}}}')
         report = doctor.diagnose(self.tmp / "data")
         self.assertIn("doctor.bad_quotas", [p["code"] for p in report["problems"]])
         out = io.StringIO()
@@ -324,7 +324,7 @@ class StatusAndDoctorTests(QuotaStatusBase):
 
     def test_doctor_warns_of_a_stale_limit_without_changing_the_exit_code(self):
         self.quotas_file({"a": [lim(checked="2020-01-01")], "b": [lim()]})
-        with mock.patch("grun.doctor.time.time", return_value=T0):
+        with mock.patch("gvrun.doctor.time.time", return_value=T0):
             report = doctor.diagnose(self.tmp / "data")
             out = io.StringIO()
             with redirect_stdout(out):

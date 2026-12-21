@@ -1,4 +1,4 @@
-"""R12.3: the registry (`grun.app/0`, `grun.wait/0`, docs/tasks/R12.3.md, DDD §9.2): one record per process with
+"""R12.3: the registry (`gvrun.app/0`, `gvrun.wait/0`, docs/tasks/R12.3.md, DDD §9.2): one record per process with
 its roles merged, dead records of the same application removed on registering, `alive` with the pid's start time,
 waits written by `machine_lock.hold` while it waits, and invariant 17 (the registry never decides). Linux only."""
 import json
@@ -13,17 +13,17 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from grun import fsutil, machine_lock, paths, registry
+from gvrun import fsutil, machine_lock, paths, registry
 from tests import jsonschema_lite as js
 from tests.test_machine_lock import ROOT, LockBase
 
-APP_SCHEMA = json.loads((ROOT / "schemas" / "grun.app.0.json").read_text(encoding="utf-8"))
-WAIT_SCHEMA = json.loads((ROOT / "schemas" / "grun.wait.0.json").read_text(encoding="utf-8"))
+APP_SCHEMA = json.loads((ROOT / "schemas" / "gvrun.app.0.json").read_text(encoding="utf-8"))
+WAIT_SCHEMA = json.loads((ROOT / "schemas" / "gvrun.wait.0.json").read_text(encoding="utf-8"))
 SLEEPER = "import time; print('up', flush=True); time.sleep(60)"
 # Invariant 17: holds gpu (waiting first, as the others), records when, and prints the span.
 HOLD_STAMPS = (
     "import sys, time\n"
-    "from grun import machine_lock\n"
+    "from gvrun import machine_lock\n"
     "with machine_lock.hold(poll_s=0.01, app='inv17', entry=sys.argv[1]):\n"
     "    t0 = time.monotonic(); time.sleep(0.25); t1 = time.monotonic()\n"
     "print(t0, t1, flush=True)\n")
@@ -53,7 +53,7 @@ class RegistryBase(LockBase):
         return proc.pid
 
     def plant(self, app, pid, start):
-        record = {"schema": "grun.app/0", "app": app, "pid": pid, "pidStart": start, "roles": ["worker"],
+        record = {"schema": "gvrun.app/0", "app": app, "pid": pid, "pidStart": start, "roles": ["worker"],
                   "port": None, "data": None, "version": "0", "since": "2026-01-01T00:00:00Z"}
         fsutil.write_json(paths.state_dir() / "apps" / ("%s-%d.json" % (app, pid)), record, mode=0o600)
 

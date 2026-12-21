@@ -1,4 +1,4 @@
-"""R13.8: `grun.gmod` reads ``gmod detect --json`` and `grun doctor` shows it. Every test runs a fake ``gmod``: the
+"""R13.8: `gvrun.gmod` reads ``gmod detect --json`` and `gvrun doctor` shows it. Every test runs a fake ``gmod``: the
 one of the machine is never run (tests/isolate.py)."""
 import io
 import json
@@ -12,7 +12,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from grun import doctor, gmod
+from gvrun import doctor, gmod
 from tests import isolate
 from tests.test_quota import without_shipped_table
 
@@ -176,7 +176,7 @@ class DoctorHardwareTests(GmodBase):
     def setUp(self):
         super().setUp()
         env = mock.patch.dict(os.environ, {"GALIVELOP_STATE_HOME": str(self.tmp / "state"), "GVOICE_STATE_HOME": "",
-                                           "GRUN_OLLAMA_URL": isolate.URL})
+                                           "GVRUN_OLLAMA_URL": isolate.URL})
         env.start()
         self.addCleanup(env.stop)
         without_shipped_table(self)

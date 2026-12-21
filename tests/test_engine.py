@@ -1,6 +1,6 @@
 import unittest
 
-from grun.engine import Cancelled, Engine, EngineError, EngineTimeout, Job
+from gvrun.engine import Cancelled, Engine, EngineError, EngineTimeout, Job
 
 
 class EngineTests(unittest.TestCase):

@@ -1,4 +1,4 @@
-"""A fake Ollama on 127.0.0.1 (a thread with `http.server`) for the tests of `grun.ollama` and the worker."""
+"""A fake Ollama on 127.0.0.1 (a thread with `http.server`) for the tests of `gvrun.ollama` and the worker."""
 import contextlib
 import json
 import socket

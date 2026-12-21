@@ -10,8 +10,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from grun import fsutil, paths, queue, server
-from grun.errors import GrunError
+from gvrun import fsutil, paths, queue, server
+from gvrun.errors import GvrunError
 
 
 class ServerBase(unittest.TestCase):
@@ -138,7 +138,7 @@ class RequestErrorTests(ServerBase):
         def boom(req):
             raise RuntimeError("boom")
         self.httpd.add_route("GET", "/api/boom", boom)
-        with self.assertLogs("grun.server", "ERROR") as logs:
+        with self.assertLogs("gvrun.server", "ERROR") as logs:
             status, code, data = self.error("GET", "/api/boom")
         self.assertEqual((status, code), (500, "api.unexpected"))
         self.assertEqual(data["error"]["params"]["message"], "RuntimeError")
@@ -222,7 +222,7 @@ class AddRouteTests(ServerBase):
             return {"p": req.params["p"]}
 
         def blocked(req):
-            raise GrunError("img.blocked", why="x")
+            raise GvrunError("img.blocked", why="x")
         self.httpd.add_route("GET", "/api/projects/{p}", mine)
         self.httpd.add_route("POST", "/api/blocked", blocked)
         self.assertEqual(self.json("GET", "/api/projects/zed")[:2], (200, {"p": "zed"}))
@@ -293,7 +293,7 @@ class MakeServerTests(unittest.TestCase):
         self.app = server.App(queue.Queue(self.data), self.data)
 
     def code(self, fn, *args, **kw):
-        with self.assertRaises(GrunError) as ctx:
+        with self.assertRaises(GvrunError) as ctx:
             fn(*args, **kw)
         return ctx.exception.code, ctx.exception.params
 
@@ -339,7 +339,7 @@ class MakeServerTests(unittest.TestCase):
         for lang in ("en", "es"):
             for code in ("serve.port_busy", "serve.already_running", "serve.lock_failed", "api.preview_too_large",
                          "api.bad_host", "api.bad_origin"):
-                text = GrunError(code, port=1, url="u", path="p", limit=1).message(lang)
+                text = GvrunError(code, port=1, url="u", path="p", limit=1).message(lang)
                 self.assertNotEqual(text, "error." + code, (lang, code))
 
 
@@ -541,7 +541,7 @@ class SingleInstanceTests(unittest.TestCase):
             self.assertTrue(server.lock_held(self.data))
             fsutil.write_json(server.state_path(self.data),
                               {"pid": 1, "port": 5, "url": "http://127.0.0.1:5", "version": "x", "startedAt": "t"})
-            with self.assertRaises(GrunError) as ctx:
+            with self.assertRaises(GvrunError) as ctx:
                 with server.single_instance(self.data, retry_s=0.05):
                     self.fail("the second instance must not start")
             self.assertEqual(ctx.exception.code, "serve.already_running")
@@ -550,20 +550,20 @@ class SingleInstanceTests(unittest.TestCase):
 
     def test_without_state_the_url_is_a_question_mark(self):
         with server.single_instance(self.data):
-            with self.assertRaises(GrunError) as ctx:
+            with self.assertRaises(GvrunError) as ctx:
                 with server.single_instance(self.data, retry_s=0.0):
                     pass
             self.assertEqual(ctx.exception.params, {"url": "?"})
 
-    def test_a_raw_os_error_is_a_grun_error(self):
+    def test_a_raw_os_error_is_a_gvrun_error(self):
         with mock.patch.object(server.os, "open", side_effect=PermissionError(errno.EACCES, "denied")):
-            with self.assertRaises(GrunError) as ctx:
+            with self.assertRaises(GvrunError) as ctx:
                 with server.single_instance(self.data):
                     pass
         self.assertEqual(ctx.exception.code, "serve.lock_failed")
         self.assertEqual(ctx.exception.params, {"path": str(server.lock_path(self.data))})
         with mock.patch.object(server.fcntl, "flock", side_effect=OSError(errno.ENOLCK, "no locks")):
-            with self.assertRaises(GrunError) as ctx:
+            with self.assertRaises(GvrunError) as ctx:
                 with server.single_instance(self.data):
                     pass
         self.assertEqual(ctx.exception.code, "serve.lock_failed")
@@ -571,7 +571,7 @@ class SingleInstanceTests(unittest.TestCase):
 
     def test_a_failing_parent_mkdir_is_a_lock_failed_error(self):
         with mock.patch.object(Path, "mkdir", side_effect=PermissionError(errno.EACCES, "denied")):
-            with self.assertRaises(GrunError) as ctx:
+            with self.assertRaises(GvrunError) as ctx:
                 with server.single_instance(self.data):
                     pass
         self.assertEqual(ctx.exception.code, "serve.lock_failed")
@@ -584,7 +584,7 @@ class SingleInstanceTests(unittest.TestCase):
                 fsutil.write_json(server.state_path(self.data),
                                   {"pid": dead, "port": 5, "url": "http://127.0.0.1:5", "version": "x",
                                    "startedAt": "t"})
-                with self.assertRaises(GrunError) as ctx:
+                with self.assertRaises(GvrunError) as ctx:
                     with server.single_instance(self.data, retry_s=0.0):
                         pass
             self.assertEqual(ctx.exception.code, "serve.already_running")
@@ -595,7 +595,7 @@ class SingleInstanceTests(unittest.TestCase):
             fsutil.write_json(server.state_path(self.data),
                               {"pid": 2 ** 40, "port": 5, "url": "http://127.0.0.1:5", "version": "x",
                                "startedAt": "t"})
-            with self.assertRaises(GrunError) as ctx:
+            with self.assertRaises(GvrunError) as ctx:
                 with server.single_instance(self.data, retry_s=0.0):
                     pass
         self.assertEqual(ctx.exception.code, "serve.already_running")

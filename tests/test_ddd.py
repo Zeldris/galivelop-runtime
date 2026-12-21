@@ -1,6 +1,6 @@
 """Placeholder check for the design phase: the DDD exists and keeps its numbered sections.
 
-Replaced by the real invariant tests (DDD §5) once `grun` has code (milestone R1).
+Replaced by the real invariant tests (DDD §5) once `gvrun` has code (milestone R1).
 """
 
 import re
