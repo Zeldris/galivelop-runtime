@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/r13-2-ts-client` (desde `origin/release/0.7`, `3f39bfa`), PR a `release/0.7`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | 0.7: R13.2 (cliente TypeScript de `grun.quota/1`), hecha y revisada (2 medias arregladas, leves en `pending.md`), retro aprobada, PR abierto a `release/0.7` (se fusiona con el CI en verde); ficha `docs/tasks/R13.2.md`. R13.1 fusionada en `release/0.7` (PR #33). Presupuesto de compactaciones: 1; compactaciones: 0. |
+| **Rama** | `claude/r13-3-hold-leves` (desde `origin/release/0.7`, `8501a67`), PR a `release/0.7`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
+| **Fase / tarea** | 0.7: R13.3 (barrido de leves de `grun hold`), hecha y revisada (2 leves: 1 corregida, 1 en `pending.md`); ficha `docs/tasks/R13.3.md`. R13.2 fusionada en `release/0.7` (PR #34). Presupuesto de compactaciones: 1; compactaciones: 0. |
 | **Último punto estable** | En `main`: 0.6 (R12.5, PR #23 → `release/0.6` → PR #26, `bb11404`). |
-| **Siguiente paso** | Fusionar el PR de R13.2 si sigue abierto y su CI está en verde; después, R13.3. Al empezar cada sesión, `gvsd inbox`. |
+| **Siguiente paso** | R13.4 (barrido de leves de `grun status`), en rama nueva desde `origin/release/0.7`, cuando el PR de R13.3 esté fusionado (se fusiona con el CI en verde). Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (851 tests, 2026-12-21, arreglos de la revisión de R13.2). |
 
 ## Autoría
@@ -46,17 +46,18 @@ Enviadas el 2026-12-08 desde este repo (las cuatro últimas filas, en una segund
 | P-fgef5a | gw | Flujo v0.11.0: propuestas W1…W6 de la retro | retro de gw-update |
 | P-kfs332 | gw | No repetir lo que imprime el gancho de inicio; aviso de bitácora larga | retro de R13.1 (W1, W2) |
 | P-qga42k | gw | `review-scope.py` con la rama de versión como base en los PR a `release/<v>` | retro de la segunda revisión (R3) |
+| P-wcs70s | gw | `gw-reviewer`: revisar sin anidar otro revisor | retro de R13.3 (W1) |
 
 Sin Repo: `Desarrollos/scripts/abrir-opencode.sh` sigue con `OLLAMA_KEEP_ALIVE=-1` y arranca su propio Ollama
 (D-24, Q-41). Lo cambia la persona.
 
 ## Hecho (5 últimas)
 
-1. 2026-12-21 — R13.2: cliente TypeScript de referencia en `docs/protocol/grun.quota.1.md`, con test que lo ejecuta con `node` contra `grun quota`.
-2. 2026-12-21 — R13.1: `grun.quota/1`, CLI `grun quota`, cuotas en `status` y `doctor`, tabla de serie (Cerebras y Cloudflare); flujo a v0.11.0 (PR #32); PR a `release/0.7`.
-3. 2026-12-08 — Segunda revisión de lo que `grun` necesita de otros repos (los 8 repos de gvsd sin mensajes, el inventario «Sin revisar» y las cuotas): P-gx3rbe (gmod), A-ha6cm0 (client-center), P-r0td7b (shared-dealer) y D-7 en el Hilo de P-pr8qdt; en `release/0.7` por el PR #31. Nadie tiene contador de cuota (WMF y VeriNews solo reaccionan al 429): es la entrada de R13.1.
-4. 2026-12-08 — Peticiones de gvsd a 12 repos con lo que `grun` necesita (tareas externas de 0.2-0.6 y propuestas al flujo) y regla de enviarlas al momento (`.claude/gw/retro.md`); en `release/0.7` por el PR #30.
-5. 2026-12-08 — GVSDealer activado en el repo (`gvsd.enabled`, skills `gvsd-inbox`/`gvsd-send`) sobre el flujo v0.10.2; en `release/0.7` por el PR #29.
+1. 2026-12-21 — R13.3: barrido de leves de `grun hold` (señales en las ventanas de antes y después de la orden; tres tests que pasaban sin su arreglo).
+2. 2026-12-21 — R13.2: cliente TypeScript de referencia en `docs/protocol/grun.quota.1.md`, con test que lo ejecuta con `node` contra `grun quota`.
+3. 2026-12-21 — R13.1: `grun.quota/1`, CLI `grun quota`, cuotas en `status` y `doctor`, tabla de serie (Cerebras y Cloudflare); flujo a v0.11.0 (PR #32); PR a `release/0.7`.
+4. 2026-12-08 — Segunda revisión de lo que `grun` necesita de otros repos (los 8 repos de gvsd sin mensajes, el inventario «Sin revisar» y las cuotas): P-gx3rbe (gmod), A-ha6cm0 (client-center), P-r0td7b (shared-dealer) y D-7 en el Hilo de P-pr8qdt; en `release/0.7` por el PR #31. Nadie tiene contador de cuota (WMF y VeriNews solo reaccionan al 429): es la entrada de R13.1.
+5. 2026-12-08 — Peticiones de gvsd a 12 repos con lo que `grun` necesita (tareas externas de 0.2-0.6 y propuestas al flujo) y regla de enviarlas al momento (`.claude/gw/retro.md`); en `release/0.7` por el PR #30.
 
 ## Pendiente
 

@@ -32,6 +32,8 @@ las crea una vez; desde entonces son del proyecto.
   secciones y `sed -n` del rango; el worker los lee enteros (R12.2: dos `cat` múltiples, ~490 k arrastrados).
 - Bitácora, «Estado actual»: «Fase / tarea» dice la tarea y su ficha, y «Siguiente paso» solo el siguiente paso; lo
   hecho va en la ficha y en «Hecho» (van en el gancho de inicio y se pagan en cada llamada; retro de R13.1, P1).
+- El PR anterior se mira con `gh pr view <n> --json state`; la ficha de una tarea fusionada no se lee (retro de R13.3, P2:
+  3,7 k que arrastraron 44 k).
 
 <!-- Lo que se ha visto que cuesta mucho en este proyecto (archivos grandes leídos enteros, salidas largas...). -->
 

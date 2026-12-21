@@ -14,3 +14,6 @@
   registro corrupto, sin excepción (retro de R12.3, R1: el tramo B, `sonnet`, salió con 5 hallazgos de esta clase).
 - Una tarea en tramos: tras revisar y subir cada tramo, con la ficha y la bitácora al día, se pide `/clear` antes del
   siguiente (retro de R12.3, T1).
+- Con menos de ~200 líneas de código cambiadas, el encargo del revisor dice «revisa tú el diff, sin lanzar
+  `/code-review` ni otro subagente» (retro de R13.3, P1: el anidado costó 0,70 M y no encontró nada nuevo). Se vuelve
+  atrás si una revisión posterior encuentra algo que se le pasó.
