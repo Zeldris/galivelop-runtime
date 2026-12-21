@@ -1115,3 +1115,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: catalog/README.md de gmod dice que grun lee el hardware con la CLI, y no añade código ajeno al repo
 - Answer: a
 - Answered: 2026-12-21
+
+## Q-125
+- Refs: R13.8
+- Status: open
+- Asked: 2026-12-21
+- Question: Retro R13.8, P1: ¿añado a REVIEW.md que un doble puesto para toda la suite en tests/isolate.py lleva en tests/test_isolation.py un caso que falla si se quita?
+- Recommendation: sí
+
+## Q-126
+- Refs: R13.8
+- Status: open
+- Asked: 2026-12-21
+- Question: Retro R13.8, S1: ¿creo la tarea R13.9 (siguiente versión) para las dos leves de grun/registry.py (alta escrita antes del try; port= acepta cualquier valor)?
+- Recommendation: sí
