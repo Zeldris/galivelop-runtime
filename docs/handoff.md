@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/r13-4-status-leves` (desde `origin/release/0.7`, `6d9248d`), PR a `release/0.7`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | 0.7: R13.4 (barrido de leves de `grun status`), hecha (`3de7ab2`, ficha `docs/tasks/R13.4.md`), en revisión. Queda pendiente la sonda `LOCK_SH` (`pending.md`) y pasar la prueba de humo en una máquina con Ollama. R13.3 fusionada en `release/0.7` (PR #35). Presupuesto de compactaciones: 1; compactaciones: 0. |
+| **Fase / tarea** | 0.7: R13.4 (barrido de leves de `grun status`), hecha y revisada (1 leve, en `pending.md`), ficha `docs/tasks/R13.4.md`; retro pendiente de decidir. Presupuesto de compactaciones: 1; compactaciones: 0. |
 | **Último punto estable** | En `main`: 0.6 (R12.5, PR #23 → `release/0.6` → PR #26, `bb11404`). |
-| **Siguiente paso** | Revisión de R13.4 contra `origin/release/0.7`, `gw-opt-tokens` + `retro`, `reviewed.sh` y PR a `release/0.7`. Pendiente de la persona: P-hbeekq (AppImage, Q-115). |
+| **Siguiente paso** | Con las respuestas de la retro: aplicarlas, `reviewed.sh` y PR a `release/0.7`. Pendiente de la persona: la retro y P-hbeekq (`docs/questions.md`). |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (863 tests, 1 omitido, 2026-12-21, R13.4). |
 
 ## Autoría
