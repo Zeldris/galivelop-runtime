@@ -26,7 +26,7 @@ registro y la escritura atómica. Además completa dos piezas que existen solo a
   - `galivelop-models` (gmod), por `gmod.machine/0`, el perfil de la máquina.
 
   gart **no tiene código todavía** (es solo documentos); gmod ya publica `gmod detect --json` con `gmod.machine/0`,
-  provisional, que describe hardware y no límites. `grun` no esperó a ninguno para R1.
+  provisional (2026-12-21, `catalog/README.md` de galivelop-models), que describe hardware y no límites. `grun` no esperó a ninguno para R1.
 - **Cómo lo usan:** los consumidores en Python vendorizan `grun` (una copia con su versión y un test que compara su
   huella sha256), igual que decidió gart en su ADR 0002. Los consumidores en otros lenguajes siguen el protocolo
   publicado del candado (§8, P-3).
@@ -250,7 +250,7 @@ Cada una lleva su test.
 
 **Bloqueos externos:**
 - La validación con gart espera a que gart tenga su registro.
-- `gmod.machine/0` ya se lee en `grun doctor` (R13.8); es provisional y en H6 de gmod pasa a `/1`.
+- `gmod.machine/0` ya se lee en `grun doctor` (R13.8); es provisional (2026-12-21, `catalog/README.md` de galivelop-models) y en H6 de gmod pasa a `/1`.
 - Ninguno de los dos bloquea R1-R4 (P-12).
 
 ## 8. Preguntas abiertas

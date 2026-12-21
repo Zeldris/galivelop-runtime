@@ -96,7 +96,7 @@ Lo que hay hoy en los repos vecinos y en lo que se apoya el [DDD](ddd.md). Se co
   - Uno `/n` con n ≥ 1 es estable.
   - Cada repo es dueño de su espacio de nombres sin registrarlo en ningún sitio, y nadie más ha reservado `grun`.
   - No está definido cómo se calcula la huella (bytes del archivo o JSON canónico).
-- **gmod ya no está vacío** (2026-12-21): su v0.7.2 publica `gmod detect --json` con `gmod.machine/0`, provisional y
+- **gmod ya no está vacío** (2026-12-21): su v0.7.2 publica `gmod detect --json` con `gmod.machine/0`, provisional (2026-12-21, `catalog/README.md` de galivelop-models) y
   solo de hardware, que `grun doctor` lee (R13.8). Los perfiles actuales no
   tienen un campo de VRAM ni un id de máquina; lo más parecido es `minFreeMemoryMb` y `watchMemoryMb`, y gimg tiene
   además `engine.maxVram`.

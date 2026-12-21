@@ -4,7 +4,7 @@ Núcleo común de ejecución local para los generadores de Galivelop (`grun`): c
 compartido y turno de Ollama. Estado: `0.1.0` publicada (el paquete `grun`); en `main`, hasta `0.4` y el protocolo `grun.lock/1`; en esta rama, también `grun.run/1`; ver el [roadmap](docs/roadmap.md). Ver el [DDD](docs/design/ddd.md) y la [bitácora](docs/handoff.md).
 
 `grun doctor` enseña además el hardware que describe `gmod detect --json` (galivelop-models, contrato `gmod.machine/0`,
-provisional), si hay un `gmod` en el `PATH`. Sin él lo dice y sigue; si `gmod` falla o responde otra cosa, es un aviso.
+provisional (2026-12-21, `catalog/README.md` de galivelop-models)), si hay un `gmod` en el `PATH`. Sin él lo dice y sigue; si `gmod` falla o responde otra cosa, es un aviso.
 Los límites siguen saliendo de los `machine_profiles/` de cada aplicación.
 
 ## Instalar la orden `grun`

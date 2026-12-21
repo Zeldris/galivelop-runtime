@@ -1,6 +1,5 @@
 """`grun doctor`: who holds the machine lock, what waits in the queue, which entries are orphans, which locks are taken
-what state the resources and their slots are in,
-and the machine's hardware.
+and what state the resources and their slots are in, and the machine's hardware.
 
 `diagnose` is a pure read (D-15): it creates no file or folder, takes no lock (the probes of `machine_lock` and
 `fsutil.held` are shared and non-blocking), recovers nothing and never writes ``queue.json``; it reports, it does not
@@ -299,7 +298,7 @@ def main(argv=None) -> int:
     parser = _Parser(prog="grun")
     sub = parser.add_subparsers(dest="command", required=True)
     cmd = sub.add_parser("doctor", help="report the machine lock, the queue, the orphans, the locks, the resources "
-                                        "with their slots and Ollama")
+                                        "with their slots, Ollama and the hardware")
     cmd.add_argument("--data", required=True, help="the application's data folder")
     cmd.add_argument("--json", action="store_true", help="print the report as JSON")
     cmd.add_argument("--lang", help="language of the text (default: the environment's)")

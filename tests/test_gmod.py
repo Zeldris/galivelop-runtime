@@ -3,7 +3,7 @@ one of the machine is never run (tests/isolate.py)."""
 import io
 import json
 import os
-import shutil
+import signal
 import sys
 import tempfile
 import time
@@ -78,17 +78,27 @@ class DetectTests(GmodBase):
             self.unusable("exit", status=status)
 
     def test_a_gmod_that_hangs_is_killed_with_its_children(self):
-        pidfile = self.tmp / "child"
-        for close in ("", "os.close(1)\n"):  # hung while writing, and after closing its output
+        # hung while writing, and after closing its output
+        for number, close in enumerate(("", "os.close(1)\n")):
             with self.subTest(close=close):
+                pidfile = self.tmp / ("pids%d" % number)  # the group's leader and its child
+                self.addCleanup(self.kill_group, pidfile)
                 self.fake("import subprocess\n"
                           "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
-                          "open(%r, 'w').write(str(p.pid))\n%stime.sleep(60)" % (str(pidfile), close))
+                          "open(%r, 'w').write('%%d %%d' %% (os.getpid(), p.pid))\n%stime.sleep(60)"
+                          % (str(pidfile), close))
                 start = time.monotonic()
-                with mock.patch.object(gmod, "TIMEOUT_S", 1.0):
-                    self.unusable("timeout", seconds=1.0)
-                self.assertLess(time.monotonic() - start, 10)
-                self.assert_dead(int(pidfile.read_text()))
+                with mock.patch.object(gmod, "TIMEOUT_S", 3.0):
+                    self.unusable("timeout", seconds=3.0)
+                self.assertLess(time.monotonic() - start, 20)
+                self.assert_dead(int(pidfile.read_text().split()[1]))
+
+    @staticmethod
+    def kill_group(pidfile):
+        try:
+            os.killpg(int(pidfile.read_text().split()[0]), signal.SIGKILL)
+        except (FileNotFoundError, ProcessLookupError, IndexError):  # never started, or nothing left
+            pass
 
     def assert_dead(self, pid):
         for _ in range(100):

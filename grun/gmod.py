@@ -15,7 +15,7 @@ import time
 
 COMMAND = "gmod"
 SCHEMA = "gmod.machine/0"
-TIMEOUT_S = 10.0
+TIMEOUT_S = 15.0  # longer than the 10 s gmod gives nvidia-smi: a hung driver still leaves a profile
 MAX_BYTES = 1024 * 1024
 MAX_SHOWN = 80  # of a foreign schema name in a warning
 COMPUTE_APIS = ("cuda", "rocm", "vulkan", "metal", "cpu")
