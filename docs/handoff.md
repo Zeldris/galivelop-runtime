@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/r13-7-quota-leves` (desde `origin/release/0.8` tras el PR #41), PR a `release/0.8`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | R13.7 hecha y revisada ([ficha](tasks/R13.7.md)); dos leves en `pending.md`. Retro aplicada (Q-121, Q-122). PR a `release/0.8`. Presupuesto de compactaciones: 1. |
-| **Último punto estable** | En `main`: 0.7 (PR #38). En `release/0.8`: R13.5 (PR #40) y R13.6 (PR #41). |
-| **Siguiente paso** | PR de R13.7 a `release/0.8` y fusión con el CI en verde; después R13.8 (perfil de `gmod`, P-6vq9c6, aceptada). La orden `grun` está instalada en `~/.local/bin` y ejecuta este checkout. Al empezar cada sesión, `gvsd inbox`. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.7, 2026-12-21). |
+| **Rama** | `claude/r13-8-perfil-gmod` (desde `origin/release/0.8` tras el PR #42), PR a `release/0.8`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
+| **Fase / tarea** | R13.8 hecha y fusionada en la rama (`grun doctor` lee `gmod.machine/0`; Q-123 a, Q-124 a). Fase 1 revisada (solo leves, arreglados o en `pending.md`). Retro aprobada (R13.9 en 0.9); falta fusionar su PR a `release/0.8`. Presupuesto de compactaciones: 1. |
+| **Último punto estable** | En `main`: 0.7 (PR #38). En `release/0.8`: R13.5 (PR #40), R13.6 (PR #41) y R13.7 (PR #42). |
+| **Siguiente paso** | Con el PR de R13.8 fusionado, preguntar antes de fusionar `release/0.8` en `main` y, ya en `main`, `gvsd deliver` de P-6vq9c6. La orden `grun` está instalada en `~/.local/bin` y ejecuta este checkout. Al empezar cada sesión, `gvsd inbox`. |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.8, 2026-12-21). |
 
 ## Autoría
 
@@ -56,11 +56,11 @@ Sin Repo: `Desarrollos/scripts/abrir-opencode.sh` sigue con `OLLAMA_KEEP_ALIVE=-
 
 ## Hecho (5 últimas)
 
-1. 2026-12-21 — R13.7: barrido de leves de `grun quota` (esquemas que rechazan lo que `grun` rechaza, `now` fijo con `wait>0`, un objeto JSON también ante excepción o Ctrl-C).
-2. 2026-12-21 — R13.6: `python3 -m grun install` escribe la orden `grun`; regla de AppImage en el README.
-3. 2026-12-21 — R13.3: barrido de leves de `grun hold` (señales en las ventanas de antes y después de la orden; tres tests que pasaban sin su arreglo).
-4. 2026-12-21 — R13.2: cliente TypeScript de referencia en `docs/protocol/grun.quota.1.md`, con test que lo ejecuta con `node` contra `grun quota`.
-5. 2026-12-21 — R13.1: `grun.quota/1`, CLI `grun quota`, cuotas en `status` y `doctor`, tabla de serie (Cerebras y Cloudflare); flujo a v0.11.0 (PR #32); PR a `release/0.7`.
+1. 2026-12-21 — R13.8: `grun doctor` lee `gmod.machine/0` con `gmod detect --json` (P-6vq9c6); los límites siguen en el `ProfileLoader`.
+2. 2026-12-21 — R13.7: barrido de leves de `grun quota` (esquemas que rechazan lo que `grun` rechaza, `now` fijo con `wait>0`, un objeto JSON también ante excepción o Ctrl-C).
+3. 2026-12-21 — R13.6: `python3 -m grun install` escribe la orden `grun`; regla de AppImage en el README.
+4. 2026-12-21 — R13.3: barrido de leves de `grun hold` (señales en las ventanas de antes y después de la orden; tres tests que pasaban sin su arreglo).
+5. 2026-12-21 — R13.2: cliente TypeScript de referencia en `docs/protocol/grun.quota.1.md`, con test que lo ejecuta con `node` contra `grun quota`.
 
 ## Pendiente
 

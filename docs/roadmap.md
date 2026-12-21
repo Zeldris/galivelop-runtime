@@ -117,10 +117,17 @@ tarea externa):
 | R13.5 | **Barrido de leves de `grun doctor`** (retro de R13.1, P2): en `grun/doctor.py`, el aviso de plaza solo cuando `busy` da `None`; el texto de `doctor.slot_busy_undetermined`, los 64 problemas de una carpeta ilegible y el sondeo repetido; el docstring que no dice que `diagnose` hace un `GET /api/ps` (si R13.4 lo arregla antes, sale de aquí). Las entradas de `pending.md` que nombran `grun/doctor.py`, salvo la aceptada de R8.2. Y la leve de R13.4 de las credenciales de `GRUN_OLLAMA_URL` (`grun/ollama.py` `check_local`; retro de R13.4, S1; Q-117) | hecho (2026-12-21) |
 | R13.6 | **Orden `grun` en el `PATH`** (Q-110): instalar un envoltorio `grun` para que la use el cliente TypeScript de WMF; sin ella solo avisa y deja llamar. Regla de instalación (P-hbeekq, Q-115): si hay un AppImage, queda en `~/Desktop/galivelop-apps/` (crear la carpeta), la entrada de menú, el icono y la actualización apuntan ahí y actualizar lo reemplaza sin copias | hecho (2026-12-21) |
 | R13.7 | **Barrido de leves de `grun quota`** (retro de R13.6, S1): las entradas de `pending.md` de los tramos A y B de R13.1 en `grun/quota.py`, `grun/quota_cli.py`, sus esquemas y sus tests; las observaciones quedan fuera | hecho (2026-12-21) |
-| R13.8 | **Leer el perfil de máquina de `gmod`** (P-6vq9c6, de galivelop-models; Q-120): sustituir el `ProfileLoader` (D-12) por el contrato de `gmod`, comprobando antes si ya es `gmod.machine/1`; con un test sobre un ejemplo de la salida. La Entrega es un commit en `main` | pendiente |
+| R13.8 | **Leer el perfil de máquina de `gmod`** (P-6vq9c6, de galivelop-models; Q-120): `grun doctor` lee `gmod.machine/0` (`gmod detect --json`), con un test sobre un ejemplo de la salida; el `ProfileLoader` (D-12) sigue con los límites (Q-123 a, Q-124 a). La Entrega es un commit en `main` | hecho (2026-12-21) |
+
+## `0.9` (por definir)
+
+| Id | Tarea | Estado |
+|---|---|---|
+| R13.9 | **Barrido de leves de `grun/registry.py`** (retro de R13.8, S1; Q-126): `registered` escribe el alta antes de su `try`; `port=` acepta cualquier valor | pendiente |
 
 ## Bloqueos externos
 
-- La validación con gart espera a que gart actualice el namespace `grun` (P-1xkevx); leer `gmod.machine/0` espera a que
-  gmod cierre H6, en el que pasa a `/1` (P-gx3rbe, cerrada el 2026-12-20; `gmod detect --json` ya lleva `schema`). Ninguno bloquea `0.1`-`0.3` (D-12).
+- La validación con gart espera a que gart actualice el namespace `grun` (P-1xkevx); `gmod.machine/0` ya se lee
+  (R13.8) y el paso a `gmod.machine/1` espera a que gmod cierre H6 (P-gx3rbe, cerrada el 2026-12-20). Ninguno bloquea
+  `0.1`-`0.3` (D-12).
 - Las prioridades entre aplicaciones son de galivelop-forge (D-4) y no tienen versión aquí.

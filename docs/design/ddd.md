@@ -25,8 +25,8 @@ registro y la escritura atómica. Además completa dos piezas que existen solo a
   - `galivelop-artifacts` (gart), para validar sus artefactos;
   - `galivelop-models` (gmod), por `gmod.machine/0`, el perfil de la máquina.
 
-  **Ninguno de los dos tiene código todavía**: gart es solo documentos y gmod, un README. `grun` no puede esperar a
-  ninguno para R1.
+  gart **no tiene código todavía** (es solo documentos); gmod ya publica `gmod detect --json` con `gmod.machine/0`,
+  provisional (2026-12-21, `catalog/README.md` de galivelop-models), que describe hardware y no límites. `grun` no esperó a ninguno para R1.
 - **Cómo lo usan:** los consumidores en Python vendorizan `grun` (una copia con su versión y un test que compara su
   huella sha256), igual que decidió gart en su ADR 0002. Los consumidores en otros lenguajes siguen el protocolo
   publicado del candado (§8, P-3).
@@ -108,9 +108,9 @@ Galivelop y sin que una aplicación tenga que saber nada de las demás.
 **Mapa con los demás repos:**
 - **`galivelop-artifacts` (gart):** núcleo compartido (shared kernel). `grun` publica sus tipos `grun.*/N` y los valida
   con gart cuando gart tenga código. Hasta entonces, los valida con sus propios tests (§8, P-12).
-- **`galivelop-models` (gmod):** cliente-proveedor. `grun` leerá `gmod.machine/0` para los límites. Hasta que exista,
-  lee los `machine_profiles/` de cada aplicación con un cargador que pone el consumidor (§8, P-12). Los perfiles de
-  hoy (`minFreeMemoryMb`, `watchMemoryMb`, `timeoutS`, `engine.*`) son la entrada de gmod para diseñar ese esquema.
+- **`galivelop-models` (gmod):** cliente-proveedor. `grun doctor` lee `gmod.machine/0` (la CLI `gmod detect --json`
+  del `PATH`) y enseña el hardware (R13.8). Ese contrato no trae límites: `grun` los sigue leyendo de los
+  `machine_profiles/` de cada aplicación con un cargador que pone el consumidor (§8, P-12).
 - **`galivelop-image-generator` (gimg) y `galivelop-voice-generator` (gvoice):** conformistas. Vendorizan `grun` y le
   conectan su motor, sus pedidos, sus ganchos y su interfaz.
 - **`World-Maker-Fantasy` (WMF):** cliente del candado mediante el protocolo publicado (`grun.lock/1`, `docs/protocol/grun.lock.1.md`, y §8, P-3).
@@ -144,7 +144,7 @@ Galivelop y sin que una aplicación tenga que saber nada de las demás.
   - `Checks`: validación previa al encolado.
   - `Estimate`: tiempo estimado a partir del registro.
   - `PendingCleaner`: qué archivos a medias se borran al recuperar una entrada.
-  - `ProfileLoader`: perfil de máquina, hasta que exista gmod.
+  - `ProfileLoader`: perfil de máquina (los límites; `gmod.machine/0` solo describe hardware).
 - **Archivos de candado** (ninguno se borra nunca):
   - `gpu.lock`, uno por máquina y común a todas las aplicaciones;
   - `<data>/worker.lock`, uno por aplicación: un solo worker, y sirve para detectar huérfanas;
@@ -250,7 +250,7 @@ Cada una lleva su test.
 
 **Bloqueos externos:**
 - La validación con gart espera a que gart tenga su registro.
-- `gmod.machine/0` espera a gmod.
+- `gmod.machine/0` ya se lee en `grun doctor` (R13.8); es provisional (2026-12-21, `catalog/README.md` de galivelop-models) y en H6 de gmod pasa a `/1`.
 - Ninguno de los dos bloquea R1-R4 (P-12).
 
 ## 8. Preguntas abiertas
@@ -303,7 +303,7 @@ Cada una lleva su recomendación. Se responden por número en [`docs/questions.m
 11. **¿Quién arranca el worker?**
     **Recomendación:** `grun` trae el lanzador de gimg (`maybe_launch`) como pieza opcional. gimg lo usa desde R4 y
     gvoice decide si lo adopta.
-12. **¿Qué hace `grun` mientras gart y gmod no tienen código?**
+12. **¿Qué hace `grun` mientras gart y gmod no tienen código?** (gmod ya publica `gmod.machine/0`: D-12.)
     **Recomendación:** no esperarlos. Los esquemas `grun.*` son archivos JSON Schema validados por los tests de `grun`
     (se pasan a gart cuando tenga registro), y los límites llegan por un `ProfileLoader` que lee los
     `machine_profiles/` de cada aplicación hasta que exista `gmod.machine/0`.
@@ -419,7 +419,7 @@ Tomadas el 2026-11-26 (F-1): la persona acepta las 17 recomendaciones de §8 (Q-
 - **D-9.** Interfaz del motor: `Engine.run(job, on_progress, should_cancel, pass_fds) -> Result`; las operaciones de gvoice pasan a tipos de trabajo.
 - **D-10.** La cola se queda en `<data>/queue.json`, sin migrar.
 - **D-11.** El lanzador de gimg (`maybe_launch`) entra en `grun` como pieza opcional; gimg lo usa desde R4 y gvoice decide.
-- **D-12.** `grun` no espera a gart ni a gmod: esquemas JSON propios validados por sus tests y un `ProfileLoader` sobre los `machine_profiles/` de cada aplicación.
+- **D-12.** `grun` no espera a gart ni a gmod: esquemas JSON propios validados por sus tests y un `ProfileLoader` sobre los `machine_profiles/` de cada aplicación. `gmod` ya no está vacío: desde R13.8 `grun doctor` lee su `gmod.machine/0` (solo hardware), y los límites siguen en el `ProfileLoader`.
 - **D-13.** `grun.lock/1` en R5 y `grun.run/1` en R6; `grun.queue` se queda en `/0`.
 - **D-14.** Se conservan los códigos de error existentes con su nombre, con sus textos en los `locales` de `grun`. Nuevos: `queue.invalid_transition`, `queue.orphaned`, `net.non_local_host`.
 - **D-15.** `grun doctor` cubre candado, cola, huérfanas y candados de aplicación; `gimg doctor` lo llama.
