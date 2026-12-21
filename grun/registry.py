@@ -198,29 +198,33 @@ def registered(app, role: str, *, port=None, data=None):
     """Register this process as `role` of `app` for the ``with`` block (port and data folder optional). The roles of
     one process merge into one record; the port and the folder are the latest given by a role still registered.
     Never raises because of the registry (invariant 17): a write that fails is ignored, and an `app` that is not a
-    `safe_name` registers nothing. An unknown `role` is a programming error (``ValueError``)."""
+    `safe_name` registers nothing. An unknown `role`, or a `port` that is neither ``None`` nor a TCP port (an
+    integer from 1 to 65535, not a bool), is a programming error (``ValueError``)."""
     if role not in ROLES:
         raise ValueError("unknown role %r (one of %s)" % (role, ", ".join(ROLES)))
+    if port is not None and _port(port) is None:
+        raise ValueError("invalid port %r (None or an integer from 1 to 65535)" % (port,))
     if not safe_name(app):
         yield
         return
     entry = [role, port, None if data is None else str(data)]
-    with _lock:
-        state = _active.setdefault(app, {"since": _now(), "entries": []})
-        first = not state["entries"]
-        state["entries"].append(entry)
-        with contextlib.suppress(Exception):
-            if first:
-                _clean_dead(app)
-            _write_record(app, state)
+    # Everything is inside the try: a SystemExit or KeyboardInterrupt while registering undoes what was done.
     try:
+        with _lock:
+            state = _active.setdefault(app, {"since": _now(), "entries": []})
+            first = not state["entries"]
+            state["entries"].append(entry)
+            with contextlib.suppress(Exception):
+                if first:
+                    _clean_dead(app)
+                _write_record(app, state)
         yield
     finally:
         with _lock:
             state = _active.get(app)
             if state is not None:
-                with contextlib.suppress(ValueError):
-                    state["entries"].remove(entry)
+                # By identity: if `entry` never got in, an equal one of an outer registration must stay.
+                state["entries"][:] = [e for e in state["entries"] if e is not entry]
                 with contextlib.suppress(Exception):
                     if state["entries"]:
                         _write_record(app, state)

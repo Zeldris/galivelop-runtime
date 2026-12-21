@@ -123,7 +123,7 @@ tarea externa):
 
 | Id | Tarea | Estado |
 |---|---|---|
-| R13.9 | **Barrido de leves de `grun/registry.py`** (retro de R13.8, S1; Q-126): `registered` escribe el alta antes de su `try`; `port=` acepta cualquier valor | pendiente |
+| R13.9 | **Barrido de leves de `grun/registry.py`** (retro de R13.8, S1; Q-126): `registered` escribe el alta antes de su `try`; `port=` acepta cualquier valor | hecho (2026-12-21) |
 
 ## Bloqueos externos
 

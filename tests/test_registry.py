@@ -58,6 +58,14 @@ class RegistryBase(LockBase):
         fsutil.write_json(paths.state_dir() / "apps" / ("%s-%d.json" % (app, pid)), record, mode=0o600)
 
 
+class InterruptedDict(dict):
+    """A `registry._active` interrupted right after `setdefault`, before the entry is added."""
+
+    def setdefault(self, key, default=None):
+        super().setdefault(key, default)
+        raise KeyboardInterrupt
+
+
 class RegisterTests(RegistryBase):
     def test_register_writes_a_valid_private_record_and_removes_it_on_leaving(self):
         with registry.registered("gimg", "worker", data="/d"):
@@ -133,6 +141,51 @@ class RegisterTests(RegistryBase):
         with self.assertRaisesRegex(ValueError, "unknown role 'gpu'"):
             with registry.registered("gimg", "gpu"):
                 pass
+
+    def test_an_interrupt_while_registering_leaves_no_record(self):
+        write = registry._write_record
+
+        def write_then_exit(app, state):
+            write(app, state)
+            raise SystemExit("signal")
+
+        with mock.patch.object(registry, "_write_record", side_effect=write_then_exit):
+            with self.assertRaisesRegex(SystemExit, "signal"):
+                with registry.registered("gimg", "worker"):
+                    self.fail("the body must not run")
+        self.assertEqual(self.app_files(), [])
+        self.assertNotIn("gimg", registry._active)
+
+    def test_an_interrupt_before_the_entry_is_added_leaves_no_empty_state(self):
+        with mock.patch.object(registry, "_active", InterruptedDict()) as active:
+            with self.assertRaises(KeyboardInterrupt):
+                with registry.registered("gimg", "worker"):
+                    self.fail("the body must not run")
+            self.assertEqual(active, {})
+        self.assertEqual(self.app_files(), [])
+
+    def test_an_interrupt_before_the_entry_is_added_keeps_an_equal_outer_one(self):
+        with registry.registered("gimg", "worker", data="/d"):
+            interrupted = InterruptedDict(registry._active)
+            with mock.patch.object(registry, "_active", interrupted):
+                with self.assertRaises(KeyboardInterrupt):
+                    with registry.registered("gimg", "worker", data="/d"):
+                        self.fail("the body must not run")
+                self.assertEqual(len(interrupted["gimg"]["entries"]), 1)
+            self.assertEqual(self.mine("gimg")["roles"], ["worker"])
+        self.assertEqual(self.app_files(), [])
+
+    def test_an_invalid_port_is_a_programming_error(self):
+        for app in ("gimg", "../x"):
+            for port in ("8765", 0, 65536, -1, True, 80.0):
+                with self.subTest(app=app, port=port):
+                    with self.assertRaisesRegex(ValueError, "invalid port"):
+                        with registry.registered(app, "server", port=port):
+                            pass
+        self.assertEqual(self.app_files(), [])
+        for port in (1, 65535):
+            with registry.registered("gimg", "server", port=port):
+                self.assertEqual(js.errors(self.mine("gimg"), APP_SCHEMA, APP_SCHEMA), [])
 
     def test_readers_report_corrupt_files_as_dead_and_create_nothing(self):
         self.assertEqual(registry.records(), [])
