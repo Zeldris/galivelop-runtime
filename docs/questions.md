@@ -1118,14 +1118,18 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-125
 - Refs: R13.8
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: Retro R13.8, P1: ¿añado a REVIEW.md que un doble puesto para toda la suite en tests/isolate.py lleva en tests/test_isolation.py un caso que falla si se quita?
 - Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-21
 
 ## Q-126
 - Refs: R13.8
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: Retro R13.8, S1: ¿creo la tarea R13.9 (siguiente versión) para las dos leves de grun/registry.py (alta escrita antes del try; port= acepta cualquier valor)?
 - Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-21

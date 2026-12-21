@@ -1077,3 +1077,4 @@
 {"agent":"main","branch":"claude/r13-8-perfil-gmod","cacheRead":109117,"cacheWrite":777,"date":"2026-12-21","input":4,"model":"claude-sonnet-5-5","output":33,"recorded":"2026-12-21T19:24:28Z","refs":["R13.8"],"session":"2d3e0f6f"}
 {"agent":"gw-worker","branch":"claude/r13-8-perfil-gmod","cacheRead":253110,"cacheWrite":2810,"date":"2026-12-21","input":8,"model":"claude-sonnet-5-5","output":1247,"recorded":"2026-12-21T19:26:25Z","refs":["R13.8"],"session":"2d3e0f6f"}
 {"agent":"main","branch":"claude/r13-8-perfil-gmod","cacheRead":220532,"cacheWrite":1849,"date":"2026-12-21","input":6,"model":"claude-sonnet-5-5","output":396,"recorded":"2026-12-21T19:26:25Z","refs":["R13.8"],"session":"2d3e0f6f"}
+{"agent":"main","branch":"claude/r13-8-perfil-gmod","cacheRead":1502482,"cacheWrite":24010,"date":"2026-12-21","input":30,"model":"claude-sonnet-5-5","output":5861,"recorded":"2026-12-21T19:44:04Z","refs":["R13.8"],"session":"2d3e0f6f"}

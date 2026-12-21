@@ -119,6 +119,12 @@ tarea externa):
 | R13.7 | **Barrido de leves de `grun quota`** (retro de R13.6, S1): las entradas de `pending.md` de los tramos A y B de R13.1 en `grun/quota.py`, `grun/quota_cli.py`, sus esquemas y sus tests; las observaciones quedan fuera | hecho (2026-12-21) |
 | R13.8 | **Leer el perfil de máquina de `gmod`** (P-6vq9c6, de galivelop-models; Q-120): `grun doctor` lee `gmod.machine/0` (`gmod detect --json`), con un test sobre un ejemplo de la salida; el `ProfileLoader` (D-12) sigue con los límites (Q-123 a, Q-124 a). La Entrega es un commit en `main` | hecho (2026-12-21) |
 
+## `0.9` (por definir)
+
+| Id | Tarea | Estado |
+|---|---|---|
+| R13.9 | **Barrido de leves de `grun/registry.py`** (retro de R13.8, S1; Q-126): `registered` escribe el alta antes de su `try`; `port=` acepta cualquier valor | pendiente |
+
 ## Bloqueos externos
 
 - La validación con gart espera a que gart actualice el namespace `grun` (P-1xkevx); `gmod.machine/0` ya se lee
