@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/r14-gvrun` (desde `release/0.10`, creada desde `main` el 2026-12-21). Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | R14.1 (renombrado `grun` → `gvrun`) hecho en la rama: 927 tests en verde; falta commit, push y PR a `release/0.10`. Después R14.2 (avisos por gvsd), `0.11` pruebas, `0.12` front y `1.0`. |
+| **Fase / tarea** | R14.1 (renombrado `grun` → `gvrun`) hecho y subido (`9865a60`, CI verde, 927 tests). Falta la retro: `docs/records/retro-2026-12-21-r14-1.md` está presentada y a la espera de la decisión de la persona (P1, P2, W1); después `reviewed.sh` y el PR a `release/0.10`. Luego R14.2 (avisos por gvsd), `0.11` pruebas, `0.12` front y `1.0`. |
 | **Último punto estable** | En `main`: 0.9 (PR #48). |
-| **Siguiente paso** | Commit y push de R14.1; R14.2: `gvsd notify` a los repos que usan `gvrun`; luego R15. Al empezar cada sesión, `gvsd inbox`. |
+| **Siguiente paso** | Con la decisión de la persona sobre la retro: escribirla en `**Estado:**`, aplicar P1 y P2, enviar W1 a gw, `bash .claude/gw/scripts/reviewed.sh`, push y PR a `release/0.10`. Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.9, 2026-12-21). |
 
 ## Autoría
