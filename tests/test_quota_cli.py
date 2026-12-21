@@ -1,5 +1,6 @@
 """R13.1 tramo B: `grun quota take|block|status` (exit codes 0, 75, 125 and 128+N, one JSON object with --json),
 waits on ``quota:<name>`` (grun.wait/0 and `status._waits`), and quotas in `grun status` and `grun doctor`."""
+import contextlib
 import io
 import json
 import os
@@ -10,7 +11,7 @@ import time
 from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
 
-from grun import doctor, fsutil, paths, quota, quota_cli, registry, status
+from grun import doctor, fsutil, hold, i18n, paths, quota, quota_cli, registry, status
 from tests import jsonschema_lite as js
 from tests.test_quota import ROOT, T0, Clock, QuotaBase, lim, without_shipped_table
 from tests.test_status import SCHEMA as STATUS_SCHEMA
@@ -74,7 +75,9 @@ class TakeTests(QuotaBase):
         self.assertFalse((self.state / "quota").exists())  # nothing was taken
 
     def test_no_arguments_is_125_and_help_is_0(self):
-        self.assertEqual(run()[0], 125)
+        code, out, _ = run()
+        self.assertEqual(code, 125)
+        self.assertIn("grun quota take", out)  # 125 because there is no command: it prints the usage
         code, out, _ = run("--help")
         self.assertEqual(code, 0)
         self.assertIn("grun quota take", out)
@@ -119,11 +122,83 @@ class StatusCommandTests(QuotaBase):
         self.assertEqual((code, report["error"]["code"]), (125, "quota.bad_limits"))
 
 
+class UnexpectedEndTests(QuotaBase):
+    """One JSON object also when something that is not a `GrunError` ends the command."""
+
+    def setUp(self):
+        super().setUp()
+        self.quotas({"a": [lim()]})
+
+    def test_another_exception_is_125_with_the_error_as_json(self):
+        for target, argv, keys in (
+                ("take", ["take", "a"], ["error", "granted", "name", "reason", "retry_after"]),
+                ("block", ["block", "a", "--for", "5"], ["error"]), ("status", ["status"], ["error"])):
+            with mock.patch("grun.quota." + target, side_effect=RuntimeError("boom")):
+                try:
+                    code, report, err = as_json(*argv)
+                except RuntimeError:
+                    self.fail("%s: the exception left main" % target)
+            self.assertEqual((code, err, sorted(report)), (125, "", keys), target)
+            self.assertEqual(report["error"]["code"], "quota.internal")
+            self.assertIn("RuntimeError: boom", report["error"]["message"])
+
+    def test_ctrl_c_is_130_with_the_error_as_json_and_dies_by_sigint(self):
+        for target, argv in (("block", ["block", "a", "--for", "5"]), ("status", ["status"])):
+            with mock.patch("grun.quota." + target, side_effect=KeyboardInterrupt), \
+                    mock.patch.object(hold, "_die_by") as die:
+                try:
+                    code, report, _ = as_json(*argv)
+                except KeyboardInterrupt:
+                    self.fail("%s: Ctrl-C left main" % target)
+            self.assertEqual((code, report["error"]["code"]), (130, "quota.interrupted"), target)
+            die.assert_called_once_with(signal.SIGINT)
+
+
+class TextNumberTests(QuotaBase):
+    """The texts take their numbers from the constants."""
+
+    def test_help_takes_the_longest_block(self):
+        with mock.patch("grun.quota.MAX_BLOCK", 123):
+            for lang, text in (("en", "(1 to 123)"), ("es", "de 1 a 123")):
+                with mock.patch.dict(os.environ, {"GALIVELOP_LANG": lang}):
+                    self.assertIn(text, run("--help")[1])
+
+    def test_status_and_doctor_take_the_stale_days(self):
+        self.quotas({"a": [lim(checked="2020-01-01")]})
+        with mock.patch("grun.quota.STALE_DAYS", 45):
+            for lang, text in (("en", "more than 45 days ago"), ("es", "más de 45 días")):
+                self.assertIn(text, run("status", "--lang", lang)[1])
+                _, warnings = doctor._quotas(now=T0)
+                self.assertIn(text, i18n.t(warnings[0]["code"], lang, **warnings[0]["params"]))
+
+
 class CommandLineTests(QuotaBase):
-    def child(self, *argv):
+    def child(self, *argv, stdout=subprocess.PIPE):
         env = dict(os.environ, PYTHONPATH=str(ROOT))
-        return subprocess.Popen([sys.executable, "-m", "grun", "quota", *argv], stdout=subprocess.PIPE,
-                                stderr=subprocess.PIPE, text=True, cwd=str(ROOT), env=env)
+        env.pop("PYTHONUNBUFFERED", None)  # a closed pipe only shows on the flush on exit with a buffered stdout
+        proc = subprocess.Popen([sys.executable, "-m", "grun", "quota", *argv], stdout=stdout,
+                                stderr=subprocess.PIPE, text=True, cwd=str(ROOT), env=env, start_new_session=True)
+
+        def kill():
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(proc.pid, signal.SIGKILL)
+            proc.communicate()
+
+        self.addCleanup(kill)
+        return proc
+
+    def test_a_closed_pipe_on_stdout_does_not_change_the_exit_code(self):
+        self.quotas({"a": [lim(top=1)]})
+        for argv, expected in ((["status", "--json"], 0), (["take", "a", "--json"], 0),
+                               (["take", "a", "--json"], 75), (["--help"], 0)):
+            read, write = os.pipe()
+            os.close(read)
+            try:
+                proc = self.child(*argv, stdout=write)
+            finally:
+                os.close(write)
+            _, err = proc.communicate(timeout=30)
+            self.assertEqual((proc.returncode, err), (expected, ""), argv)
 
     def test_python_m_grun_quota_reaches_the_command(self):
         self.quotas({"a": [lim(top=1)]})
@@ -131,13 +206,15 @@ class CommandLineTests(QuotaBase):
             proc = self.child("take", "a", "--json")
             out, _ = proc.communicate(timeout=30)
             self.assertEqual(proc.returncode, expected, out)
-            self.assertEqual(json.loads(out)["granted"], expected == 0)
+            report = json.loads(out)
+            self.assertEqual(report["granted"], expected == 0)
+            if expected:
+                self.assertEqual(report["error"]["code"], "quota.exhausted")
 
     def test_a_signal_cancels_the_wait_and_the_process_dies_by_it_and_removes_the_wait(self):
         self.quotas({"a": [lim()]})
         quota.block("a", 100)
         proc = self.child("take", "a", "--wait", "300", "--json")
-        self.addCleanup(proc.kill)
         waiting = self.state / "waiting"
         deadline = time.monotonic() + 20
         while not (waiting.is_dir() and any(waiting.iterdir())) and time.monotonic() < deadline:

@@ -2,15 +2,16 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "grun.quotas/0",
   "title": "grun.quotas/0 (provisional: R13.1)",
-  "description": "The limits of the API quotas (D-25). Two sources with this shape: the built-in table (grun/quota_table.py) and <state>/quotas.json, written by the person, never by grun; an entry of quotas.json replaces the table's entry of that name whole and may add names. Quota names follow the rule of the resources. Each limit is of one unit; window in seconds, from 1 to 604800; sliding unless reset is given, which needs window 86400 and makes the window fixed, back to zero at reset.at (HH:MM) in the IANA zone reset.tz. Two limits of one quota cannot share unit and window. checked (a real date) and source (a non-empty text of at most 1000 characters, no control characters) are required: limits go out of date. quotas.json is read only if it is a regular file of at most 64 KiB, without blocking nor following a link, UTF-8 JSON without duplicate keys nor more than 16 levels deep; anything invalid makes grun grant no quota (quota.bad_limits, with the field). A missing file means the table alone. Unknown fields are ignored.",
+  "description": "The limits of the API quotas (D-25). Two sources with this shape: the built-in table (grun/quota_table.py) and <state>/quotas.json, written by the person, never by grun; an entry of quotas.json replaces the table's entry of that name whole and may add names. Quota names follow the rule of the resources. Each limit is of one unit; window in seconds, from 1 to 604800; sliding unless reset is given, which needs window 86400 and makes the window fixed, back to zero at reset.at (HH:MM) in the IANA zone reset.tz. Two limits of one quota cannot share unit and window. checked (a real date) and source (a non-empty text of at most 1000 characters, no control characters) are required: limits go out of date. quotas.json is read only if it is a regular file of at most 64 KiB, without blocking nor following a link, UTF-8 JSON without duplicate keys nor more than 16 levels deep; anything invalid makes grun grant no quota (quota.bad_limits, with the field). A missing file means the table alone. Unknown fields are ignored. grun also rejects what this schema cannot say: a checked that is not a real date, a tz that is not an IANA zone, two limits with the same unit and window, limits whose state would not fit in its file, lone surrogates in source, and the file rules above.",
   "type": "object",
   "required": ["schema", "quotas"],
   "properties": {
     "schema": {"const": "grun.quotas/0"},
     "quotas": {
       "type": "object",
-      "description": "Keys: quota names, ^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$; values: {\"limits\": [limit]}.",
-      "properties": {}
+      "description": "Keys: quota names; values: {\"limits\": [limit]}.",
+      "propertyNames": {"pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"},
+      "additionalProperties": {"$ref": "#/$defs/quota"}
     }
   },
   "$defs": {
@@ -24,8 +25,8 @@
       "required": ["unit", "window", "max", "checked", "source"],
       "properties": {
         "unit": {"enum": ["requests", "tokens"]},
-        "window": {"type": "integer", "minimum": 1},
-        "max": {"type": "integer", "minimum": 1},
+        "window": {"type": "integer", "minimum": 1, "maximum": 604800},
+        "max": {"type": "integer", "minimum": 1, "maximum": 1000000000000},
         "reset": {
           "oneOf": [
             {"type": "null"},
@@ -34,14 +35,18 @@
               "required": ["at", "tz"],
               "properties": {
                 "at": {"type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"},
-                "tz": {"type": "string"}
+                "tz": {"type": "string", "minLength": 1, "maxLength": 100}
               }
             }
           ]
         },
         "checked": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
-        "source": {"type": "string", "pattern": "\\S"}
-      }
+        "source": {"type": "string", "maxLength": 1000, "pattern": "^(?=[\\s\\S]*\\S)[^\\u0000-\\u001f\\u007f]*$"}
+      },
+      "anyOf": [
+        {"properties": {"reset": {"type": "null"}}},
+        {"properties": {"window": {"const": 86400}}}
+      ]
     }
   }
 }
