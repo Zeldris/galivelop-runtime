@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/r13-7-quota-leves` (desde `origin/release/0.8` tras el PR #41), PR a `release/0.8`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | R13.7 hecha y revisada ([ficha](tasks/R13.7.md)); dos leves en `pending.md`. Falta la fase 2 (retro) y el PR a `release/0.8`. Presupuesto de compactaciones: 1. |
+| **Fase / tarea** | R13.7 hecha y revisada ([ficha](tasks/R13.7.md)); dos leves en `pending.md`. Retro aplicada (Q-121, Q-122). PR a `release/0.8`. Presupuesto de compactaciones: 1. |
 | **Último punto estable** | En `main`: 0.7 (PR #38). En `release/0.8`: R13.5 (PR #40) y R13.6 (PR #41). |
-| **Siguiente paso** | Retro de R13.7 (la decide la persona), `reviewed.sh` y PR a `release/0.8`; después R13.8 (perfil de `gmod`, P-6vq9c6, aceptada). La orden `grun` está instalada en `~/.local/bin` y ejecuta este checkout. Al empezar cada sesión, `gvsd inbox`. |
+| **Siguiente paso** | PR de R13.7 a `release/0.8` y fusión con el CI en verde; después R13.8 (perfil de `gmod`, P-6vq9c6, aceptada). La orden `grun` está instalada en `~/.local/bin` y ejecuta este checkout. Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.7, 2026-12-21). |
 
 ## Autoría
@@ -49,6 +49,7 @@ Enviadas el 2026-12-08 desde este repo (las cuatro últimas filas, en una segund
 | P-kfs332 | gw | No repetir lo que imprime el gancho de inicio; aviso de bitácora larga | retro de R13.1 (W1, W2) |
 | P-qga42k | gw | `review-scope.py` con la rama de versión como base en los PR a `release/<v>` | retro de la segunda revisión (R3) |
 | P-wcs70s | gw | `gw-reviewer`: revisar sin anidar otro revisor | retro de R13.3 (W1) |
+| P-rpq8y9 | gw | `gw-orchestrate-dealer`: tratar el worktree de un worker sin `cd` (2026-12-21) | retro de R13.7 (W1) |
 
 Sin Repo: `Desarrollos/scripts/abrir-opencode.sh` sigue con `OLLAMA_KEEP_ALIVE=-1` y arranca su propio Ollama
 (D-24, Q-41). Lo cambia la persona.

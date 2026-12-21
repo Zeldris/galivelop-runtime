@@ -22,3 +22,5 @@
   uno sale con algo grave o medio.
 - Aquí los subagentes corren en segundo plano: el que escribe va **siempre** en un worktree (`isolation: "worktree"`),
   aunque sea uno solo (retro de R13.6, P1).
+- La sesión principal mira y corrige el worktree de un worker con `git -C <ruta>` y rutas absolutas, sin `cd` dentro:
+  la fusión se hace desde el checkout principal (retro de R13.7, P1; Q-121).

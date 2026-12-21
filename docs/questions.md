@@ -1084,12 +1084,16 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-121
 - Refs:
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: Retro R13.7, P1: ¿apunto en .claude/gw/gw-orchestrate-dealer.md que la sesión principal trate el worktree de un worker con git -C y rutas absolutas, sin cd? Recomiendo sí.
+- Answer: sí
+- Answered: 2026-12-21
 
 ## Q-122
 - Refs:
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: Retro R13.7, W1: ¿propongo la misma regla a Galivelop-workflow (Petición con gvsd send)? Recomiendo sí.
+- Answer: sí
+- Answered: 2026-12-21
