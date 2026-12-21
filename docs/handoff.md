@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/r13-4-status-leves` (desde `origin/release/0.7`, `6d9248d`), PR a `release/0.7`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | 0.7: R13.4 (barrido de leves de `grun status`), hecha y revisada (1 leve, en `pending.md`), ficha `docs/tasks/R13.4.md`; retro pendiente de decidir. Presupuesto de compactaciones: 1; compactaciones: 0. |
+| **Fase / tarea** | 0.7: R13.4 (barrido de leves de `grun status`), hecha y revisada (1 leve, en R13.5), ficha `docs/tasks/R13.4.md`; retro decidida. P-hbeekq aceptada (regla en R13.6). Presupuesto de compactaciones: 1; compactaciones: 0. |
 | **Último punto estable** | En `main`: 0.6 (R12.5, PR #23 → `release/0.6` → PR #26, `bb11404`). |
-| **Siguiente paso** | Con las respuestas de la retro: aplicarlas, `reviewed.sh` y PR a `release/0.7`. Pendiente de la persona: la retro y P-hbeekq (`docs/questions.md`). |
+| **Siguiente paso** | Cuando el PR de R13.4 a `release/0.7` esté fusionado (con el CI en verde): R13.5 en rama nueva desde `origin/release/0.7`. Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (863 tests, 1 omitido, 2026-12-21, R13.4). |
 
 ## Autoría
@@ -37,6 +37,8 @@ Enviadas el 2026-12-08 desde este repo (las cuatro últimas filas, en una segund
 | P-mvh8ye | developer | Bancos, tareas y `llama-server` dentro de `grun hold gpu` | R12 |
 | P-4tkdph | worlds | Candado de GPU a `main` conforme a `grun.lock/1`, también en embeddings | R12 |
 | P-6mrwj2 | instalador-wmf-tarkor | Usar el Ollama de la máquina si ya hay uno | D-24, Q-41 |
+| P-3qnyfz | gw | `Stop`: no pedir commit con un subagente en marcha (2026-12-21) | retro de R13.4 (W1) |
+| P-kccpfa | gw | `Stop`: no pedir el CI si ya se está esperando (2026-12-21) | retro de R13.4 (W2) |
 | P-1xkevx | gart | Namespace `grun` actualizado con los esquemas vigentes | validación con gart |
 | P-bx0hdb | gw | Skill `retro`: con gvsd, enviar las propuestas generales aprobadas | retro de las Peticiones (P2) |
 | A-yw2cz3 | forge (Aviso) | `grun` 0.6 en `main`: ya existe lo que esperan `MachinePort` y `QueuePort` | D-4 |

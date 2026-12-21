@@ -17,3 +17,6 @@
 - Con menos de ~200 líneas de código cambiadas, el encargo del revisor dice «revisa tú el diff, sin lanzar
   `/code-review` ni otro subagente» (retro de R13.3, P1: el anidado costó 0,70 M y no encontró nada nuevo). Se vuelve
   atrás si una revisión posterior encuentra algo que se le pasó.
+- El worker de un barrido de leves es `sonnet medium`; `opus` solo si el barrido cambia cómo se leen registros, candados
+  o esperas. La revisión de un barrido hecho con `sonnet` va en `opus` (retro de R13.4, P1; Q-116). Se vuelve atrás si
+  uno sale con algo grave o medio.

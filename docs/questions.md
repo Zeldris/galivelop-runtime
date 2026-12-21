@@ -1030,28 +1030,36 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-115
 - Refs: R13
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: Petición P-hbeekq de galivelop-social-manage: que los AppImage de todas tus apps vivan en ~/Desktop/galivelop-apps/. ¿a) la acepto, b) la rechazo (con qué motivo)?
 - Recommendation: a: aceptar. grun no tiene AppImage ni instalador; cuesta anotar la regla (~/Desktop/galivelop-apps/) en la tarea R13.6, que instala la orden grun, y entregar ese commit
+- Answer: a
+- Answered: 2026-12-21
 
 ## Q-116
 - Refs: R13.4
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: Retro de R13.4, P1: ¿el worker de un barrido de leves pasa a sonnet (opus solo si cambia cómo se leen registros, candados o esperas)? a) sí, b) no. El de R13.4 (opus) costó 3,23 M, el 56 % del total.
 - Recommendation: a: sí
+- Answer: a
+- Answered: 2026-12-21
 
 ## Q-117
 - Refs: R13.4
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: Retro de R13.4, S1: ¿la leve de las credenciales de GRUN_OLLAMA_URL (salen en el error de grun hold y pueden ir al DNS) entra en la tarea R13.5? a) sí, b) no, se queda en pendientes.
 - Recommendation: a: sí
+- Answer: a
+- Answered: 2026-12-21
 
 ## Q-118
 - Refs: R13.4
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: Retro de R13.4, W1 y W2: ¿envío a Galivelop-workflow los dos fallos del gancho Stop (pide commit de cambios a medias de un worker; pide esperar el CI cuando ya se está esperando)? a) sí, b) no.
 - Recommendation: a: sí
+- Answer: a
+- Answered: 2026-12-21
