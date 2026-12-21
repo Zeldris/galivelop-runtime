@@ -115,7 +115,9 @@ tarea externa):
 | Id | Qué | Estado |
 |---|---|---|
 | R13.5 | **Barrido de leves de `grun doctor`** (retro de R13.1, P2): en `grun/doctor.py`, el aviso de plaza solo cuando `busy` da `None`; el texto de `doctor.slot_busy_undetermined`, los 64 problemas de una carpeta ilegible y el sondeo repetido; el docstring que no dice que `diagnose` hace un `GET /api/ps` (si R13.4 lo arregla antes, sale de aquí). Las entradas de `pending.md` que nombran `grun/doctor.py`, salvo la aceptada de R8.2. Y la leve de R13.4 de las credenciales de `GRUN_OLLAMA_URL` (`grun/ollama.py` `check_local`; retro de R13.4, S1; Q-117) | hecho (2026-12-21) |
-| R13.6 | **Orden `grun` en el `PATH`** (Q-110): instalar un envoltorio `grun` para que la use el cliente TypeScript de WMF; sin ella solo avisa y deja llamar. Regla de instalación (P-hbeekq, Q-115): si hay un AppImage, queda en `~/Desktop/galivelop-apps/` (crear la carpeta), la entrada de menú, el icono y la actualización apuntan ahí y actualizar lo reemplaza sin copias | pendiente |
+| R13.6 | **Orden `grun` en el `PATH`** (Q-110): instalar un envoltorio `grun` para que la use el cliente TypeScript de WMF; sin ella solo avisa y deja llamar. Regla de instalación (P-hbeekq, Q-115): si hay un AppImage, queda en `~/Desktop/galivelop-apps/` (crear la carpeta), la entrada de menú, el icono y la actualización apuntan ahí y actualizar lo reemplaza sin copias | hecho (2026-12-21) |
+| R13.7 | **Barrido de leves de `grun quota`** (retro de R13.6, S1): las entradas de `pending.md` de los tramos A y B de R13.1 en `grun/quota.py`, `grun/quota_cli.py`, sus esquemas y sus tests; las observaciones quedan fuera | pendiente |
+| R13.8 | **Leer el perfil de máquina de `gmod`** (P-6vq9c6, de galivelop-models; Q-120): sustituir el `ProfileLoader` (D-12) por el contrato de `gmod`, comprobando antes si ya es `gmod.machine/1`; con un test sobre un ejemplo de la salida. La Entrega es un commit en `main` | pendiente |
 
 ## Bloqueos externos
 

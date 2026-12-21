@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/r13-5-doctor-leves` (desde `origin/release/0.8`, `59d373e`), PR a `release/0.8`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | R13.5 hecha, revisada (opus, sin hallazgos) y con la retro aprobada; PR a `release/0.8` ([ficha](tasks/R13.5.md)). Sin tarea en curso. |
-| **Último punto estable** | En `main`: 0.7 (PR #38). En `release/0.8`: R13.5, al fusionar su PR. |
-| **Siguiente paso** | Si el PR de R13.5 sigue abierto, fusionarlo con el CI verde. Después, R13.6 en rama nueva desde `origin/release/0.8`. Al empezar cada sesión, `gvsd inbox`. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (merge de R13.5, 2026-12-21). |
+| **Rama** | `claude/r13-6-orden-grun` (desde `origin/release/0.8`, `246a4be`), PR a `release/0.8`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
+| **Fase / tarea** | R13.6 hecha, revisada y con la retro aprobada ([ficha](tasks/R13.6.md)). Sin tarea en curso. |
+| **Último punto estable** | En `main`: 0.7 (PR #38). En `release/0.8`: R13.5 (PR #40). |
+| **Siguiente paso** | PR de R13.6 a `release/0.8` y fusionarlo con el CI verde; instalar la orden (`python3 -m grun install`). Después, R13.7 (leves de `grun quota`) y R13.8 (perfil de `gmod`, P-6vq9c6, aceptada) en ramas nuevas desde `origin/release/0.8`. P-hbeekq ya está cerrada. Al empezar cada sesión, `gvsd inbox`. |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.6, 2026-12-21). |
 
 ## Autoría
 
@@ -55,11 +55,11 @@ Sin Repo: `Desarrollos/scripts/abrir-opencode.sh` sigue con `OLLAMA_KEEP_ALIVE=-
 
 ## Hecho (5 últimas)
 
-1. 2026-12-21 — R13.3: barrido de leves de `grun hold` (señales en las ventanas de antes y después de la orden; tres tests que pasaban sin su arreglo).
-2. 2026-12-21 — R13.2: cliente TypeScript de referencia en `docs/protocol/grun.quota.1.md`, con test que lo ejecuta con `node` contra `grun quota`.
-3. 2026-12-21 — R13.1: `grun.quota/1`, CLI `grun quota`, cuotas en `status` y `doctor`, tabla de serie (Cerebras y Cloudflare); flujo a v0.11.0 (PR #32); PR a `release/0.7`.
-4. 2026-12-08 — Segunda revisión de lo que `grun` necesita de otros repos (los 8 repos de gvsd sin mensajes, el inventario «Sin revisar» y las cuotas): P-gx3rbe (gmod), A-ha6cm0 (client-center), P-r0td7b (shared-dealer) y D-7 en el Hilo de P-pr8qdt; en `release/0.7` por el PR #31. Nadie tiene contador de cuota (WMF y VeriNews solo reaccionan al 429): es la entrada de R13.1.
-5. 2026-12-08 — Peticiones de gvsd a 12 repos con lo que `grun` necesita (tareas externas de 0.2-0.6 y propuestas al flujo) y regla de enviarlas al momento (`.claude/gw/retro.md`); en `release/0.7` por el PR #30.
+1. 2026-12-21 — R13.6: `python3 -m grun install` escribe la orden `grun`; regla de AppImage en el README.
+2. 2026-12-21 — R13.3: barrido de leves de `grun hold` (señales en las ventanas de antes y después de la orden; tres tests que pasaban sin su arreglo).
+3. 2026-12-21 — R13.2: cliente TypeScript de referencia en `docs/protocol/grun.quota.1.md`, con test que lo ejecuta con `node` contra `grun quota`.
+4. 2026-12-21 — R13.1: `grun.quota/1`, CLI `grun quota`, cuotas en `status` y `doctor`, tabla de serie (Cerebras y Cloudflare); flujo a v0.11.0 (PR #32); PR a `release/0.7`.
+5. 2026-12-08 — Segunda revisión de lo que `grun` necesita de otros repos (los 8 repos de gvsd sin mensajes, el inventario «Sin revisar» y las cuotas): P-gx3rbe (gmod), A-ha6cm0 (client-center), P-r0td7b (shared-dealer) y D-7 en el Hilo de P-pr8qdt; en `release/0.7` por el PR #31. Nadie tiene contador de cuota (WMF y VeriNews solo reaccionan al 429): es la entrada de R13.1.
 
 ## Pendiente
 

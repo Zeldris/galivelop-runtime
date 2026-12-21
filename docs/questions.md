@@ -1072,3 +1072,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: las cuatro tareas de 0.7 (R13.1-R13.4) están fusionadas en release/0.7 y AGENTS.md la sube a main al cerrar la versión; R13.5 figura en 0.8 en el roadmap, así que no debe entrar en release/0.7
 - Answer: a
 - Answered: 2026-12-21
+
+## Q-120
+- Refs: R13.6
+- Status: answered
+- Asked: 2026-12-21
+- Question: Petición P-6vq9c6 de galivelop-models: que grun lea el perfil de máquina de gmod (commit en main con test sobre un ejemplo de la salida). ¿a) la acepto, b) la rechazo (con qué motivo)?
+- Recommendation: a: aceptar, como tarea nueva de 0.8 o posterior (sustituir el ProfileLoader, D-12, por la lectura de gmod), comprobando antes si gmod ya pasó a gmod.machine/1
+- Answer: a
+- Answered: 2026-12-21

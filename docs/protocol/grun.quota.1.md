@@ -76,8 +76,8 @@ cuota) y `grun doctor` da `doctor.bad_quotas` (problema) y `doctor.quota_stale` 
 
 Sin dependencias (solo módulos de Node) y con tipos borrables. Se copia tal cual en la aplicación (en WMF, junto a
 `backend/src/lib/aiProviders/orchestrator.ts`, como `grunQuota.ts`). Llama a la orden `grun` del `PATH`; `grun` no se
-instala solo: hace falta un ejecutable con ese nombre, por ejemplo un `sh` con
-`PYTHONPATH=<repo de grun> exec python3 -m grun "$@"`.
+instala solo: en cada máquina se ejecuta una vez `python3 -m grun install` desde el repo de `grun`, que escribe esa orden
+en `~/.local/bin` ([cómo se instala](../../README.md#instalar-la-orden-grun)). Sin ella el cliente avisa y deja llamar.
 
 ```ts
 import { execFile } from 'node:child_process';
