@@ -135,7 +135,7 @@ tarea externa):
 | Id | Tarea | Estado |
 |---|---|---|
 | R14.1 | **Renombrar `grun` a `gvrun`** en el paquete, la orden, las variables, los esquemas y protocolos, los textos, los tests y la documentación (`GRUN_X` → `GVRUN_X`, `GrunError` → `GvrunError`, como en gvig); la carpeta de estado `galivelop` no cambia | hecho (2026-12-21) |
-| R14.2 | **Avisar por gvsd** a los repos que usan `grun` (WMF, gvoice, gimg/gvig, evaluator, developer, worlds, ADE, GVTerm, forge, gw) del cambio de nombre y de ids; actualizar las peticiones abiertas | pendiente |
+| R14.2 | **Avisar por gvsd** a los repos que usan `grun` (WMF, gvoice, gimg/gvig, evaluator, developer, worlds, ADE, GVTerm, forge, gw) del cambio de nombre y de ids; actualizar las peticiones abiertas | hecho (2026-12-21) |
 
 ## `0.11` «Pruebas» (R15)
 

@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/r14-2-avisos` (desde `release/0.10`, 2026-12-21). Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | R14.1 (renombrado `grun` → `gvrun`) cerrada: PR #50 fusionado en `release/0.10` con CI en verde. En curso: R14.2 (avisos por gvsd). Luego `0.11` pruebas, `0.12` front y `1.0`. |
+| **Fase / tarea** | R14.1 (renombrado `grun` → `gvrun`) cerrada: PR #50 fusionado en `release/0.10` con CI en verde. R14.2 (avisos por gvsd) hecha: 13 Avisos enviados (A-c40hxt gimg, A-2xyxe7 gvoice, A-e6dydg WMF, A-rbyk8b instalador WMF, A-e17e30 evaluator, A-0f39g1 developer, A-tnvkab worlds, A-3pqq8z ADE, A-b7j4xv terminal, A-0hgpd7 forge, A-kexkf7 gw, A-5a8rb8 gart, A-mfehp6 shared-dealer) y respuesta en el hilo de 7 Peticiones abiertas. Luego `0.11` pruebas, `0.12` front y `1.0`. |
 | **Último punto estable** | En `main`: 0.9 (PR #48). |
-| **Siguiente paso** | R14.2: `gvsd notify` a los repos que usan `gvrun`. Al empezar cada sesión, `gvsd inbox`. |
+| **Siguiente paso** | PR de `claude/r14-2-avisos` a `release/0.10`; luego cierre de 0.10 y `0.11`. Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.9, 2026-12-21). |
 
 ## Autoría
@@ -57,7 +57,8 @@ Sin Repo: `Desarrollos/scripts/abrir-opencode.sh` sigue con `OLLAMA_KEEP_ALIVE=-
 
 ## Hecho (5 últimas)
 
-1. 2026-12-21 — R13.8: `gvrun doctor` lee `gmod.machine/0` con `gmod detect --json` (P-6vq9c6); los límites siguen en el `ProfileLoader`.
+1. 2026-12-21 — R14.2: avisos del renombrado `gvrun` a 13 repos y respuesta en 7 Peticiones.
+2. 2026-12-21 — R13.8: `gvrun doctor` lee `gmod.machine/0` con `gmod detect --json` (P-6vq9c6); los límites siguen en el `ProfileLoader`.
 2. 2026-12-21 — R13.7: barrido de leves de `gvrun quota` (esquemas que rechazan lo que `gvrun` rechaza, `now` fijo con `wait>0`, un objeto JSON también ante excepción o Ctrl-C).
 3. 2026-12-21 — R13.6: `python3 -m gvrun install` escribe la orden `gvrun`; regla de AppImage en el README.
 4. 2026-12-21 — R13.3: barrido de leves de `gvrun hold` (señales en las ventanas de antes y después de la orden; tres tests que pasaban sin su arreglo).
