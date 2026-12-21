@@ -4,7 +4,6 @@ import io
 import fcntl
 import json
 import os
-import socket
 import threading
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -12,17 +11,11 @@ from unittest import mock
 
 from grun import doctor, fsutil, paths, registry, slots, status
 from tests import jsonschema_lite as js
-from tests.fake_ollama import FakeOllama, hanging_url
+from tests.fake_ollama import FakeOllama, closed_url, hanging_url
 from tests.test_machine_lock import ROOT
 from tests.test_registry import RegistryBase
 
 SCHEMA = json.loads((ROOT / "schemas" / "grun.status.0.json").read_text(encoding="utf-8"))
-
-
-def closed_url() -> str:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return "http://127.0.0.1:%d" % s.getsockname()[1]
 
 
 class StatusBase(RegistryBase):
@@ -599,6 +592,88 @@ class OllamaWarningTests(StatusBase):
         with mock.patch.object(status.ollama, "_request", wraps=status.ollama._request) as request:
             self.assert_no_warning("http://example.com:11434", False)
         self.assertEqual(request.call_count, 1)  # only the valid control answer
+
+
+class SweepTests(StatusBase):
+    """R13.4: the light findings on `grun status` (docs/tasks/R13.4.md)."""
+
+    def app_with_queue(self, text=None):
+        """A live application whose data folder has `text` as ``queue.json`` (``None``: no queue file)."""
+        data = self.tmp / "data"
+        data.mkdir()
+        if text is not None:
+            paths.queue_path(data).write_text(text, encoding="utf-8")
+        self.app("gimg", self.live_pid(), data=str(data))
+
+    def test_a_queue_that_does_not_exist_is_said_in_text_not_empty(self):
+        self.app_with_queue(None)
+        report = status.collect()
+        self.assertEqual((report["apps"][0]["queue"]["exists"], report["apps"][0]["queue"]["readable"]), (False, True))
+        en, es = status.render(report, "en"), status.render(report, "es")
+        self.assertIn("queue: does not exist yet", en)
+        self.assertNotIn("queue: empty", en)
+        self.assertIn("cola: no existe todavía", es)
+        self.assertNotIn("cola: vacía", es)
+
+    def test_an_unreadable_queue_is_said_in_text(self):
+        self.app_with_queue("{not json")
+        report = status.collect()
+        self.assertEqual((report["apps"][0]["queue"]["exists"], report["apps"][0]["queue"]["readable"]), (True, False))
+        self.assertIn("queue: unreadable", status.render(report, "en"))
+        self.assertIn("cola: ilegible", status.render(report, "es"))
+
+    def test_an_empty_queue_is_still_empty(self):
+        self.app_with_queue('{"nextId": 1, "entries": []}')
+        self.assertIn("queue: empty", status.render(status.collect(), "en"))
+
+    def test_credentials_in_the_ollama_url_are_not_shown(self):
+        """A local one (checked and asked) and a non-local one (refused before asking): JSON and text."""
+        for url in (closed_url().replace("http://", "http://user:s3cret@"), "http://user:s3cret@example.com:11434"):
+            with mock.patch.dict(os.environ, {"GRUN_OLLAMA_URL": url}):
+                code, out, _ = self.run_main("--json")
+                _, text, _ = self.run_main("--lang", "en")
+            self.assertEqual(code, 0)
+            report = json.loads(out)
+            self.assertTrue(report["ollama"]["url"].startswith("http://***@"), report["ollama"]["url"])
+            self.assertIn("ollama http://***@", text)
+            for shown in (out, text):
+                self.assertNotIn("s3cret", shown, url)
+                self.assertNotIn("user:", shown, url)
+
+    def test_shown_url_hides_userinfo_and_never_raises(self):
+        cases = {
+            "http://localhost:11434": "http://localhost:11434",
+            "http://u:p@localhost:11434": "http://***@localhost:11434",
+            "http://u@localhost": "http://***@localhost",
+            "http://a@b:c@localhost:1/x?y@z#w@v": "http://***@localhost:1/x?y@z#w@v",
+            "http://u:p@[::1": "http://***@[::1",
+            "u:p@localhost:11434": "***@localhost:11434",
+            "": "",
+        }
+        for url, shown in cases.items():
+            self.assertEqual(status.shown_url(url), shown, url)
+
+    def test_another_error_of_slots_known_is_not_bad_resources(self):
+        with mock.patch.object(slots, "known", side_effect=status.GrunError("slots.unavailable", path="x",
+                                                                            reason="y")):
+            with self.assertRaises(status.GrunError) as cm:
+                status.resources()
+        self.assertEqual(cm.exception.code, "slots.unavailable")
+
+    def test_the_gpu_capacity_comes_from_slots_defaults(self):
+        with mock.patch.dict(slots.DEFAULTS, {"gpu": 7}):
+            self.assertEqual(status.resources()[0]["gpu"]["capacity"], 7)
+            with mock.patch.object(slots, "known", side_effect=slots._bad("json")):
+                res, found = status.resources()
+        self.assertEqual(res["gpu"]["capacity"], 7)
+        self.assertEqual([w["code"] for w in found], ["bad_resources"])
+
+    def test_collect_reads_the_waits_once(self):
+        """The live waits are read once for the resources and the quotas (`registry.findings` reads them apart, for the
+        dead ones)."""
+        with mock.patch.object(status, "_waits", wraps=status._waits) as waits:
+            status.collect()
+        self.assertEqual(waits.call_count, 1)
 
 
 if __name__ == "__main__":

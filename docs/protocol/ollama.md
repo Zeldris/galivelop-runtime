@@ -25,7 +25,9 @@ un script). Se basa solo en las decisiones del [DDD](../design/ddd.md) (D-7, D-1
 - **`grun status`** (`grun.status/0`) muestra a qué dirección pregunta, si responde y qué modelos tiene cargados.
   Si Ollama responde, tiene modelos cargados y `gpu` está libre, avisa con `status.ollama_without_gpu` (parámetro
   `models`, los nombres separados por «, »): alguien los cargó sin tomar `gpu`, o los dejó cargados con un
-  `keep_alive` largo.
+  `keep_alive` largo. **También salta tras una llamada correcta:** las reglas 2 y 3 permiten un `keep_alive` mayor
+  que 0 y soltar `gpu` al acabar, así que el modelo sigue cargado con `gpu` libre hasta que vence su `keep_alive`. El
+  aviso es una pista para mirar, no la prueba de que alguien se saltó las reglas.
 - **`grun doctor`** da el mismo aviso, `doctor.ollama_without_gpu`, en la lista `warnings`, aparte de `problems`, y
   añade al informe el campo `ollama` con la misma forma que en `grun status`. El aviso **no cambia el código de
   salida** (Q-80): WMF deja el narrador cargado entre turnos a propósito.
@@ -41,7 +43,8 @@ Cuándo no avisan:
 
 Ambos son solo lectura (D-15): una única `GET /api/ps`, sin seguir redirecciones ni pasar por un proxy, y solo a
 `localhost`, `127.0.0.1` o `::1` (invariante 11). La dirección es `GRUN_OLLAMA_URL` o, si no está puesta,
-`http://localhost:11434`. Un modelo cuenta como cargado si `/api/ps` lo da con `size` mayor que 0. Los nombres de
+`http://localhost:11434`; en el informe (texto y JSON) sale sin credenciales: un `usuario:clave@` se muestra como
+`***@`. Un modelo cuenta como cargado si `/api/ps` lo da con `size` mayor que 0. Los nombres de
 los modelos los escribe otro proceso: en texto salen con los caracteres de control escapados; en JSON, tal cual.
 
 ## Qué no impide
@@ -55,8 +58,14 @@ los modelos los escribe otro proceso: en texto salen con los caracteres de contr
 
 ## Datos de Ollama en los que se apoya
 
-A 2026-12-05, según la documentación de la API de Ollama
-(<https://github.com/ollama/ollama/blob/main/docs/api.md>) y el código de `grun/ollama.py`, que se escribió con ella:
-`GET /api/ps` lista los modelos en memoria con su `name` (o `model`) y su `size`; una petición a `/api/generate` o
-`/api/embed` con `keep_alive: 0` descarga el modelo; `keep_alive: -1` lo deja cargado sin límite. No se ha vuelto a
-comprobar contra la documentación en esta tarea (R12.5).
+Lo que sigue sale del código de `grun/ollama.py`, adaptado del de gimg (`gimg/engine_sdcpp.py`), y no de una
+comprobación con fecha contra la documentación de la API de Ollama
+(<https://github.com/ollama/ollama/blob/main/docs/api.md>), que no se ha hecho (ni en R12.5 ni en R13.4):
+
+- `GET /api/ps` lista los modelos en memoria con su `name` (o `model`) y su `size`. Es lo único que se comprueba
+  contra un Ollama real: `tests/test_ollama_smoke.py` mira esa forma cuando hay un Ollama en
+  `http://localhost:11434` y, si no lo hay, se omite y lo dice (R13.4).
+- Una petición a `/api/generate` o `/api/embed` con `keep_alive: 0` descarga el modelo; `keep_alive: -1` lo deja
+  cargado sin límite.
+- `OLLAMA_KEEP_ALIVE` (regla 2) es la variable del servidor que fija el `keep_alive` de las peticiones que no lo
+  dicen.

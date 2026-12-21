@@ -41,7 +41,7 @@
       }
     },
     "warnings": {
-      "description": "`status.ollama_without_gpu` (params `models`, the names joined with \", \"): Ollama answers, has models loaded and gpu is free in a probe made after asking Ollama, the one `resources.gpu` shows (D-24). Nothing when gpu is busy or cannot be probed.",
+      "description": "Every warning of the report, as `{code, params}` (the text is the locale key `code`). The codes: `status.bad_resources`, `status.dead_record`, `status.port_repeated`, `status.slot_over_capacity`, `status.ollama_without_gpu`, `status.bad_quotas` and `status.quota_state_reset`. `status.ollama_without_gpu` (params `models`, the names joined with \", \"): Ollama answers, has models loaded and gpu is free in a probe made after asking Ollama, the one `resources.gpu` shows (D-24); nothing when gpu is busy or cannot be probed.",
       "type": "array",
       "items": {
         "type": "object",

@@ -126,6 +126,8 @@
   "quota.help": "Usage: grun quota take <name> [--tokens N] [--wait S] [--app A] [--json] [--lang xx]\n       grun quota block <name> --for S [--json]\n       grun quota status [<name>] [--json]\ntake spends 1 request and N tokens of the quota: 0 granted, 75 exhausted or blocked (retry_after says when to try again), 125 when grun fails (bad usage too), 128+N when signal N cancels --wait. block makes it exhausted for everyone for S seconds (1 to 86400). status only reads.",
   "status.app": "application {app}: pid {pid}, roles {roles}, port {port}, data {data}",
   "status.app_queue": "  queue: {counts}",
+  "status.app_queue_missing": "  queue: does not exist yet",
+  "status.app_queue_unreadable": "  queue: unreadable (not a valid queue.json or cannot be read)",
   "status.apps_none": "applications: none registered",
   "status.bad_quotas": "the quota limits file {path} is not valid ({field}): no quota is granted and none is shown",
   "status.bad_resources": "the resources file {path} is not valid ({field}): only gpu is shown",

@@ -126,6 +126,8 @@
   "quota.help": "Uso: grun quota take <nombre> [--tokens N] [--wait S] [--app A] [--json] [--lang xx]\n       grun quota block <nombre> --for S [--json]\n       grun quota status [<nombre>] [--json]\ntake gasta 1 petición y N tokens de la cuota: 0 concedida, 75 agotada o bloqueada (retry_after dice cuándo volver a probar), 125 si falla grun (también el uso), 128+N si la señal N cancela --wait. block la da por agotada S segundos (de 1 a 86400) para todos. status solo lee.",
   "status.app": "aplicación {app}: pid {pid}, papeles {roles}, puerto {port}, datos {data}",
   "status.app_queue": "  cola: {counts}",
+  "status.app_queue_missing": "  cola: no existe todavía",
+  "status.app_queue_unreadable": "  cola: ilegible (no es un queue.json válido o no se puede leer)",
   "status.apps_none": "aplicaciones: ninguna registrada",
   "status.bad_quotas": "el archivo de límites de cuotas {path} no es válido ({field}): no se concede ninguna cuota y no se muestran",
   "status.bad_resources": "el archivo de recursos {path} no es válido ({field}): solo se muestra gpu",
