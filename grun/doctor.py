@@ -1,5 +1,6 @@
 """`grun doctor`: who holds the machine lock, what waits in the queue, which entries are orphans, which locks are taken
-and what state the resources and their slots are in.
+what state the resources and their slots are in,
+and the machine's hardware.
 
 `diagnose` is a pure read (D-15): it creates no file or folder, takes no lock (the probes of `machine_lock` and
 `fsutil.held` are shared and non-blocking), recovers nothing and never writes ``queue.json``; it reports, it does not
@@ -9,7 +10,11 @@ nothing; `main` is the command line.
 `diagnose` also asks Ollama, once, ``GET /api/ps`` (`status.ollama_check`), at ``GRUN_OLLAMA_URL`` or
 ``http://localhost:11434``, local hosts only, with a timeout of 2 s for connecting and for each read (not for the
 whole request). Whoever calls it in tests (``gimg doctor``) sets ``GRUN_OLLAMA_URL`` to a closed local port or to a
-fake, or the tests ask the real Ollama of the machine."""
+fake, or the tests ask the real Ollama of the machine.
+
+And it runs, once, ``gmod detect --json`` (`gmod.detect`) if there is a ``gmod`` in the ``PATH``: whoever calls it in
+tests puts a fake one first in the ``PATH``. No ``gmod`` is not a problem nor a warning; one that cannot be used is a
+warning."""
 from __future__ import annotations
 
 import argparse
@@ -20,7 +25,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import fsutil, i18n, paths, quota, registry, slots
+from . import fsutil, gmod, i18n, paths, quota, registry, slots
 from .errors import GrunError
 
 STATES = ("queued", "running", "done", "failed", "cancelled")  # as in `queue.STATES`
@@ -141,9 +146,10 @@ def _quotas(now=None) -> tuple:
 
 
 def diagnose(data, *, app: str | None = None) -> dict:
-    """The state of the machine lock, the queue of `data`, its orphans, its locks, the resources and Ollama, with the
-    ``problems`` and the ``warnings`` (Ollama with models and ``gpu`` free, D-24: never a problem, Q-80). A pure
-    read (see the module): Ollama is asked only ``GET /api/ps``, on a local host, with a short timeout."""
+    """The state of the machine lock, the queue of `data`, its orphans, its locks, the resources, Ollama and the
+    hardware, with the ``problems`` and the ``warnings`` (never a problem, Q-80: Ollama with models and ``gpu`` free,
+    D-24; a stale quota limit; a ``gmod`` that cannot be used). A pure read (see the module): Ollama is asked only
+    ``GET /api/ps``, on a local host, and ``gmod`` only ``detect --json``, both with a timeout."""
     data = Path(data)
     from . import status  # here: `status` imports this module
     problems = []
@@ -192,8 +198,32 @@ def diagnose(data, *, app: str | None = None) -> dict:
     bad, stale = _quotas()
     problems += bad
     warnings += stale
+    hardware, unusable = gmod.detect()
+    warnings += unusable
     return {"app": app, "machine": machine, "queue": queue, "orphans": orphans, "locks": locks,
-            "resources": resources, "ollama": ollama, "problems": problems, "warnings": warnings}
+            "resources": resources, "ollama": ollama, "hardware": hardware, "problems": problems, "warnings": warnings}
+
+
+def _hardware_lines(hardware: dict, t) -> list:
+    """The text lines of the ``hardware`` of a report; an unknown (``null``) value is ``?``."""
+    profile = hardware["profile"]
+    if profile is None:
+        return [t("doctor.hardware_unusable" if hardware["found"] else "doctor.hardware_no_gmod")]
+    known = lambda value: "?" if value is None else value
+    lines = [t("doctor.hardware", os=known(profile["os"]), ram=known(profile["ramMiB"]),
+               apis=", ".join(profile["computeApis"]) or "-")]
+    cpu = profile["cpu"]
+    lines.append(t("doctor.hardware_no_cpu") if cpu is None else
+                 t("doctor.hardware_cpu", model=known(cpu["model"]), cores=known(cpu["cores"]),
+                   threads=cpu["threads"]))
+    for gpu in profile["gpus"]:
+        lines.append(t("doctor.hardware_gpu", name=gpu["name"], vendor=known(gpu["vendor"]),
+                       kind=t("doctor.gpu_integrated" if gpu["integrated"] else "doctor.gpu_discrete"),
+                       vram=known(gpu["vramMiB"]),
+                       memory=t("doctor.gpu_shared" if gpu["sharedMemory"] else "doctor.gpu_own")))
+    if not profile["gpus"]:
+        lines.append(t("doctor.hardware_no_gpu"))
+    return lines
 
 
 def render(report: dict, lang: str | None = None) -> str:
@@ -241,6 +271,8 @@ def render(report: dict, lang: str | None = None) -> str:
     if o:
         lines.append(t("status.ollama_up", url=o["url"], models=", ".join(o["loaded"]) or t("status.none"))
                      if o["reachable"] else t("status.ollama_down", url=o["url"]))
+    if report.get("hardware"):
+        lines += _hardware_lines(report["hardware"], t)
     problems = report.get("problems", [])
     if problems:
         lines.append(t("doctor.problems"))
@@ -280,7 +312,7 @@ def main(argv=None) -> int:
         report = diagnose(Path(args.data))
     except GrunError as exc:
         report = {"app": None, "machine": None, "queue": None, "orphans": [], "locks": [],
-                  "resources": None, "ollama": None, "warnings": [],
+                  "resources": None, "ollama": None, "hardware": None, "warnings": [],
                   "problems": [{"code": "doctor.error", "params": {"message": exc.message(lang)}}]}
     if args.json:
         print(_json(report))
