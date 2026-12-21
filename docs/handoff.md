@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/r13-9-registry` (desde `release/0.9`, creada de `main` en 52e905f), PR a `release/0.9`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | R13.9 hecha y fusionada en `release/0.9` (PR #46, CI verde, retro aplicada). Sin tarea abierta. Presupuesto de compactaciones: 0. |
-| **Último punto estable** | `release/0.9` con R13.9 (PR #46). En `main`: 0.8 (PR #45). |
-| **Siguiente paso** | Nueva tarea de `0.9` (el roadmap no tiene más filas: definirla con la persona) o cerrar `0.9` con el PR `release/0.9` → `main` (siempre se pregunta antes). Al empezar cada sesión, `gvsd inbox`. |
+| **Rama** | `claude/cierre-0-9` (cierre de 0.9, PR a `release/0.9`); después PR `release/0.9` → `main`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
+| **Fase / tarea** | 0.9 completa en `release/0.9`: R13.9 (PR #46). Solo documentos en este cierre. Presupuesto de compactaciones: 0. |
+| **Último punto estable** | En `main`: 0.8 (PR #45). En `release/0.9`: 0.9 entera. |
+| **Siguiente paso** | Preguntar a la persona antes de fusionar el PR `release/0.9` → `main`. Después, la versión siguiente: el roadmap no tiene más filas, se define con la persona. Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.9, 2026-12-21). |
 
 ## Autoría
