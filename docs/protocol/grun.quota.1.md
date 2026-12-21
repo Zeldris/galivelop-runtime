@@ -72,6 +72,73 @@ Lectura pura: no crea nada. `0` con `{"quotas": {<nombre>: {"limits": [{"unit", 
 "params"}]}`; `125` con `{"error": {…}}`. `grun status --json` lleva lo mismo en `quotas` (más las esperas de cada
 cuota) y `grun doctor` da `doctor.bad_quotas` (problema) y `doctor.quota_stale` (aviso).
 
+## Cliente de referencia en TypeScript
+
+Sin dependencias (solo módulos de Node) y con tipos borrables. Se copia tal cual en la aplicación (en WMF, junto a
+`backend/src/lib/aiProviders/orchestrator.ts`, como `grunQuota.ts`). Llama a la orden `grun` del `PATH`; `grun` no se
+instala solo: hace falta un ejecutable con ese nombre, por ejemplo un `sh` con
+`PYTHONPATH=<repo de grun> exec python3 -m grun "$@"`.
+
+```ts
+import { execFile } from 'node:child_process';
+
+type Run = { code: number | null; failure: string; report: any };
+
+function grunQuota(args: string[], timeoutMs: number): Promise<Run> {
+  return new Promise((resolve) => {
+    const options = { timeout: timeoutMs, killSignal: 'SIGKILL' as const };
+    execFile('grun', ['quota', ...args, '--json'], options, (error: any, stdout) => {
+      let report: any = null;
+      try { report = JSON.parse(String(stdout)); } catch { /* sin JSON: manda el código de salida */ }
+      const code = !error ? 0 : typeof error.code === 'number' ? error.code : null;
+      const failure = !error ? '' : error.killed ? `sin respuesta en ${timeoutMs} ms`
+        : error.signal ? `muerto por ${error.signal}`
+          : report?.error?.code ? `${report.error.code}: ${report.error.message}` : String(error.code);
+      resolve({ code, failure, report });
+    });
+  }).catch((error: unknown) => ({ code: null, failure: String(error), report: null })) as Promise<Run>;
+}
+
+/** `false`: cuota agotada o bloqueada (75), pasa al siguiente proveedor. Cualquier otro fallo avisa y deja llamar. */
+export async function takeQuota(name: string, tokens = 0, timeoutMs = 5000): Promise<boolean> {
+  const { code, failure, report } = await grunQuota(['take', name, '--tokens', String(tokens)], timeoutMs);
+  if (code === 75) {
+    console.warn(`[grun] ${name} sin cuota (${failure}); reintentar en ${report?.retry_after ?? '?'} s`);
+    return false;
+  }
+  if (code !== 0) console.warn(`[grun] sin contador para ${name}, se sigue: ${failure}`);
+  return true;
+}
+
+/** `Retry-After` (segundos o fecha HTTP) a segundos de `--for`: de 1 a 86400; si no se entiende, 60. */
+export function retryAfterSeconds(header: string | null, now = Date.now()): number {
+  const text = (header ?? '').trim();
+  let seconds = 60;
+  if (/^\d+$/.test(text)) seconds = Number(text);
+  else if (/^[A-Za-z]{3}.* GMT$/.test(text) && !Number.isNaN(Date.parse(text))) {
+    seconds = Math.ceil((Date.parse(text) - now) / 1000);
+  }
+  return Math.min(86400, Math.max(1, seconds));
+}
+
+/** Tras un 429 del proveedor: nadie más en la máquina lo llama durante ese tiempo. Nunca lanza. */
+export async function blockQuota(name: string, retryAfter: string | null, timeoutMs = 5000): Promise<void> {
+  const seconds = String(retryAfterSeconds(retryAfter));
+  const { code, failure } = await grunQuota(['block', name, '--for', seconds], timeoutMs);
+  if (code !== 0) console.warn(`[grun] no se pudo bloquear ${name}: ${failure}`);
+}
+```
+
+Cómo se conecta al orquestador de WMF (`completeWithFallback` y `completeCloudOnly`):
+
+1. Cada `AiClient` gana un `quotaName` con las reglas de «Nombres y límites» (`groq`, `cerebras.gpt-oss-120b`,
+   `cloudflare`…). Un nombre sin límites escritos es `quota.unknown`: se avisa y se llama igual.
+2. En el bucle, antes de `cliente.complete`: `if (!(await takeQuota(cliente.quotaName, tokens))) continue;`, con
+   `tokens` como estimación por arriba del prompt más `maxTokens`.
+3. Hoy `callOpenAiCompatible` convierte el 429 en un `Error` de texto y pierde la cabecera: los clientes tienen que
+   lanzar un error que lleve `response.headers.get('retry-after')`, y el `catch` del bucle llama a
+   `await blockQuota(cliente.quotaName, retryAfter)` solo para ese error, antes de pasar al siguiente.
+
 ## Archivos
 
 - `<estado>/quota/<nombre>.lock`: el `flock` de la cuota. Nunca se borra ni se sustituye (invariante 5).
