@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/r13-4-status-leves` (desde `origin/release/0.7`, `6d9248d`), PR a `release/0.7`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | 0.7: R13.4 (barrido de leves de `grun status`), hecha y revisada (1 leve, en R13.5), ficha `docs/tasks/R13.4.md`; retro decidida. P-hbeekq aceptada (regla en R13.6). Presupuesto de compactaciones: 1; compactaciones: 0. |
+| **Rama** | `claude/q119-orden-versiones` (desde `origin/release/0.7`, `8097929`). Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
+| **Fase / tarea** | 0.7: R13.1-R13.4 fusionadas en `release/0.7` (R13.4: PR #36, CI en verde). Sin tarea en curso: R13.5 (0.8 en el roadmap) sin empezar, espera Q-119. P-hbeekq aceptada (regla en R13.6). |
 | **Último punto estable** | En `main`: 0.6 (R12.5, PR #23 → `release/0.6` → PR #26, `bb11404`). |
-| **Siguiente paso** | Cuando el PR de R13.4 a `release/0.7` esté fusionado (con el CI en verde): R13.5 en rama nueva desde `origin/release/0.7`. Al empezar cada sesión, `gvsd inbox`. |
+| **Siguiente paso** | La persona contesta Q-119: a) cerrar 0.7 (PR `release/0.7` → `main`, con confirmación antes de fusionar) y R13.5 en `release/0.8`; b) R13.5 en 0.7 y cerrar después. Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (863 tests, 1 omitido, 2026-12-21, R13.4). |
 
 ## Autoría
