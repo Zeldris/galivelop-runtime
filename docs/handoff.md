@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/r13-5-doctor-leves` (desde `origin/release/0.8`, `59d373e`), PR a `release/0.8`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | R13.5 hecha y revisada (opus, sin hallazgos) ([ficha](tasks/R13.5.md)). Falta la fase 2 (retro) y el PR a `release/0.8`. Presupuesto de compactaciones: 1. |
-| **Último punto estable** | `d849b93` (merge de R13.5) en `claude/r13-5-doctor-leves`. |
-| **Siguiente paso** | `gw-opt-tokens` y `retro`, `reviewed.sh`, PR a `release/0.8` (se fusiona con CI verde). Después, R13.6. Al empezar cada sesión, `gvsd inbox`. |
+| **Fase / tarea** | R13.5 hecha, revisada (opus, sin hallazgos) y con la retro aprobada; PR a `release/0.8` ([ficha](tasks/R13.5.md)). Sin tarea en curso. |
+| **Último punto estable** | En `main`: 0.7 (PR #38). En `release/0.8`: R13.5, al fusionar su PR. |
+| **Siguiente paso** | Si el PR de R13.5 sigue abierto, fusionarlo con el CI verde. Después, R13.6 en rama nueva desde `origin/release/0.8`. Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (merge de R13.5, 2026-12-21). |
 
 ## Autoría
