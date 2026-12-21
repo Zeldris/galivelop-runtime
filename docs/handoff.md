@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/cierre-0-8` (cierre de 0.8, PR a `release/0.8`); después PR `release/0.8` → `main`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | 0.8 completa en `release/0.8`: R13.5 (PR #40), R13.6 (#41), R13.7 (#42) y R13.8 (#43). Presupuesto de compactaciones: 1. |
-| **Último punto estable** | En `main`: 0.7 (PR #38). En `release/0.8`: 0.8 entera. |
-| **Siguiente paso** | Preguntar a la persona antes de fusionar el PR `release/0.8` → `main`. Ya en `main`: `gvsd deliver` de P-6vq9c6. Después 0.9 (R13.9). La orden `grun` está instalada en `~/.local/bin` y ejecuta este checkout. Al empezar cada sesión, `gvsd inbox`. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.8, 2026-12-21). |
+| **Rama** | `claude/r13-9-registry` (desde `release/0.9`, creada de `main` en 52e905f), PR a `release/0.9`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
+| **Fase / tarea** | R13.9 hecha y fusionada en la rama (1dab9a9, revisión en `opus` sin hallazgos). Faltan `gw-opt-tokens`, `retro`, `reviewed.sh` y el PR. Presupuesto de compactaciones: 0. |
+| **Último punto estable** | En `main`: 0.8 (PR #45, con la confirmación de la persona). P-6vq9c6 entregada (52e905f). |
+| **Siguiente paso** | Fases previas al PR a `release/0.9`: `gw-opt-tokens`, `retro` (con la confirmación de la persona), `reviewed.sh`, PR. Al empezar cada sesión, `gvsd inbox`. |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.9, 2026-12-21). |
 
 ## Autoría
 
