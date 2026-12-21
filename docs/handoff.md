@@ -59,10 +59,9 @@ Sin Repo: `Desarrollos/scripts/abrir-opencode.sh` sigue con `OLLAMA_KEEP_ALIVE=-
 
 1. 2026-12-21 — R14.2: avisos del renombrado `gvrun` a 13 repos y respuesta en 7 Peticiones.
 2. 2026-12-21 — R13.8: `gvrun doctor` lee `gmod.machine/0` con `gmod detect --json` (P-6vq9c6); los límites siguen en el `ProfileLoader`.
-2. 2026-12-21 — R13.7: barrido de leves de `gvrun quota` (esquemas que rechazan lo que `gvrun` rechaza, `now` fijo con `wait>0`, un objeto JSON también ante excepción o Ctrl-C).
-3. 2026-12-21 — R13.6: `python3 -m gvrun install` escribe la orden `gvrun`; regla de AppImage en el README.
-4. 2026-12-21 — R13.3: barrido de leves de `gvrun hold` (señales en las ventanas de antes y después de la orden; tres tests que pasaban sin su arreglo).
-5. 2026-12-21 — R13.2: cliente TypeScript de referencia en `docs/protocol/gvrun.quota.1.md`, con test que lo ejecuta con `node` contra `gvrun quota`.
+3. 2026-12-21 — R13.7: barrido de leves de `gvrun quota` (esquemas que rechazan lo que `gvrun` rechaza, `now` fijo con `wait>0`, un objeto JSON también ante excepción o Ctrl-C).
+4. 2026-12-21 — R13.6: `python3 -m gvrun install` escribe la orden `gvrun`; regla de AppImage en el README.
+5. 2026-12-21 — R13.3: barrido de leves de `gvrun hold` (señales en las ventanas de antes y después de la orden; tres tests que pasaban sin su arreglo).
 
 ## Pendiente
 
