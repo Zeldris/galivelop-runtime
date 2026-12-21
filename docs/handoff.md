@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/r13-8-perfil-gmod` (desde `origin/release/0.8` tras el PR #42), PR a `release/0.8`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | R13.8 sin empezar: perfil de máquina de `gmod` en `grun` (P-6vq9c6, aceptada). Presupuesto de compactaciones: 1. |
+| **Fase / tarea** | R13.8 sin código: perfil de máquina de `gmod` en `grun` (P-6vq9c6, aceptada). Esperan respuesta Q-123 y Q-124. `gmod` v0.7.2 sigue en `gmod.machine/0` (H6 abierto), solo hardware, sin límites; no está en el `PATH`. Presupuesto de compactaciones: 1. |
 | **Último punto estable** | En `main`: 0.7 (PR #38). En `release/0.8`: R13.5 (PR #40), R13.6 (PR #41) y R13.7 (PR #42). |
-| **Siguiente paso** | R13.8 (leer P-6vq9c6 con `gvsd show`); con ella se cierra `0.8` y se pregunta antes de fusionar `release/0.8` en `main`. La orden `grun` está instalada en `~/.local/bin` y ejecuta este checkout. Al empezar cada sesión, `gvsd inbox`. |
+| **Siguiente paso** | Con Q-123 y Q-124 respondidas, hacer R13.8 (ficha `docs/tasks/R13.8.md`, test en rojo primero); con ella se cierra `0.8` y se pregunta antes de fusionar `release/0.8` en `main`. La orden `grun` está instalada en `~/.local/bin` y ejecuta este checkout. Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.7, 2026-12-21). |
 
 ## Autoría
