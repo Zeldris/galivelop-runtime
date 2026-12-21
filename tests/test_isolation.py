@@ -1,4 +1,4 @@
-"""The suite never reaches the real Ollama: GRUN_OLLAMA_URL points to a closed local port (tests/isolate.py)."""
+"""The suite never reaches the real Ollama: GVRUN_OLLAMA_URL points to a closed local port (tests/isolate.py)."""
 import os
 import shutil
 import socket
@@ -15,8 +15,8 @@ TESTS = Path(__file__).resolve().parent
 
 class IsolationTest(unittest.TestCase):
     def test_url_is_a_closed_local_port(self):
-        url = urllib.parse.urlsplit(os.environ.get("GRUN_OLLAMA_URL", ""))
-        self.assertEqual(url.hostname, "127.0.0.1", "GRUN_OLLAMA_URL is not the closed port of tests/isolate.py")
+        url = urllib.parse.urlsplit(os.environ.get("GVRUN_OLLAMA_URL", ""))
+        self.assertEqual(url.hostname, "127.0.0.1", "GVRUN_OLLAMA_URL is not the closed port of tests/isolate.py")
         with self.assertRaises(ConnectionRefusedError):
             socket.create_connection((url.hostname, url.port), timeout=2).close()
 
@@ -24,10 +24,10 @@ class IsolationTest(unittest.TestCase):
         self.assertEqual(shutil.which("gmod"), str(isolate.GMOD), "gmod is not the fake one of tests/isolate.py")
 
     def test_both_entry_points_load_it(self):
-        env = {k: v for k, v in os.environ.items() if k != "GRUN_OLLAMA_URL"}
-        env["GRUN_OLLAMA_URL"] = "http://127.0.0.1:11434"  # the real default must be overridden
+        env = {k: v for k, v in os.environ.items() if k != "GVRUN_OLLAMA_URL"}
+        env["GVRUN_OLLAMA_URL"] = "http://127.0.0.1:11434"  # the real default must be overridden
         env["PATH"] = os.pathsep.join(p for p in env["PATH"].split(os.pathsep) if p != isolate.GMOD_DIR)
-        probe = ("import os, shutil, sys, unittest; unittest.defaultTestLoader.%s; print(os.environ['GRUN_OLLAMA_URL']); "
+        probe = ("import os, shutil, sys, unittest; unittest.defaultTestLoader.%s; print(os.environ['GVRUN_OLLAMA_URL']); "
                  "print(shutil.which('gmod') == str(sys.modules['tests.isolate'].GMOD))")
         for cwd, call in ((TESTS.parent, "discover('tests', pattern='test_isolation.py')"),
                           (TESTS.parent, "loadTestsFromName('tests.test_paths')")):

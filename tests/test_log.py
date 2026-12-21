@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from grun import log
+from gvrun import log
 
 MODEL = "gen_ai.request.model"
 

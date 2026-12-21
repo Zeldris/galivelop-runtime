@@ -1,4 +1,4 @@
-"""R12.3: `grun status` (`grun.status/0`, docs/tasks/R12.3.md, DDD §9.2): text and JSON, the live records with their
+"""R12.3: `gvrun status` (`gvrun.status/0`, docs/tasks/R12.3.md, DDD §9.2): text and JSON, the live records with their
 queue counters, the gpu holder and waits, Ollama, the two warnings, and a pure read. Linux only."""
 import io
 import fcntl
@@ -9,26 +9,26 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
 
-from grun import doctor, fsutil, ollama, paths, registry, slots, status
+from gvrun import doctor, fsutil, ollama, paths, registry, slots, status
 from tests import jsonschema_lite as js
 from tests.fake_ollama import FakeOllama, closed_url, hanging_url
 from tests.test_machine_lock import ROOT
 from tests.test_registry import RegistryBase
 
-SCHEMA = json.loads((ROOT / "schemas" / "grun.status.0.json").read_text(encoding="utf-8"))
+SCHEMA = json.loads((ROOT / "schemas" / "gvrun.status.0.json").read_text(encoding="utf-8"))
 
 
 class StatusBase(RegistryBase):
     def setUp(self):
         super().setUp()
-        env = mock.patch.dict(os.environ, {"GRUN_OLLAMA_URL": closed_url()})
+        env = mock.patch.dict(os.environ, {"GVRUN_OLLAMA_URL": closed_url()})
         env.start()
         self.addCleanup(env.stop)
 
     def app(self, app, pid, port=None, data=None, start=None):
         if start is None:
             start = registry.pid_start(pid)
-        record = {"schema": "grun.app/0", "app": app, "pid": pid, "pidStart": start, "roles": ["server"],
+        record = {"schema": "gvrun.app/0", "app": app, "pid": pid, "pidStart": start, "roles": ["server"],
                   "port": port, "data": data, "version": "0", "since": "2026-01-01T00:00:00Z"}
         fsutil.write_json(paths.state_dir() / "apps" / ("%s-%d.json" % (app, pid)), record, mode=0o600)
 
@@ -76,7 +76,7 @@ class CollectTests(StatusBase):
         proc = self.holder()
         pid = self.live_pid()
         fsutil.write_json(paths.state_dir() / "waiting" / ("%d-gpu.json" % pid), {
-            "schema": "grun.wait/0", "app": "gvoice", "pid": pid, "pidStart": registry.pid_start(pid),
+            "schema": "gvrun.wait/0", "app": "gvoice", "pid": pid, "pidStart": registry.pid_start(pid),
             "resource": "gpu", "entry": 3, "since": "2026-01-01T00:00:00Z"}, mode=0o600)
         report = status.collect()
         self.assertEqual(js.errors(report, SCHEMA, SCHEMA), [])
@@ -112,7 +112,7 @@ class CollectTests(StatusBase):
         dead = self.dead_pid()
         self.app("gimg", dead, start=1)
         fsutil.write_json(paths.state_dir() / "waiting" / ("%d-gpu.json" % dead), {
-            "schema": "grun.wait/0", "app": "gimg", "pid": dead, "pidStart": 1, "resource": "gpu", "entry": 1,
+            "schema": "gvrun.wait/0", "app": "gimg", "pid": dead, "pidStart": 1, "resource": "gpu", "entry": 1,
             "since": "2026-01-01T00:00:00Z"}, mode=0o600)
         (paths.state_dir() / "apps" / "junk-1.json").write_text("[", encoding="utf-8")
         report = status.collect()
@@ -129,12 +129,12 @@ class CollectTests(StatusBase):
 
     def test_ollama_up_lists_loaded_models(self):
         with FakeOllama(models=[{"name": "llama3", "size": 5}]) as fake:
-            with mock.patch.dict(os.environ, {"GRUN_OLLAMA_URL": fake.url}):
+            with mock.patch.dict(os.environ, {"GVRUN_OLLAMA_URL": fake.url}):
                 o = status.collect()["ollama"]
         self.assertEqual((o["reachable"], o["loaded"]), (True, ["llama3"]))
 
     def test_a_non_local_ollama_url_is_not_asked(self):
-        with mock.patch.dict(os.environ, {"GRUN_OLLAMA_URL": "http://example.com:11434"}):
+        with mock.patch.dict(os.environ, {"GVRUN_OLLAMA_URL": "http://example.com:11434"}):
             with mock.patch.object(status.ollama, "_request") as request:
                 o = status.collect()["ollama"]
         self.assertFalse(o["reachable"])
@@ -145,7 +145,7 @@ class HostileTests(StatusBase):
     """Records that anyone can write: nothing raises, the JSON keeps the schema, the bad value goes or is null."""
 
     def good(self, **change):
-        record = {"schema": "grun.app/0", "app": "gimg", "pid": self.live_pid(), "pidStart": None, "roles": ["server"],
+        record = {"schema": "gvrun.app/0", "app": "gimg", "pid": self.live_pid(), "pidStart": None, "roles": ["server"],
                   "port": 8765, "data": None, "version": "0", "since": "2026-01-01T00:00:00Z"}
         record.update(change)
         return record
@@ -189,7 +189,7 @@ class HostileTests(StatusBase):
 
     def test_hostile_waits(self):
         pid = self.live_pid()
-        wait = {"schema": "grun.wait/0", "app": "a", "pid": pid, "pidStart": None, "resource": "gpu", "entry": 1,
+        wait = {"schema": "gvrun.wait/0", "app": "a", "pid": pid, "pidStart": None, "resource": "gpu", "entry": 1,
                 "since": "2026-01-01T00:00:00Z"}
         for i, change in enumerate([{"pid": 10 ** 20}, {"app": {"a": 1}}, {"entry": {"a": 1}}, {"entry": 10 ** 30},
                                     {"since": [1]}, {"resource": ["gpu"]}, {"pid": "x"}]):
@@ -231,14 +231,14 @@ class ResourceTests(StatusBase):
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
     def record(self, index, **extra):
-        return json.dumps(dict({"schema": "grun.slot/1", "app": "gimg", "pid": os.getpid(), "pidStart": None,
+        return json.dumps(dict({"schema": "gvrun.slot/1", "app": "gimg", "pid": os.getpid(), "pidStart": None,
                                 "entry": 4, "since": "2026-01-01T00:00:00Z", "resource": "cpu", "slot": index},
                                **extra)).encode("utf-8")
 
     def wait_for(self, resource):
         pid = self.live_pid()
         fsutil.write_json(paths.state_dir() / "waiting" / ("%d-%s.json" % (pid, resource)), {
-            "schema": "grun.wait/0", "app": "gvoice", "pid": pid, "pidStart": registry.pid_start(pid),
+            "schema": "gvrun.wait/0", "app": "gvoice", "pid": pid, "pidStart": registry.pid_start(pid),
             "resource": resource, "entry": 3, "since": "2026-01-01T00:00:00Z"}, mode=0o600)
         return pid
 
@@ -267,7 +267,7 @@ class ResourceTests(StatusBase):
         self.assertFalse((self.tmp / "state").exists())
 
     def test_known_resources_with_slots_holders_and_waits_in_the_fixed_order(self):
-        self.resources_json('{"schema": "grun.resources/0", "capacity": {"net": 1, "cpu": 2}}')
+        self.resources_json('{"schema": "gvrun.resources/0", "capacity": {"net": 1, "cpu": 2}}')
         pid = self.wait_for("cpu")
         with slots.hold("cpu", app="gimg", entry="e1"):
             before = self.tree()
@@ -289,7 +289,7 @@ class ResourceTests(StatusBase):
         self.assertIn("cpu: 1 de 2 plazas libres", status.render(report, "es"))
 
     def test_broken_resources_json_is_a_warning_and_gpu_is_still_shown(self):
-        self.resources_json('{"schema": "grun.resources/0", "capacity": {"cpu": 0}}')
+        self.resources_json('{"schema": "gvrun.resources/0", "capacity": {"cpu": 0}}')
         report = self.collect()
         self.assertEqual(list(report["resources"]), ["gpu"])
         self.assertEqual(report["resources"]["gpu"]["busy"], False)
@@ -363,7 +363,7 @@ class ResourceTests(StatusBase):
         self.assertIn("la plaza 1 de cpu sigue ocupada por encima de su capacidad 1", status.render(report, "es"))
 
     def test_a_busy_high_slot_does_not_change_the_free_count(self):
-        self.resources_json('{"schema": "grun.resources/0", "capacity": {"cpu": 2}}')
+        self.resources_json('{"schema": "gvrun.resources/0", "capacity": {"cpu": 2}}')
         self.lock_slot("cpu", 0, self.record(0))
         self.lock_slot("cpu", 5, self.record(5))
         report = self.collect()
@@ -442,7 +442,7 @@ class MainTests(StatusBase):
         self.app("gvoice", self.live_pid(), port=8765)
         code, en, _ = self.run_main("--lang", "en")
         self.assertEqual(code, 0)
-        self.assertIn("grun status", en)
+        self.assertIn("gvrun status", en)
         self.assertIn("gpu: free", en)
         self.assertIn("port 8765 is used by two live processes", en)
         self.assertIn("not reachable", en)
@@ -482,7 +482,7 @@ class OllamaWarningTests(StatusBase):
     MODELS = [{"name": "llama3", "size": 5}, {"name": "qwen", "size": 7}]
 
     def collect(self, url):
-        with mock.patch.dict(os.environ, {"GRUN_OLLAMA_URL": url}):
+        with mock.patch.dict(os.environ, {"GVRUN_OLLAMA_URL": url}):
             return status.collect()
 
     def ollama_warnings(self, report):
@@ -523,7 +523,7 @@ class OllamaWarningTests(StatusBase):
 
     def test_gpu_that_cannot_be_probed_is_no_warning(self):
         self.assert_control()
-        with FakeOllama(models=self.MODELS) as fake, mock.patch("grun.machine_lock.busy", return_value=None):
+        with FakeOllama(models=self.MODELS) as fake, mock.patch("gvrun.machine_lock.busy", return_value=None):
             report = self.collect(fake.url)
         self.assertIsNone(report["resources"]["gpu"]["busy"])
         self.assertEqual(self.ollama_warnings(report), [])
@@ -562,7 +562,7 @@ class OllamaWarningTests(StatusBase):
         self.assertEqual(js.errors(report, SCHEMA, SCHEMA), [])
 
     def test_ollama_down_is_no_warning(self):
-        self.assert_no_warning(os.environ["GRUN_OLLAMA_URL"], False)
+        self.assert_no_warning(os.environ["GVRUN_OLLAMA_URL"], False)
 
     def test_a_huge_answer_is_no_warning(self):
         body = json.dumps({"models": self.MODELS, "pad": "x" * (1024 * 1024)}).encode()
@@ -595,7 +595,7 @@ class OllamaWarningTests(StatusBase):
 
 
 class SweepTests(StatusBase):
-    """R13.4: the light findings on `grun status` (docs/tasks/R13.4.md)."""
+    """R13.4: the light findings on `gvrun status` (docs/tasks/R13.4.md)."""
 
     def app_with_queue(self, text=None):
         """A live application whose data folder has `text` as ``queue.json`` (``None``: no queue file)."""
@@ -629,7 +629,7 @@ class SweepTests(StatusBase):
     def test_credentials_in_the_ollama_url_are_not_shown(self):
         """A local one (checked and asked) and a non-local one (refused before asking): JSON and text."""
         for url in (closed_url().replace("http://", "http://user:s3cret@"), "http://user:s3cret@example.com:11434"):
-            with mock.patch.dict(os.environ, {"GRUN_OLLAMA_URL": url}):
+            with mock.patch.dict(os.environ, {"GVRUN_OLLAMA_URL": url}):
                 code, out, _ = self.run_main("--json")
                 _, text, _ = self.run_main("--lang", "en")
             self.assertEqual(code, 0)
@@ -656,9 +656,9 @@ class SweepTests(StatusBase):
             self.assertEqual(ollama.shown_url(url), shown, url)
 
     def test_another_error_of_slots_known_is_not_bad_resources(self):
-        with mock.patch.object(slots, "known", side_effect=status.GrunError("slots.unavailable", path="x",
+        with mock.patch.object(slots, "known", side_effect=status.GvrunError("slots.unavailable", path="x",
                                                                             reason="y")):
-            with self.assertRaises(status.GrunError) as cm:
+            with self.assertRaises(status.GvrunError) as cm:
                 status.resources()
         self.assertEqual(cm.exception.code, "slots.unavailable")
 

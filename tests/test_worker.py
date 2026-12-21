@@ -11,9 +11,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from grun import limits, log, machine_lock, ollama, paths, queue, worker
-from grun.engine import Cancelled, EngineError, EngineTimeout
-from grun.errors import GrunError
+from gvrun import limits, log, machine_lock, ollama, paths, queue, worker
+from gvrun.engine import Cancelled, EngineError, EngineTimeout
+from gvrun.errors import GvrunError
 from tests import isolate
 from tests.fake_ollama import FakeOllama
 
@@ -32,8 +32,8 @@ HOLD_SH = (  # a probe: a shared lock for a while
     "time.sleep(float(sys.argv[2]))\n")
 SIGTERM_WORKER = (  # a worker whose engine sleeps; a finally block leaves a mark
     "import sys, time\n"
-    "from grun import queue\n"
-    "from grun.worker import Worker\n"
+    "from gvrun import queue\n"
+    "from gvrun.worker import Worker\n"
     "data, marker = sys.argv[1], sys.argv[2]\n"
     "class E:\n"
     "    def run(self, job, on_progress, should_cancel, pass_fds):\n"
@@ -90,7 +90,7 @@ class WorkerBase(unittest.TestCase):
         self.meminfo = self.tmp / "meminfo"
         self.set_memory(MEM_OK)
         env = mock.patch.dict(os.environ, {"GALIVELOP_STATE_HOME": str(self.tmp / "state"), "GVOICE_STATE_HOME": "",
-                                           "GRUN_MEMINFO": str(self.meminfo)})
+                                           "GVRUN_MEMINFO": str(self.meminfo)})
         env.start()
         self.addCleanup(env.stop)
         self.q = queue.Queue(self.data)
@@ -185,7 +185,7 @@ class CancelWhileWaitingTests(WorkerBase):  # invariant 4
     def test_ollama_that_does_not_unload(self):
         self.add()
         with FakeOllama([{"name": "m", "size": 9}], unloads=False, on_ps=lambda n: self.q.cancel(1)) as fake:
-            os.environ["GRUN_OLLAMA_URL"] = fake.url
+            os.environ["GVRUN_OLLAMA_URL"] = fake.url
             self.make(profile={"timeoutS": 60}).run_once()
         self.assert_cancelled_clean()
 
@@ -229,25 +229,25 @@ class AttemptAlreadyMadeTests(WorkerBase):  # invariant 9
 
 class OllamaClientTests(WorkerBase):  # invariant 11
     def test_setup_keeps_the_closed_port(self):
-        self.assertEqual(os.environ["GRUN_OLLAMA_URL"], isolate.URL)
+        self.assertEqual(os.environ["GVRUN_OLLAMA_URL"], isolate.URL)
 
     def test_non_local_url_fails_the_entry(self):
         self.add()
-        os.environ["GRUN_OLLAMA_URL"] = "http://example.com:11434"
+        os.environ["GVRUN_OLLAMA_URL"] = "http://example.com:11434"
         self.make(profile={"timeoutS": 60}).run_once()
         self.assertEqual((self.entry()["state"], self.code()), ("failed", "net.non_local_host"))
         self.assertEqual(self.engine.calls, [])
 
     def test_bad_scheme_fails_the_entry(self):
         self.add()
-        os.environ["GRUN_OLLAMA_URL"] = "ftp://localhost"
+        os.environ["GVRUN_OLLAMA_URL"] = "ftp://localhost"
         self.make(profile={"timeoutS": 60}).run_once()
         self.assertEqual((self.entry()["state"], self.code()), ("failed", "engine.ollama_url"))
 
 
 class EvictModesTests(WorkerBase):
     def run_with(self, fake, mode):
-        os.environ["GRUN_OLLAMA_URL"] = fake.url
+        os.environ["GVRUN_OLLAMA_URL"] = fake.url
         self.add()
         self.make(profile={"timeoutS": 60, "engine": {"ollama": mode}} if mode else {"timeoutS": 60}).run_once()
 
@@ -275,7 +275,7 @@ class EvictModesTests(WorkerBase):
         self.assertNotIn("OllamaEvicted", self.names())
 
     def test_ollama_off_goes_on(self):
-        os.environ["GRUN_OLLAMA_URL"] = "http://127.0.0.1:9"  # the discard port: connection refused
+        os.environ["GVRUN_OLLAMA_URL"] = "http://127.0.0.1:9"  # the discard port: connection refused
         self.add()
         self.make(profile={"timeoutS": 60}).run_once()
         self.assertEqual(self.entry()["state"], "done")
@@ -348,7 +348,7 @@ class MemoryTests(WorkerBase):
         self.assertNotIn("MemoryWaited", self.names())
 
     def test_unreadable_memory_passes(self):
-        os.environ["GRUN_MEMINFO"] = str(self.tmp / "nothing")
+        os.environ["GVRUN_MEMINFO"] = str(self.tmp / "nothing")
         self.add()
         self.make(profile=dict(PROFILE, minFreeMemoryMb=5000)).run_once()
         self.assertEqual(self.entry()["state"], "done")
@@ -404,16 +404,16 @@ class ErrorMappingTests(WorkerBase):
         self.assertEqual((entry["state"], entry["error"]["code"]), ("failed", "worker.unexpected"))
         self.assertEqual(entry["error"]["params"], {"message": "ValueError: bad value"})
 
-    def test_grun_error_from_the_engine(self):
-        entry = self.failing(GrunError("limit.memory", free=1, min=2))
+    def test_gvrun_error_from_the_engine(self):
+        entry = self.failing(GvrunError("limit.memory", free=1, min=2))
         self.assertEqual((entry["error"]["code"], entry["error"]["params"]), ("limit.memory", {"free": 1, "min": 2}))
 
-    def test_grun_error_of_the_profile_closes_the_entry_without_the_lock(self):
+    def test_gvrun_error_of_the_profile_closes_the_entry_without_the_lock(self):
         self.add()
         errors = [{"path": "timeoutS", "code": "machine.field", "params": {"field": "timeoutS", "expected": "x"}}]
 
         def load():
-            raise GrunError("machine.invalid", path="p.json", errors=errors)
+            raise GvrunError("machine.invalid", path="p.json", errors=errors)
 
         w = worker.Worker(self.q, FakeEngine(), app="a", load_profile=load, lang="en")
         w.run_once()
@@ -463,7 +463,7 @@ class ErrorMappingTests(WorkerBase):
         def finish(*a, **kw):
             calls.append(a)
             if len(calls) == 1:
-                raise GrunError("queue.corrupt", path="q")
+                raise GvrunError("queue.corrupt", path="q")
             return real(*a, **kw)
 
         with mock.patch.object(self.q, "finish", finish):
@@ -480,7 +480,7 @@ class WorkerLockTests(WorkerBase):
         self.hold(self.lock_path())
         self.add()
         w = self.make()
-        with self.assertRaises(GrunError) as cm:
+        with self.assertRaises(GvrunError) as cm:
             w.run()
         self.assertEqual(cm.exception.code, "worker.already_running")
         self.assertEqual(cm.exception.params["path"], str(self.lock_path()))
@@ -491,7 +491,7 @@ class WorkerLockTests(WorkerBase):
         self.add()
         w = self.make()
         with mock.patch("fcntl.flock", side_effect=OSError(errno.ENOLCK, "no locks")):
-            with self.assertRaises(GrunError) as cm:
+            with self.assertRaises(GvrunError) as cm:
                 w.run()
         self.assertEqual(cm.exception.code, "worker.lock_failed")
         self.assertEqual(cm.exception.params["path"], str(self.lock_path()))
@@ -504,14 +504,14 @@ class WorkerLockTests(WorkerBase):
         self.add()
         w = self.make()
         with mock.patch("os.open", side_effect=PermissionError(errno.EACCES, "denied")):
-            with self.assertRaises(GrunError) as cm:
+            with self.assertRaises(GvrunError) as cm:
                 w.run()
         self.assertEqual((cm.exception.code, cm.exception.params["reason"]), ("worker.lock_failed", "EACCES"))
         self.assertIn("EACCES", cm.exception.message("es"))
 
     def test_a_busy_lock_carries_no_reason(self):
         self.hold(self.lock_path())
-        with self.assertRaises(GrunError) as cm:
+        with self.assertRaises(GvrunError) as cm:
             self.make().run()
         self.assertNotIn("reason", cm.exception.params)
 
@@ -535,7 +535,7 @@ class WorkerLockTests(WorkerBase):
 
     def test_released_when_run_fails_early(self):
         err = self.stderr()
-        with mock.patch.object(self.q, "recover_orphans", side_effect=GrunError("queue.corrupt", path="q")):
+        with mock.patch.object(self.q, "recover_orphans", side_effect=GvrunError("queue.corrupt", path="q")):
             self.assertEqual(self.make().run(), 0)
         self.assertIn("unexpected worker error", err.getvalue())
         self.assertFalse(self.q.worker_alive())
@@ -603,7 +603,7 @@ class ProgressTests(WorkerBase):
         def fn(job, on_progress, should_cancel, fds):
             on_progress({"step": 1, "steps": 3, "etaS": 2.5, "preview": "/tmp/p.png"})
             seen["entry"] = self.entry()
-            with self.assertRaises(GrunError) as cm:
+            with self.assertRaises(GvrunError) as cm:
                 self.q.set_progress(1, {"step": 9, "steps": 3, "etaS": None})
             seen["code"] = cm.exception.code
             on_progress({"step": 9, "steps": 3, "etaS": None})
@@ -650,7 +650,7 @@ class EventsTests(WorkerBase):
         self.assertEqual((events[2]["state"], events[2]["errorCode"]), ("done", None))
         summary = lines[-1]
         self.assertEqual({k: summary[k] for k in ("schema", "app", "entry", "state", "errorCode")},
-                         {"schema": "grun.run/1", "app": "testapp", "entry": 1, "state": "done", "errorCode": None})
+                         {"schema": "gvrun.run/1", "app": "testapp", "entry": 1, "state": "done", "errorCode": None})
         for key in ("lockWaitMs", "memoryWaitMs", "runMs"):
             self.assertIsInstance(summary[key], int)
 
@@ -706,7 +706,7 @@ class EventsTests(WorkerBase):
 
 class RegistryTests(WorkerBase):  # R12.3: the worker registers itself while it runs
     def test_run_registers_the_worker_with_its_data_folder_and_leaves(self):
-        from grun import registry
+        from gvrun import registry
         seen = []
         self.add()
         w = self.make(FakeEngine(lambda *a: seen.extend(r["record"] for r in registry.records()) or "ok"))
@@ -717,7 +717,7 @@ class RegistryTests(WorkerBase):  # R12.3: the worker registers itself while it 
         self.assertEqual(registry.records(), [])
 
     def test_a_registry_that_cannot_be_written_changes_nothing(self):
-        from grun import registry
+        from gvrun import registry
         state = Path(os.environ["GALIVELOP_STATE_HOME"])
         state.mkdir(parents=True)
         (state / "apps").write_text("not a folder", encoding="utf-8")

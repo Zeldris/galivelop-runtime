@@ -12,8 +12,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from grun import machine_lock, paths
-from grun.errors import GrunError
+from gvrun import machine_lock, paths
+from gvrun.errors import GvrunError
 
 ROOT = Path(__file__).resolve().parent.parent
 HOLDER = (  # takes the lock without writing a holder record (like flock(1))
@@ -22,20 +22,20 @@ HOLDER = (  # takes the lock without writing a holder record (like flock(1))
     "fcntl.flock(fd, fcntl.LOCK_EX)\n"
     "print('held', flush=True)\n"
     "time.sleep(60)\n")
-HOLD_AND_SLEEP = (  # takes it through grun
-    "from grun import machine_lock\n"
+HOLD_AND_SLEEP = (  # takes it through gvrun
+    "from gvrun import machine_lock\n"
     "with machine_lock.hold(app='a', entry='e'):\n"
     "    print('held', flush=True)\n"
     "    import time; time.sleep(60)\n")
 HOLD_STAMPS = (  # invariant 1: records when it held the lock
     "import sys, time\n"
-    "from grun import machine_lock\n"
+    "from gvrun import machine_lock\n"
     "with machine_lock.hold(poll_s=0.01):\n"
     "    t0 = time.monotonic(); time.sleep(0.15); t1 = time.monotonic()\n"
     "print(t0, t1)\n")
 HOLD_SPAWN_CHILD = (  # invariant 3: the child inherits the lock, the parent dies
     "import subprocess, sys\n"
-    "from grun import machine_lock\n"
+    "from gvrun import machine_lock\n"
     "with machine_lock.hold():\n"
     "    child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'],\n"
     "                             pass_fds=machine_lock.held_fds(), start_new_session=True)\n"
@@ -136,7 +136,7 @@ class HoldTests(LockBase):
         blocker = self.tmp / "file"
         blocker.write_text("x")
         with mock.patch.dict(os.environ, {"GALIVELOP_STATE_HOME": str(blocker / "sub")}):
-            with self.assertRaises(GrunError) as cm:
+            with self.assertRaises(GvrunError) as cm:
                 with machine_lock.hold():
                     self.fail("must not get the lock")
         self.assertEqual(cm.exception.code, "machine_lock.unavailable")
@@ -273,7 +273,7 @@ class HoldTests(LockBase):
         machine_lock_file = paths.machine_lock_path()
         machine_lock_file.parent.mkdir(parents=True, exist_ok=True)
         machine_lock_file.write_text("")
-        with mock.patch("grun.machine_lock.os.open", side_effect=PermissionError(13, "denied")):
+        with mock.patch("gvrun.machine_lock.os.open", side_effect=PermissionError(13, "denied")):
             self.assertIsNone(machine_lock.busy())
             self.assertIsNone(machine_lock.holder())
 
@@ -281,7 +281,7 @@ class HoldTests(LockBase):
         machine_lock_file = paths.machine_lock_path()
         machine_lock_file.parent.mkdir(parents=True, exist_ok=True)
         machine_lock_file.write_text("")
-        with mock.patch("grun.machine_lock.fcntl.flock", side_effect=OSError(37, "no locks")):
+        with mock.patch("gvrun.machine_lock.fcntl.flock", side_effect=OSError(37, "no locks")):
             self.assertIsNone(machine_lock.busy())
 
     def test_held_fds(self):
@@ -297,7 +297,7 @@ class HolderTests(LockBase):
     def test_record_while_held(self):
         with machine_lock.hold(app="galivelop-voice", entry="job-1"):
             rec = machine_lock.holder()
-            self.assertEqual(rec["schema"], "grun.lock/1")
+            self.assertEqual(rec["schema"], "gvrun.lock/1")
             self.assertEqual(rec["app"], "galivelop-voice")
             self.assertEqual(rec["entry"], "job-1")
             self.assertEqual(rec["pid"], os.getpid())
@@ -383,9 +383,9 @@ class NeverDeletedTests(unittest.TestCase):
         self.assertFalse(lock_deletions("import os\nos.unlink(tmp_path)\n"))
 
     def test_no_module_deletes_a_lock(self):
-        # Invariant 5: no module of grun deletes or replaces a lock file.
+        # Invariant 5: no module of gvrun deletes or replaces a lock file.
         found = []
-        for py in sorted((ROOT / "grun").glob("*.py")):
+        for py in sorted((ROOT / "gvrun").glob("*.py")):
             found += lock_deletions(py.read_text(encoding="utf-8"), py.name)
         self.assertEqual(found, [])
 

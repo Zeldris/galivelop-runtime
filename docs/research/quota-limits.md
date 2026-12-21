@@ -67,7 +67,7 @@ Leídas otra vez, con la frase literal de cada dato:
 - **Cerebras:** fila de la tabla del nivel gratuito «`gpt-oss-120b` | 5 | 30K | 90K | 1M | 1M» (RPM, TPM no cacheados, TPM totales, TPH y TPD); «your capacity replenishes continuously rather than resetting at fixed intervals»; «Rate limits apply at the organization level, not the user level, and vary based on the model». El nivel gratuito es un crédito de 5 $ que caduca a los 30 días, y «Hourly and daily restrictions don't apply to Developer (Pay as You Go) tier users». La tabla usa el TPM **no cacheado** (30 000): WMF no usa caché de prompts y es el más estricto.
 - **Cloudflare:** «10,000 Neurons per day at no charge», «All limits reset daily at 00:00 UTC.», «204805 neurons per M output tokens» para `@cf/meta/llama-3.3-70b-instruct-fp8-fast` (pricing, modificada el 2026-12-14). 10 000 / 204 805 × 10⁶ = 48 826 tokens al día, por abajo. Los 300 RPM son el valor por defecto «unless the model requires the Workers Paid plan», y la página no dice si este modelo lo requiere (no aparece en la lista de los de pago): **no entran en la tabla**, porque son una deducción.
 
-Valores para `grun/quota_table.py`:
+Valores para `gvrun/quota_table.py`:
 
 | Nombre | Unidad | Ventana | `max` | `reset` |
 |---|---|---|---|---|

@@ -1,5 +1,5 @@
-"""R12.2: `grun hold gpu -- <orden>` (D-22, docs/tasks/R12.2.md): it takes `gpu`, runs the order as a child that
-inherits the lock, and never eats its exit code (invariant 18). R12.4: `grun hold <recurso>[,<recurso>...]`
+"""R12.2: `gvrun hold gpu -- <orden>` (D-22, docs/tasks/R12.2.md): it takes `gpu`, runs the order as a child that
+inherits the lock, and never eats its exit code (invariant 18). R12.4: `gvrun hold <recurso>[,<recurso>...]`
 (docs/tasks/R12.4.md, point 4): every known resource, one --timeout for all, the slots inherited (invariant 3)."""
 import contextlib
 import errno
@@ -17,13 +17,13 @@ import time
 import unittest
 from unittest import mock
 
-from grun import hold, machine_lock, paths, slots
+from gvrun import hold, machine_lock, paths, slots
 from tests.fake_ollama import FakeOllama
 from tests.test_machine_lock import ROOT, LockBase
 
 PY = sys.executable
 # The order prints whether the machine lock is busy (seen from a new descriptor) and the holder record.
-SHOW_LOCK = ("import json; from grun import machine_lock as m; "
+SHOW_LOCK = ("import json; from gvrun import machine_lock as m; "
              "print(json.dumps({'busy': m.busy(), 'holder': m.holder()}), flush=True)")
 
 
@@ -32,14 +32,14 @@ class HoldBase(LockBase):
         return dict(os.environ, **dict({"PYTHONPATH": str(ROOT), "LC_ALL": "C", "GALIVELOP_LANG": "en"}, **extra))
 
     def run_hold(self, *args, env=None, timeout=30):
-        """`grun hold` in its own session, killed by group in the cleanup."""
-        argv = [PY, "-m", "grun", "hold", *args]
+        """`gvrun hold` in its own session, killed by group in the cleanup."""
+        argv = [PY, "-m", "gvrun", "hold", *args]
         code, out, err = self.run_session(*argv, env=env, timeout=timeout)
         return subprocess.CompletedProcess(argv, code, out, err)
 
     def start_hold(self, *args, env=None):
-        """`grun hold` in its own session (signals from the test come from `kill`, not from a terminal)."""
-        proc = subprocess.Popen([PY, "-m", "grun", "hold", *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        """`gvrun hold` in its own session (signals from the test come from `kill`, not from a terminal)."""
+        proc = subprocess.Popen([PY, "-m", "gvrun", "hold", *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                 text=True, cwd=str(ROOT), env=env or self.env(), start_new_session=True)
         self.addCleanup(self._reap, proc)
         return proc
@@ -106,14 +106,14 @@ class HoldBase(LockBase):
 
 
 class ExitCodeTests(HoldBase):
-    """Invariant 18: the code of the order, never one of grun's."""
+    """Invariant 18: the code of the order, never one of gvrun's."""
 
     def test_zero_and_three_pass_through(self):
         self.assertEqual(self.run_hold("gpu", "--", PY, "-c", "pass").returncode, 0)
         self.assertEqual(self.run_hold("gpu", "--", PY, "-c", "raise SystemExit(3)").returncode, 3)
 
     def test_an_order_killed_by_a_signal_gives_128_plus_n(self):
-        # As a command, grun hold dies by the same signal (the shell shows 128+N and knows it was a signal).
+        # As a command, gvrun hold dies by the same signal (the shell shows 128+N and knows it was a signal).
         res = self.run_hold("gpu", "--", PY, "-c", "import os, signal; os.kill(os.getpid(), signal.SIGTERM)")
         self.assertEqual(res.returncode, -signal.SIGTERM, res.stderr)
         self.assertIs(machine_lock.busy(), False)
@@ -136,7 +136,7 @@ class LockTests(HoldBase):
         seen = json.loads(res.stdout)
         self.assertIs(seen["busy"], True)
         self.assertEqual(seen["holder"]["app"], "wmf")
-        self.assertEqual(seen["holder"]["schema"], "grun.lock/1")
+        self.assertEqual(seen["holder"]["schema"], "gvrun.lock/1")
         self.assertIsNone(seen["holder"]["entry"])
 
     def test_after_the_order_gpu_is_free_and_the_record_empty(self):
@@ -144,8 +144,8 @@ class LockTests(HoldBase):
         self.assertIs(machine_lock.busy(), False)
         self.assertEqual(paths.machine_lock_path().read_bytes(), b"")
 
-    def test_killing_grun_hold_leaves_gpu_with_the_order(self):
-        # Invariant 3: the order inherited the descriptor, so the lock outlives a `kill -9` of grun hold.
+    def test_killing_gvrun_hold_leaves_gpu_with_the_order(self):
+        # Invariant 3: the order inherited the descriptor, so the lock outlives a `kill -9` of gvrun hold.
         proc = self.start_hold("gpu", "--", PY, "-c",
                                "import time; open(%r, 'w').close(); time.sleep(60)" % str(self.marker()))
         self.wait_for(self.marker().exists)
@@ -153,7 +153,7 @@ class LockTests(HoldBase):
         proc.wait(timeout=10)
         time.sleep(0.1)
         self.assertIs(machine_lock.busy(), True)
-        os.killpg(proc.pid, signal.SIGKILL)  # the order, left in the session of grun hold
+        os.killpg(proc.pid, signal.SIGKILL)  # the order, left in the session of gvrun hold
         self.wait_for(lambda: machine_lock.busy() is False)
 
 
@@ -209,7 +209,7 @@ class WaitTests(HoldBase):
 
 
 class SignalTests(HoldBase):
-    def test_sigterm_is_forwarded_and_grun_returns_the_code_of_the_order(self):
+    def test_sigterm_is_forwarded_and_gvrun_returns_the_code_of_the_order(self):
         code = ("import signal, sys, time\n"
                 "signal.signal(signal.SIGTERM, lambda *a: (open(%r, 'w').close(), sys.exit(7)))\n"
                 "open(%r, 'w').close()\n"
@@ -221,38 +221,38 @@ class SignalTests(HoldBase):
         self.assertEqual(proc.returncode, 7)
         self.assertTrue(self.marker("term").exists())
 
-    def test_the_order_starts_with_the_mask_grun_hold_started_with(self):
-        # grun hold blocks the signals it forwards; the order gets the mask from before (here SIGUSR1 only).
+    def test_the_order_starts_with_the_mask_gvrun_hold_started_with(self):
+        # gvrun hold blocks the signals it forwards; the order gets the mask from before (here SIGUSR1 only).
         show = "import signal; print(sorted(int(s) for s in signal.pthread_sigmask(0, [])))"
         start = ("import os, signal, sys; signal.pthread_sigmask(signal.SIG_BLOCK, [signal.SIGUSR1]); "
-                 "os.execv(sys.executable, [sys.executable, '-m', 'grun', 'hold', 'gpu', '--', sys.executable, '-c', %r])"
+                 "os.execv(sys.executable, [sys.executable, '-m', 'gvrun', 'hold', 'gpu', '--', sys.executable, '-c', %r])"
                  % show)
         _, out, err = self.run_session(PY, "-c", start)
         self.assertEqual(out, "[%d]\n" % signal.SIGUSR1, err)
 
 
 class UsageTests(HoldBase):
-    def assertGrunFailure(self, res, text):
-        self.assertEqual(res.returncode, hold.EXIT_GRUN, res.stderr)
-        self.assertEqual(hold.EXIT_GRUN, 125)
+    def assertGvrunFailure(self, res, text):
+        self.assertEqual(res.returncode, hold.EXIT_GVRUN, res.stderr)
+        self.assertEqual(hold.EXIT_GVRUN, 125)
         self.assertIn(text, res.stderr)
 
     def test_an_unknown_resource_is_125(self):
         res = self.run_hold("nope", "--", "true")
-        self.assertGrunFailure(res, 'unknown resource "nope"')
+        self.assertGvrunFailure(res, 'unknown resource "nope"')
         self.assertIn("known: gpu, cpu", res.stderr)
 
     def test_no_order_is_125(self):
-        self.assertGrunFailure(self.run_hold("gpu"), "--")
-        self.assertGrunFailure(self.run_hold("gpu", "--"), "--")
+        self.assertGvrunFailure(self.run_hold("gpu"), "--")
+        self.assertGvrunFailure(self.run_hold("gpu", "--"), "--")
 
     def test_a_bad_timeout_is_125(self):
         for value in ("-1", "abc", "nan", "inf", "0,5"):
             with self.subTest(value=value):
-                self.assertGrunFailure(self.run_hold("gpu", "--timeout", value, "--", "true"), value)
+                self.assertGvrunFailure(self.run_hold("gpu", "--timeout", value, "--", "true"), value)
 
     def test_a_bad_option_is_125(self):
-        self.assertGrunFailure(self.run_hold("gpu", "--nope", "--", "true"), "--nope")
+        self.assertGvrunFailure(self.run_hold("gpu", "--nope", "--", "true"), "--nope")
 
     def test_an_order_that_is_not_found_is_127(self):
         res = self.run_hold("gpu", "--", str(self.tmp / "missing"))
@@ -278,8 +278,8 @@ class UsageTests(HoldBase):
     def test_help_is_0_on_stdout(self):
         res = self.run_hold("--help")
         self.assertEqual(res.returncode, 0)
-        self.assertIn("grun hold <resource>[,<resource>...]", res.stdout)
-        self.assertIn("grun hold gpu", res.stdout)
+        self.assertIn("gvrun hold <resource>[,<resource>...]", res.stdout)
+        self.assertIn("gvrun hold gpu", res.stdout)
 
     def test_spanish_messages(self):
         res = self.run_hold("nope", "--", "true", env=self.env(GALIVELOP_LANG="es"))
@@ -303,7 +303,7 @@ class EvictTests(HoldBase):
     def fake(self, **kwargs):
         fake = FakeOllama(models=[{"name": "llama3", "size": 100}], **kwargs).__enter__()
         self.addCleanup(fake.__exit__, None, None, None)
-        env = mock.patch.dict(os.environ, {"GRUN_OLLAMA_URL": fake.url, "GALIVELOP_LANG": "en"})
+        env = mock.patch.dict(os.environ, {"GVRUN_OLLAMA_URL": fake.url, "GALIVELOP_LANG": "en"})
         env.start()
         self.addCleanup(env.stop)
         return fake
@@ -315,7 +315,7 @@ class EvictTests(HoldBase):
         code = ("import sys, urllib.request as u; o = u.build_opener(u.ProxyHandler({})); "
                 "sys.exit(0 if b'llama3' not in o.open(%r).read() else 4)")
         self.assertEqual(self.main("gpu", "--evict-ollama", "--", PY, "-c",
-                                   code % (os.environ["GRUN_OLLAMA_URL"] + "/api/ps")), 0)
+                                   code % (os.environ["GVRUN_OLLAMA_URL"] + "/api/ps")), 0)
         self.assertTrue(any(body and body.get("keep_alive") == 0 for _, _, body in fake.requests))
 
     def test_models_that_stay_give_125_without_running(self):
@@ -332,7 +332,7 @@ class EvictTests(HoldBase):
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
         sock.close()  # nothing listens there now
-        with mock.patch.dict(os.environ, {"GRUN_OLLAMA_URL": "http://127.0.0.1:%d" % port}):
+        with mock.patch.dict(os.environ, {"GVRUN_OLLAMA_URL": "http://127.0.0.1:%d" % port}):
             self.assertEqual(self.main("gpu", "--evict-ollama", "--", "true"), 0)
 
     def test_with_gpu_anywhere_in_the_list_it_unloads(self):
@@ -383,11 +383,11 @@ class InProcess(HoldBase):
 
 
 class DescriptorTests(HoldBase):
-    def test_the_order_keeps_the_descriptors_grun_hold_inherited(self):
+    def test_the_order_keeps_the_descriptors_gvrun_hold_inherited(self):
         # Revisión, punto 2: pass_fds forced close_fds, so `3>file`, `<(...)`, a make jobserver were lost.
         out_file = self.tmp / "fd9"  # not 3: os.open may give 3, and dup2 onto itself keeps it non-inheritable
         start = ("import os, sys; fd = os.open(%r, os.O_WRONLY | os.O_CREAT, 0o600); os.dup2(fd, 9); "
-                 "os.execv(sys.executable, [sys.executable, '-m', 'grun', 'hold', 'gpu', '--', sys.executable, "
+                 "os.execv(sys.executable, [sys.executable, '-m', 'gvrun', 'hold', 'gpu', '--', sys.executable, "
                  "'-c', 'import os; os.write(9, b\"via fd 9\")'])" % str(out_file))
         code, _, err = self.run_session(PY, "-c", start)
         self.assertEqual(code, 0, err)
@@ -409,7 +409,7 @@ class SigchldTests(HoldBase):
     def test_an_inherited_ignored_sigchld_does_not_eat_the_code(self):
         # With SIGCHLD ignored the kernel reaps the order and Popen.poll() sees ECHILD (it gave 0).
         start = ("import os, signal, sys; signal.signal(signal.SIGCHLD, signal.SIG_IGN); "
-                 "os.execv(sys.executable, [sys.executable, '-m', 'grun', 'hold', 'gpu', '--', sys.executable, "
+                 "os.execv(sys.executable, [sys.executable, '-m', 'gvrun', 'hold', 'gpu', '--', sys.executable, "
                  "'-c', 'raise SystemExit(3)'])")
         code, _, err = self.run_session(PY, "-c", start)
         self.assertEqual(code, 3, err)
@@ -424,16 +424,16 @@ class SigchldTests(HoldBase):
 
 
 class DieBySignalTests(HoldBase):
-    """As a command, a signal that killed the order or cancelled the wait kills grun hold too (as GNU timeout)."""
+    """As a command, a signal that killed the order or cancelled the wait kills gvrun hold too (as GNU timeout)."""
 
     def test_ctrl_c_stops_a_bash_loop(self):
         # Ctrl-C as the terminal does it: SIGINT to the whole group. bash stops the loop only if its child died by
-        # SIGINT; with grun hold exiting 130 it took the signal as handled by the order and went on.
+        # SIGINT; with gvrun hold exiting 130 it took the signal as handled by the order and went on.
         order = ("import os, sys, time\n"
                  "if os.path.exists(%r): sys.exit(0)\n"
                  "open(%r, 'w').close()\n"
                  "time.sleep(30)\n" % (str(self.marker()), str(self.marker())))
-        proc = subprocess.Popen(["bash", "-c", 'for i in 1 2; do "$@"; done; echo looped', "_", PY, "-m", "grun",
+        proc = subprocess.Popen(["bash", "-c", 'for i in 1 2; do "$@"; done; echo looped', "_", PY, "-m", "gvrun",
                                  "hold", "gpu", "--", PY, "-c", order], stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE, text=True, cwd=str(ROOT), env=self.env(),
                                 start_new_session=True)
@@ -444,10 +444,10 @@ class DieBySignalTests(HoldBase):
         self.assertEqual(out, "", err)
         self.assertEqual(proc.returncode, -signal.SIGINT, err)
 
-    def test_an_order_killed_by_sigint_sigquit_or_sighup_kills_grun_hold_by_it(self):
+    def test_an_order_killed_by_sigint_sigquit_or_sighup_kills_gvrun_hold_by_it(self):
         for sig in (signal.SIGINT, signal.SIGQUIT, signal.SIGHUP):
             with self.subTest(sig=sig.name):
-                code, _, err = self.run_session(PY, "-m", "grun", "hold", "gpu", "--", PY, "-c",
+                code, _, err = self.run_session(PY, "-m", "gvrun", "hold", "gpu", "--", PY, "-c",
                                                 "import os, resource, signal; signal.signal(%d, signal.SIG_DFL); "
                                                 "resource.setrlimit(resource.RLIMIT_CORE, (0, 0)); "
                                                 "os.kill(os.getpid(), %d)" % (sig, sig))
@@ -456,12 +456,12 @@ class DieBySignalTests(HoldBase):
                 self.assertIs(machine_lock.busy(), False)
 
     def test_an_order_killed_by_another_signal_gives_128_plus_n_without_dying(self):
-        code, _, err = self.run_session(PY, "-m", "grun", "hold", "gpu", "--", PY, "-c",
+        code, _, err = self.run_session(PY, "-m", "gvrun", "hold", "gpu", "--", PY, "-c",
                                         "import os, signal; os.kill(os.getpid(), signal.SIGUSR1)")
         self.assertEqual(code, 128 + signal.SIGUSR1, err)
 
     def test_an_order_that_exits_with_130_is_not_a_signal(self):
-        code, _, err = self.run_session(PY, "-m", "grun", "hold", "gpu", "--", PY, "-c", "raise SystemExit(130)")
+        code, _, err = self.run_session(PY, "-m", "gvrun", "hold", "gpu", "--", PY, "-c", "raise SystemExit(130)")
         self.assertEqual(code, 130, err)
 
 
@@ -475,7 +475,7 @@ class InProcessSignalTests(InProcess):
         got = self.catch(signal.SIGTERM)
         old = signal.pthread_sigmask(signal.SIG_BLOCK, [signal.SIGTERM])
         self.addCleanup(signal.pthread_sigmask, signal.SIG_SETMASK, old)
-        self.to_me(signal.SIGTERM)  # pending before grun hold blocks anything
+        self.to_me(signal.SIGTERM)  # pending before gvrun hold blocks anything
         self.assertEqual(self.main("gpu", "--", *self.order()), 128 + signal.SIGTERM)
         self.assertIn("cancelled by SIGTERM", self.err.getvalue())
         self.assertFalse(self.marker().exists())
@@ -509,7 +509,7 @@ class InProcessSignalTests(InProcess):
         return mock.patch.object(hold, "_say", say)
 
     def test_a_signal_while_writing_the_timeout_is_not_lost(self):
-        # Revisión A, hallazgo 1: the early exits (75, 125) looked at no late signal; it was dropped and grun hold
+        # Revisión A, hallazgo 1: the early exits (75, 125) looked at no late signal; it was dropped and gvrun hold
         # gave 75 instead of ending by it.
         got = self.catch(signal.SIGTERM)
         self.other_holds()
@@ -519,7 +519,7 @@ class InProcessSignalTests(InProcess):
         self.assertFalse(self.marker().exists())
         self.assertEqual(got, [])
 
-    def test_a_signal_while_writing_a_grun_failure_is_not_lost(self):
+    def test_a_signal_while_writing_a_gvrun_failure_is_not_lost(self):
         got = self.catch(signal.SIGINT)
         failure = OSError(errno.ENOLCK, os.strerror(errno.ENOLCK))
         with self.say_then("hold.failed", signal.SIGINT), \
@@ -582,7 +582,7 @@ class InProcessSignalTests(InProcess):
 
 class SignalWindowTests(InProcess):
     """R13.3: signals forced into the windows around the order. A test cannot make the kernel's terminal signals, so
-    `terminal` has grun hold take the ones of `to_me` for them."""
+    `terminal` has gvrun hold take the ones of `to_me` for them."""
 
     def terminal(self):
         old = signal.pthread_sigmask(signal.SIG_BLOCK, [signal.SIGUSR1])
@@ -671,9 +671,9 @@ class SignalWindowTests(InProcess):
 class GroupSignalTests(HoldBase):
     def test_a_signal_to_the_group_is_also_forwarded_to_the_order(self):
         # Q-55 (c), the current behaviour: a signal sent to the group (SI_USER) reaches the order directly, as a
-        # member of the group, and grun hold forwards it again, so the order gets it twice. Two standard signals can
+        # member of the group, and gvrun hold forwards it again, so the order gets it twice. Two standard signals can
         # merge while the first is pending, so the forwarded copy is seen alone: the order leaves the group
-        # (os.setsid) and must still get SIGTERM, sent by grun hold.
+        # (os.setsid) and must still get SIGTERM, sent by gvrun hold.
         code = ("import os, signal\n"
                 "os.setsid()\n"
                 "signal.pthread_sigmask(signal.SIG_BLOCK, [signal.SIGTERM])\n"
@@ -686,7 +686,7 @@ class GroupSignalTests(HoldBase):
         self.addCleanup(self._kill_order, order)
         os.killpg(proc.pid, signal.SIGTERM)  # the order is no longer in this group
         out, err = proc.communicate(timeout=20)
-        self.assertEqual(out, "%d\n" % proc.pid, err)  # forwarded by grun hold
+        self.assertEqual(out, "%d\n" % proc.pid, err)  # forwarded by gvrun hold
         self.assertEqual(proc.returncode, 0, err)
 
     @staticmethod
@@ -702,7 +702,7 @@ class PlatformTests(InProcess):
         real = signal.sigtimedwait
         del signal.sigtimedwait
         self.addCleanup(setattr, signal, "sigtimedwait", real)
-        self.assertEqual(self.main("gpu", "--", *self.order()), hold.EXIT_GRUN)
+        self.assertEqual(self.main("gpu", "--", *self.order()), hold.EXIT_GVRUN)
         self.assertIn("has no signal.sigtimedwait", self.err.getvalue())
         self.assertNotIn("Traceback", self.err.getvalue())
         self.assertFalse(self.marker().exists())
@@ -710,15 +710,15 @@ class PlatformTests(InProcess):
     def test_a_flock_failure_that_is_not_busy_is_125_with_a_message(self):
         failure = OSError(errno.ENOLCK, os.strerror(errno.ENOLCK))
         with mock.patch.object(machine_lock.fcntl, "flock", side_effect=failure):
-            self.assertEqual(self.main("gpu", "--", *self.order()), hold.EXIT_GRUN)
+            self.assertEqual(self.main("gpu", "--", *self.order()), hold.EXIT_GVRUN)
         self.assertIn("cannot lock the machine lock", self.err.getvalue())
         self.assertIn(os.strerror(errno.ENOLCK), self.err.getvalue())
         self.assertIn("gpu.lock", self.err.getvalue())
         self.assertFalse(self.marker().exists())
 
 
-class RegistryTests(HoldBase):  # R12.3: grun hold --app registers itself as `hold`, without a port
-    SHOW = ("import json; from grun import registry; "
+class RegistryTests(HoldBase):  # R12.3: gvrun hold --app registers itself as `hold`, without a port
+    SHOW = ("import json; from gvrun import registry; "
             "print(json.dumps([r['record'] for r in registry.records()]), flush=True)")
 
     def test_with_app_the_order_sees_the_hold_record_and_it_goes_after(self):
@@ -743,17 +743,17 @@ class RegistryTests(HoldBase):  # R12.3: grun hold --app registers itself as `ho
 # -- R12.4: several resources (docs/tasks/R12.4.md, point 4) -------------------------------------------------------
 # Edge cases of processes and signals, one test each: the timeout expires waiting for the second resource (the first
 # is released); one budget for all of them; a signal while waiting for the second; a signal between two takings (both
-# free); a signal while releasing; grun hold killed with SIGKILL (the order keeps every slot, invariant 3); a thread
+# free); a signal while releasing; gvrun hold killed with SIGKILL (the order keeps every slot, invariant 3); a thread
 # that already holds a later resource (machine.bad_order).
 
 # The order prints whether gpu and the slots of cpu and red are busy, seen from new descriptors.
-SHOW_SLOTS = ("import json; from grun import slots; "
+SHOW_SLOTS = ("import json; from gvrun import slots; "
               "print(json.dumps({r: [slots.busy(r, i) for i in range(n)] "
               "for r, n in (('gpu', 1), ('cpu', 2), ('red', 2))}), flush=True)")
 
 
 class ResourcesMixin:
-    def resources(self, text='{"schema": "grun.resources/0", "capacity": {"cpu": 2, "red": 2}}'):
+    def resources(self, text='{"schema": "gvrun.resources/0", "capacity": {"cpu": 2, "red": 2}}'):
         paths.state_dir().mkdir(parents=True, exist_ok=True)
         paths.resources_path().write_text(text, encoding="utf-8")
 
@@ -820,7 +820,7 @@ class ListTests(ResourcesMixin, HoldBase):
                 self.assertIn("--evict-ollama needs gpu", res.stderr)
                 self.assertFalse(self.marker().exists())
 
-    def test_killing_grun_hold_leaves_every_slot_with_the_order(self):
+    def test_killing_gvrun_hold_leaves_every_slot_with_the_order(self):
         # Invariant 3: the order inherited the descriptor of every slot.
         proc = self.start_hold("gpu,cpu", "--", PY, "-c",
                                "import time; open(%r, 'w').close(); time.sleep(60)" % str(self.marker()))
@@ -829,7 +829,7 @@ class ListTests(ResourcesMixin, HoldBase):
         proc.wait(timeout=10)
         time.sleep(0.1)
         self.assertEqual((machine_lock.busy(), slots.busy("cpu", 0)), (True, True))
-        os.killpg(proc.pid, signal.SIGKILL)  # the order, left in the session of grun hold
+        os.killpg(proc.pid, signal.SIGKILL)  # the order, left in the session of gvrun hold
         self.wait_for(lambda: machine_lock.busy() is False and slots.busy("cpu", 0) is False)
 
     def test_the_wait_names_the_missing_resource_and_its_holder(self):
@@ -947,7 +947,7 @@ class ListInProcessTests(ResourcesMixin, InProcess):
 
     def test_a_thread_that_holds_a_later_resource_gets_bad_order(self):
         with slots.hold("cpu"):
-            self.assertEqual(self.main("gpu", "--", *self.order()), hold.EXIT_GRUN)
+            self.assertEqual(self.main("gpu", "--", *self.order()), hold.EXIT_GVRUN)
         self.assertIn('already holds "cpu" and asks for "gpu"', self.err.getvalue())
         self.assertFalse(self.marker().exists())
         self.nothing_held()
@@ -987,10 +987,10 @@ class ListInProcessTests(ResourcesMixin, InProcess):
                 self.assertEqual(out.read_text(), "free")
                 self.nothing_held()
 
-    def test_a_gpu_flock_failure_keeps_the_message_of_grun_hold_gpu(self):
+    def test_a_gpu_flock_failure_keeps_the_message_of_gvrun_hold_gpu(self):
         failure = OSError(errno.ENOLCK, os.strerror(errno.ENOLCK))
         with mock.patch.object(machine_lock.fcntl, "flock", side_effect=failure):
-            self.assertEqual(self.main("cpu,gpu", "--", *self.order()), hold.EXIT_GRUN)
+            self.assertEqual(self.main("cpu,gpu", "--", *self.order()), hold.EXIT_GVRUN)
         self.assertIn("cannot lock the machine lock", self.err.getvalue())
         self.assertFalse(self.marker().exists())
 

@@ -1,4 +1,4 @@
-"""R13.6: `grun install` writes a `sh` wrapper called `grun`. Everything runs `python -m grun install` as a child
+"""R13.6: `gvrun install` writes a `sh` wrapper called `gvrun`. Everything runs `python -m gvrun install` as a child
 process with a temporary HOME, so the real ~/.local/bin is never touched."""
 import os
 import shutil
@@ -38,7 +38,7 @@ class InstallTests(unittest.TestCase):
         return child.returncode, out, err
 
     def install(self, *args, root=ROOT, cwd=None, **env):
-        code = "import sys; sys.path.insert(0, sys.argv.pop(1)); from grun.__main__ import main; sys.exit(main())"
+        code = "import sys; sys.path.insert(0, sys.argv.pop(1)); from gvrun.__main__ import main; sys.exit(main())"
         return self.run_child([sys.executable, "-c", code, str(root), "install", *args], cwd=cwd, **env)
 
     def assert_wrapper_runs(self, wrapper, root=ROOT, cwd=None, **env):
@@ -51,11 +51,11 @@ class InstallTests(unittest.TestCase):
     def test_writes_an_executable_wrapper_that_runs_from_another_folder(self):
         code, out, err = self.install("--dir", str(self.bin))
         self.assertEqual(code, 0, err)
-        wrapper = self.bin / "grun"
+        wrapper = self.bin / "gvrun"
         self.assertIn(str(wrapper), out)
-        self.assertTrue(wrapper.read_text(encoding="utf-8").startswith("#!/bin/sh\n# grun-wrapper:"))
+        self.assertTrue(wrapper.read_text(encoding="utf-8").startswith("#!/bin/sh\n# gvrun-wrapper:"))
         self.assertTrue(os.access(wrapper, os.X_OK))
-        self.assertEqual(os.listdir(self.bin), ["grun"], "no temporary file is left")
+        self.assertEqual(os.listdir(self.bin), ["gvrun"], "no temporary file is left")
         self.assert_wrapper_runs(wrapper)
         code, out, err = self.run_child([str(wrapper), "quota", "status", "--json"])
         self.assertEqual(code, 0, err)
@@ -64,48 +64,48 @@ class InstallTests(unittest.TestCase):
     def test_default_folder_is_local_bin_of_home(self):
         code, _, err = self.install()
         self.assertEqual(code, 0, err)
-        self.assertTrue((self.tmp / ".local" / "bin" / "grun").is_file())
+        self.assertTrue((self.tmp / ".local" / "bin" / "gvrun").is_file())
 
     def test_missing_and_relative_folder(self):
         work = self.tmp / "work"
         work.mkdir()
         code, out, err = self.install("--dir", "a/b", cwd=work)
         self.assertEqual(code, 0, err)
-        self.assertIn(str(work / "a" / "b" / "grun"), out)
-        self.assert_wrapper_runs(work / "a" / "b" / "grun")
+        self.assertIn(str(work / "a" / "b" / "gvrun"), out)
+        self.assert_wrapper_runs(work / "a" / "b" / "gvrun")
 
     def test_repository_and_folder_with_spaces_quotes_and_shell_characters(self):
         root = self.tmp / "re po 'x' \"y\" $(false) `z` a:b ñ"
-        shutil.copytree(ROOT / "grun", root / "grun", ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(ROOT / "gvrun", root / "gvrun", ignore=shutil.ignore_patterns("__pycache__"))
         folder = self.tmp / "my 'bin' $HOME"
         code, _, err = self.install("--dir", str(folder), root=root)
         self.assertEqual(code, 0, err)
-        self.assert_wrapper_runs(folder / "grun", root=root)
+        self.assert_wrapper_runs(folder / "gvrun", root=root)
 
-    def test_a_grun_in_the_current_folder_or_in_pythonpath_does_not_replace_the_package(self):
+    def test_a_gvrun_in_the_current_folder_or_in_pythonpath_does_not_replace_the_package(self):
         self.install("--dir", str(self.bin))
         decoy = self.tmp / "consumer"
-        (decoy / "grun").mkdir(parents=True)
-        (decoy / "grun" / "__init__.py").write_text("raise SystemExit('decoy')\n", encoding="utf-8")
-        self.assert_wrapper_runs(self.bin / "grun", cwd=decoy, PYTHONPATH=str(decoy))
+        (decoy / "gvrun").mkdir(parents=True)
+        (decoy / "gvrun" / "__init__.py").write_text("raise SystemExit('decoy')\n", encoding="utf-8")
+        self.assert_wrapper_runs(self.bin / "gvrun", cwd=decoy, PYTHONPATH=str(decoy))
 
     def test_the_callers_pythonpath_reaches_the_wrapped_command_untouched(self):
         self.install("--dir", str(self.bin))
         probe = 'printf "%s" "${PYTHONPATH-unset}"'
         for value, env in (("unset", {}), ("/x:/y", {"PYTHONPATH": "/x:/y"})):
             with self.subTest(value=value):
-                code, out, err = self.run_child([str(self.bin / "grun"), "hold", "cpu", "--", "sh", "-c", probe],
+                code, out, err = self.run_child([str(self.bin / "gvrun"), "hold", "cpu", "--", "sh", "-c", probe],
                                                 **env)
                 self.assertEqual((code, out), (0, value), err)
 
     def test_the_exit_code_of_the_package_is_the_wrappers(self):
         self.install("--dir", str(self.bin))
-        code, _, err = self.run_child([str(self.bin / "grun"), "hold", "cpu", "--", "sh", "-c", "exit 7"])
+        code, _, err = self.run_child([str(self.bin / "gvrun"), "hold", "cpu", "--", "sh", "-c", "exit 7"])
         self.assertEqual(code, 7, err)
 
     def test_running_again_replaces_our_own_wrapper(self):
         self.install("--dir", str(self.bin))
-        wrapper = self.bin / "grun"
+        wrapper = self.bin / "gvrun"
         fresh = wrapper.read_text(encoding="utf-8")
         head = "".join(fresh.splitlines(True)[:2])
         wrapper.write_text(head + "exit 9\n", encoding="utf-8")
@@ -123,18 +123,18 @@ class InstallTests(unittest.TestCase):
 
     def test_a_foreign_file_is_not_overwritten(self):
         self.bin.mkdir()
-        wrapper = self.bin / "grun"
-        for text in (b"#!/bin/sh\necho mine\n", b"", b"#!/bin/sh\n# grun-wrapper\n", b"\xff\x00"):
+        wrapper = self.bin / "gvrun"
+        for text in (b"#!/bin/sh\necho mine\n", b"", b"#!/bin/sh\n# gvrun-wrapper\n", b"\xff\x00"):
             with self.subTest(text=text):
                 wrapper.write_bytes(text)
-                self.refused("was not written by grun install")
+                self.refused("was not written by gvrun install")
                 self.assertEqual(wrapper.read_bytes(), text)
 
     def test_a_symlink_is_not_replaced_even_to_our_own_wrapper_or_to_nothing(self):
         self.install("--dir", str(self.tmp / "other"))
         self.bin.mkdir()
-        wrapper = self.bin / "grun"
-        for target in (self.tmp / "other" / "grun", self.tmp / "nothing"):
+        wrapper = self.bin / "gvrun"
+        for target in (self.tmp / "other" / "gvrun", self.tmp / "nothing"):
             with self.subTest(target=target.name):
                 wrapper.symlink_to(target)
                 self.refused("is a symlink")
@@ -143,7 +143,7 @@ class InstallTests(unittest.TestCase):
         self.assertFalse((self.tmp / "nothing").exists())
 
     def test_a_folder_or_a_fifo_is_not_replaced(self):
-        wrapper = self.bin / "grun"
+        wrapper = self.bin / "gvrun"
         wrapper.mkdir(parents=True)
         self.refused("is not a file")
         self.assertTrue(wrapper.is_dir())
@@ -181,7 +181,7 @@ class InstallTests(unittest.TestCase):
     def test_messages_follow_the_language(self):
         code, out, err = self.install("--dir", str(self.bin), GALIVELOP_LANG="es")
         self.assertEqual(code, 0, err)
-        self.assertIn("grun instalado en", out)
+        self.assertIn("gvrun instalado en", out)
         self.assertIn("no está en el PATH", err)
 
     def test_bad_usage_is_2_and_writes_nothing(self):

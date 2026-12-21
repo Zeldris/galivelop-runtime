@@ -1,8 +1,8 @@
-# Retro de 0.4 (R5, barrido de leves y protocolo `grun.lock/1`)
+# Retro de 0.4 (R5, barrido de leves y protocolo `gvrun.lock/1`)
 
 **Estado:** aprobada y aplicada (P2); P1 anotada como tarea `R6.1` y aplazada a `0.5`; P3 y P4 quedan para el flujo; P5 aplazada
 
-Sesión: barrido de leves de `queue.py`, `machine_lock.py` y `fsutil.py`, protocolo `grun.lock/1` y revisión de bloque
+Sesión: barrido de leves de `queue.py`, `machine_lock.py` y `fsutil.py`, protocolo `gvrun.lock/1` y revisión de bloque
 (`c1a6e1b`..`1d22820`). Tres subagentes (`gw-worker` ×2, `gw-reviewer`), todos `sonnet`, 1,13 M de entrada; la sesión
 principal, 43 llamadas, 4,71 M. `gw-selector` y `gw-orchestrate-dealer` funcionaron: ningún reparto se repitió y la
 revisión no halló graves ni medios. La medición de `gw-opt-tokens` está en `.claude/gw/gw-opt-tokens.md`.
