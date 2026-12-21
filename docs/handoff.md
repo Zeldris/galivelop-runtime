@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/q119-orden-versiones` (desde `origin/release/0.7`, `8097929`). Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | Cierre de 0.7 (R13.1-R13.4 fusionadas en `release/0.7`; Q-119: a). PR de este cierre a `release/0.7` y después PR `release/0.7` → `main`, que se fusiona solo con la confirmación de la persona. R13.5 sin empezar. P-hbeekq aceptada (regla en R13.6). |
-| **Último punto estable** | En `main`: 0.6 (R12.5, PR #23 → `release/0.6` → PR #26, `bb11404`). |
-| **Siguiente paso** | Con el PR `release/0.7` → `main` en verde, pedir confirmación y fusionarlo. Después, `release/0.8` desde `main` y R13.5 con PR a ella. Al empezar cada sesión, `gvsd inbox`. |
+| **Rama** | `claude/cierre-0-7` (desde `origin/main`, `f77a14b`), PR a `release/0.8`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
+| **Fase / tarea** | 0.7 cerrada en `main` (PR #38, fusionado con la confirmación de la persona, CI en verde). `release/0.8` creada desde `main`. Sin tarea en curso. P-hbeekq aceptada (regla en R13.6). |
+| **Último punto estable** | En `main`: 0.7 (R13.1-R13.4, PR #38, `f77a14b`). |
+| **Siguiente paso** | R13.5 en rama nueva desde `origin/release/0.8`, con PR a `release/0.8`. Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (863 tests, 1 omitido, 2026-12-21, R13.4). |
 
 ## Autoría
