@@ -11,7 +11,7 @@
 | **Rama** | `claude/r13-6-orden-grun` (desde `origin/release/0.8`, `246a4be`), PR a `release/0.8`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
 | **Fase / tarea** | R13.6 hecha y subida, sin revisar: `python3 -m grun install` ([ficha](tasks/R13.6.md)). |
 | **Último punto estable** | En `main`: 0.7 (PR #38). En `release/0.8`: R13.5 (PR #40). |
-| **Siguiente paso** | Revisar la rama, PR a `release/0.8` y después contestar Q-120 (P-6vq9c6). Al empezar cada sesión, `gvsd inbox`. |
+| **Siguiente paso** | R13.6 revisada (1 leve a pendientes): fase 2 (`gw-opt-tokens` y retro, presentada a la persona), `reviewed.sh` y PR a `release/0.8`; después `install` real y entrega a P-hbeekq (Q-115). Q-120 sin responder. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.6, 2026-12-21). |
 
 ## Autoría
