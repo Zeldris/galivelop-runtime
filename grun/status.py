@@ -45,26 +45,11 @@ def _queue(data):
     return {"exists": exists, "readable": error is None, "counts": counts}
 
 
-def shown_url(url: str) -> str:
-    """`url` without its credentials, to be shown: the ``user:password`` before the last ``@`` of the authority (the
-    part after ``://`` up to the first ``/``, ``?`` or ``#``; without ``://``, the whole text up to them) becomes
-    ``***``, as `urllib.parse.urlsplit` splits it. Plain text work: never an exception, also on a URL that does not
-    parse."""
-    head, sep, rest = url.partition("://")
-    if not sep:
-        head, rest = "", url
-    end = min([i for i in (rest.find(c) for c in "/?#") if i >= 0], default=len(rest))
-    authority = rest[:end]
-    if "@" not in authority:
-        return url
-    return head + sep + "***@" + authority.rpartition("@")[2] + rest[end:]
-
-
 def _ollama() -> dict:
     """``{url, reachable, loaded}`` from a single ``GET /api/ps`` with a short timeout, to a local host only
     (invariant 11). Not local, refused, a timeout, a redirect or an error status: not reachable. A body that is too
     big, not JSON or of an odd shape: reachable with nothing loaded. Never an exception. ``url`` is the one asked,
-    without credentials (`shown_url`)."""
+    without credentials (`ollama.shown_url`)."""
     url = os.environ.get(ollama.URL_ENV) or ollama.DEFAULT_URL
     try:
         url = ollama.check_local(url)  # invariant 11: never ask a host that is not local
@@ -72,8 +57,8 @@ def _ollama() -> dict:
     except Exception as exc:  # not local, refused, timeout, redirect, bad answer: not reachable, never an exception
         if isinstance(exc, urllib.error.HTTPError):
             exc.close()  # a redirect or an error status carries the open answer
-        return {"url": shown_url(url), "reachable": False, "loaded": []}
-    return {"url": shown_url(url), "reachable": True, "loaded": ollama.names(raw)}
+        return {"url": ollama.shown_url(url), "reachable": False, "loaded": []}
+    return {"url": ollama.shown_url(url), "reachable": True, "loaded": ollama.names(raw)}
 
 
 def ollama_check(gpu) -> tuple:

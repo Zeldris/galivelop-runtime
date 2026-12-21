@@ -9,7 +9,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
 
-from grun import doctor, fsutil, paths, registry, slots, status
+from grun import doctor, fsutil, ollama, paths, registry, slots, status
 from tests import jsonschema_lite as js
 from tests.fake_ollama import FakeOllama, closed_url, hanging_url
 from tests.test_machine_lock import ROOT
@@ -645,13 +645,15 @@ class SweepTests(StatusBase):
             "http://localhost:11434": "http://localhost:11434",
             "http://u:p@localhost:11434": "http://***@localhost:11434",
             "http://u@localhost": "http://***@localhost",
-            "http://a@b:c@localhost:1/x?y@z#w@v": "http://***@localhost:1/x?y@z#w@v",
+            "http://a@b:c@localhost:1/x?y@z#w@v": "http://***@v",
+            "http://u:pa/ss@localhost": "http://***@localhost",
+            "u:p://x@localhost": "***@localhost",
             "http://u:p@[::1": "http://***@[::1",
             "u:p@localhost:11434": "***@localhost:11434",
             "": "",
         }
         for url, shown in cases.items():
-            self.assertEqual(status.shown_url(url), shown, url)
+            self.assertEqual(ollama.shown_url(url), shown, url)
 
     def test_another_error_of_slots_known_is_not_bad_resources(self):
         with mock.patch.object(slots, "known", side_effect=status.GrunError("slots.unavailable", path="x",

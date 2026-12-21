@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/cierre-0-7` (desde `origin/main`, `f77a14b`), PR a `release/0.8`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | 0.7 cerrada en `main` (PR #38, fusionado con la confirmación de la persona, CI en verde). `release/0.8` creada desde `main`. Sin tarea en curso. P-hbeekq aceptada (regla en R13.6). |
-| **Último punto estable** | En `main`: 0.7 (R13.1-R13.4, PR #38, `f77a14b`). |
-| **Siguiente paso** | R13.5 en rama nueva desde `origin/release/0.8`, con PR a `release/0.8`. Al empezar cada sesión, `gvsd inbox`. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (863 tests, 1 omitido, 2026-12-21, R13.4). |
+| **Rama** | `claude/r13-5-doctor-leves` (desde `origin/release/0.8`, `59d373e`), PR a `release/0.8`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
+| **Fase / tarea** | R13.5 hecha, revisada (opus, sin hallazgos) y con la retro aprobada; PR a `release/0.8` ([ficha](tasks/R13.5.md)). Sin tarea en curso. |
+| **Último punto estable** | En `main`: 0.7 (PR #38). En `release/0.8`: R13.5, al fusionar su PR. |
+| **Siguiente paso** | Si el PR de R13.5 sigue abierto, fusionarlo con el CI verde. Después, R13.6 en rama nueva desde `origin/release/0.8`. Al empezar cada sesión, `gvsd inbox`. |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (merge de R13.5, 2026-12-21). |
 
 ## Autoría
 

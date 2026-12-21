@@ -43,8 +43,9 @@ Cuándo no avisan:
 
 Ambos son solo lectura (D-15): una única `GET /api/ps`, sin seguir redirecciones ni pasar por un proxy, y solo a
 `localhost`, `127.0.0.1` o `::1` (invariante 11). La dirección es `GRUN_OLLAMA_URL` o, si no está puesta,
-`http://localhost:11434`; en el informe (texto y JSON) sale sin credenciales: un `usuario:clave@` se muestra como
-`***@`. Un modelo cuenta como cargado si `/api/ps` lo da con `size` mayor que 0. Los nombres de
+`http://localhost:11434`. Una dirección con `usuario@` o `usuario:clave@` no se acepta (`engine.ollama_url`, antes de
+resolver ningún nombre): no se le pregunta nada. Ni ese error ni el informe (texto y JSON) llevan las credenciales:
+todo lo que va antes del último `@`, tras el `esquema://`, se muestra como `***@`. Un modelo cuenta como cargado si `/api/ps` lo da con `size` mayor que 0. Los nombres de
 los modelos los escribe otro proceso: en texto salen con los caracteres de control escapados; en JSON, tal cual.
 
 ## Qué no impide
