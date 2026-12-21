@@ -1072,3 +1072,64 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: las cuatro tareas de 0.7 (R13.1-R13.4) están fusionadas en release/0.7 y AGENTS.md la sube a main al cerrar la versión; R13.5 figura en 0.8 en el roadmap, así que no debe entrar en release/0.7
 - Answer: a
 - Answered: 2026-12-21
+
+## Q-120
+- Refs: R13.6
+- Status: answered
+- Asked: 2026-12-21
+- Question: Petición P-6vq9c6 de galivelop-models: que grun lea el perfil de máquina de gmod (commit en main con test sobre un ejemplo de la salida). ¿a) la acepto, b) la rechazo (con qué motivo)?
+- Recommendation: a: aceptar, como tarea nueva de 0.8 o posterior (sustituir el ProfileLoader, D-12, por la lectura de gmod), comprobando antes si gmod ya pasó a gmod.machine/1
+- Answer: a
+- Answered: 2026-12-21
+
+## Q-121
+- Refs:
+- Status: answered
+- Asked: 2026-12-21
+- Question: Retro R13.7, P1: ¿apunto en .claude/gw/gw-orchestrate-dealer.md que la sesión principal trate el worktree de un worker con git -C y rutas absolutas, sin cd? Recomiendo sí.
+- Answer: sí
+- Answered: 2026-12-21
+
+## Q-122
+- Refs:
+- Status: answered
+- Asked: 2026-12-21
+- Question: Retro R13.7, W1: ¿propongo la misma regla a Galivelop-workflow (Petición con gvsd send)? Recomiendo sí.
+- Answer: sí
+- Answered: 2026-12-21
+
+## Q-123
+- Refs: R13.8
+- Status: answered
+- Asked: 2026-12-21
+- Question: R13.8: gmod.machine/0 (lo que imprime `gmod detect --json`) solo describe el hardware (CPU, RAM, GPU, API, SO); no trae timeoutS, minFreeMemoryMb ni engine, así que no puede sustituir al ProfileLoader, y H6 (paso a /1) sigue abierto. ¿a) grun gana un lector de gmod.machine/0, lo muestra en grun doctor y el ProfileLoader sigue dando los límites; b) como a) y además doctor avisa si el perfil pide más memoria de la que tiene la máquina; c) esperar a H6 y cerrar 0.8 sin R13.8?
+- Recommendation: a: cumple la Petición (un commit en main que lee el contrato, con test sobre un ejemplo) sin inventar límites que gmod no da; un schema distinto de gmod.machine/0 se rechaza diciendo cuál llegó
+- Answer: a
+- Answered: 2026-12-21
+
+## Q-124
+- Refs: R13.8
+- Status: answered
+- Asked: 2026-12-21
+- Question: R13.8: gmod no está instalado en el PATH. ¿a) grun llama a la CLI `gmod detect --json` y, si no está, doctor lo dice y sigue; b) vendorizar gmod v0.7.2 en este repo con gmod.export --with-code (funciona sin instalar nada, pero hay que actualizar la copia)?
+- Recommendation: a: catalog/README.md de gmod dice que grun lee el hardware con la CLI, y no añade código ajeno al repo
+- Answer: a
+- Answered: 2026-12-21
+
+## Q-125
+- Refs: R13.8
+- Status: answered
+- Asked: 2026-12-21
+- Question: Retro R13.8, P1: ¿añado a REVIEW.md que un doble puesto para toda la suite en tests/isolate.py lleva en tests/test_isolation.py un caso que falla si se quita?
+- Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-21
+
+## Q-126
+- Refs: R13.8
+- Status: answered
+- Asked: 2026-12-21
+- Question: Retro R13.8, S1: ¿creo la tarea R13.9 (siguiente versión) para las dos leves de grun/registry.py (alta escrita antes del try; port= acepta cualquier valor)?
+- Recommendation: sí
+- Answer: sí
+- Answered: 2026-12-21

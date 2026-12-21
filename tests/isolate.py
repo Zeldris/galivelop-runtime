@@ -1,4 +1,5 @@
-"""Keeps the whole suite away from the real Ollama of the machine (retro of R12.5, P1; Q-81).
+"""Keeps the whole suite away from the real Ollama (retro of R12.5, P1; Q-81) and the real ``gmod`` (R13.8) of the
+machine: a fake ``gmod``, which answers ``tests/examples/gmod/detect.json``, goes first in the ``PATH``.
 
 Imported by ``tests/__init__.py``, so it runs when something first imports the ``tests`` package, at module load,
 before any test of that run starts. That happens with the dotted and file forms (``python3 -m unittest
@@ -11,7 +12,11 @@ in sight.
 """
 import atexit
 import os
+import shlex
+import shutil
 import socket
+import tempfile
+from pathlib import Path
 
 URL_ENV = "GRUN_OLLAMA_URL"
 
@@ -23,3 +28,11 @@ atexit.register(_RESERVED.close)
 
 URL = "http://127.0.0.1:%d" % _RESERVED.getsockname()[1]
 os.environ[URL_ENV] = URL
+
+EXAMPLE = Path(__file__).resolve().parent / "examples" / "gmod" / "detect.json"
+GMOD_DIR = tempfile.mkdtemp(prefix="grun-tests-gmod-")
+atexit.register(shutil.rmtree, GMOD_DIR, ignore_errors=True)
+GMOD = Path(GMOD_DIR) / "gmod"
+GMOD.write_text("#!/bin/sh\nexec cat %s\n" % shlex.quote(str(EXAMPLE)), encoding="utf-8")
+GMOD.chmod(0o700)
+os.environ["PATH"] = GMOD_DIR + os.pathsep + os.environ.get("PATH", os.defpath)

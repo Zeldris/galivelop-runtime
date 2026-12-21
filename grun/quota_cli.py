@@ -3,14 +3,16 @@ of `grun.quota` for applications that are not Python.
 
 Exit codes, the contract: 0 done (granted, blocked, read), `EXIT_EXHAUSTED` (75, the same as ``grun hold
 --timeout``) when ``take`` finds the quota exhausted or blocked, `EXIT_GRUN` (125) for any other failure of `grun`,
-bad usage included, and 128+N when signal N (SIGINT, SIGTERM, SIGHUP) cancels a ``--wait``. With ``--json`` stdout
-gets exactly one JSON object in every case; without it, messages go to stderr and only the text of ``status`` (and a
+bad usage and unexpected errors (``quota.internal``) included, and 128+N when signal N (SIGINT, SIGTERM, SIGHUP)
+cancels a ``--wait`` (a Ctrl-C outside a wait too: ``quota.interrupted``, 130). With ``--json`` stdout gets exactly
+one JSON object in all those cases (`docs/protocol/grun.quota.1.md` says when it gets none); without it, messages go to stderr and only the text of ``status`` (and a
 short line for ``take`` and ``block``) to stdout. ``status`` is a pure read (D-15): it creates nothing."""
 from __future__ import annotations
 
 import argparse
 import contextlib
 import math
+import os
 import signal
 import sys
 
@@ -73,8 +75,21 @@ def _error(exc: GrunError, lang) -> dict:
 
 
 def _out(text: str) -> None:
-    with contextlib.suppress(Exception):  # a closed stdout must not change the exit code
+    try:
         print(text, flush=True)
+    except Exception:  # a closed stdout must not change the exit code
+        _discard_stdout()
+
+
+def _discard_stdout() -> None:
+    """Point the descriptor of stdout at ``os.devnull``: what is still buffered would fail again when Python flushes
+    it on exit, and the exit code would become 120."""
+    with contextlib.suppress(Exception):
+        null = os.open(os.devnull, os.O_WRONLY)
+        try:
+            os.dup2(null, sys.stdout.fileno())
+        finally:
+            os.close(null)
 
 
 def _say(text: str) -> None:
@@ -147,7 +162,7 @@ def quota_lines(quotas, t) -> list:
             window = "%d s" % limit["window"] if reset is None else "%s %s" % (reset["at"], reset["tz"])
             lines.append(t("status.quota_limit_stale" if limit["stale"] else "status.quota_limit",
                            unit=limit["unit"], used=limit["used"], max=limit["max"], window=window,
-                           checked=limit["checked"]))
+                           checked=limit["checked"], days=quota.STALE_DAYS))
         if q["blocked_until"] is not None:
             lines.append(t("status.quota_blocked", until=q["blocked_until"]))
         for w in q.get("waits", ()):
@@ -171,7 +186,7 @@ def main(argv=None) -> int:
     """``python -m grun quota ...``: see the module for the exit codes."""
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv in ([], ["-h"], ["--help"]):
-        _out(i18n.t("quota.help", None))
+        _out(i18n.t("quota.help", None, max=quota.MAX_BLOCK))
         return EXIT_OK if argv else EXIT_GRUN
     as_json = "--json" in argv[:argv.index("--")] if "--" in argv else "--json" in argv
     lang = None
@@ -182,12 +197,21 @@ def main(argv=None) -> int:
         lang = i18n.normalise(args.lang) if args.lang else None
         name = args.name
         code, report, text, failed = {"take": _take, "block": _block, "status": _status}[args.command](args, lang)
-    except GrunError as exc:
-        code = EXIT_EXHAUSTED if exc.code == "quota.exhausted" else EXIT_GRUN
+    except (Exception, KeyboardInterrupt) as caught:
+        code = EXIT_GRUN
+        if isinstance(caught, GrunError):
+            exc = caught
+            if exc.code == "quota.exhausted":
+                code = EXIT_EXHAUSTED
+        elif isinstance(caught, KeyboardInterrupt):
+            exc, code = GrunError("quota.interrupted"), 128 + signal.SIGINT
+        else:
+            exc = GrunError("quota.internal", reason="%s: %s" % (type(caught).__name__, caught))
         report = {"error": _error(exc, lang)}
         if argv[0] not in ("block", "status"):  # take, and anything that is not a command: take's shape
             report = {"granted": False, "name": name, "error": report["error"],
-                      "retry_after": exc.params.get("retry_after"), "reason": exc.params.get("reason")}
+                      "retry_after": exc.params.get("retry_after"),
+                      "reason": exc.params.get("reason") if exc.code == "quota.exhausted" else None}
         text, failed = exc.message(lang), True
     if as_json:
         _out(doctor._json(report))
@@ -195,6 +219,6 @@ def main(argv=None) -> int:
         _say(text)
     else:
         _out(text)
-    if code > 128 and code - 128 in CANCEL_SIGNALS:  # a wait cancelled by a signal: die by it, as `grun hold` does
+    if code > 128 and code - 128 in CANCEL_SIGNALS:  # cancelled or interrupted by a signal: die by it, as `grun hold` does
         hold._die_by(signal.Signals(code - 128))
     return code

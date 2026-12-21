@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/q119-orden-versiones` (desde `origin/release/0.7`, `8097929`). Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | Cierre de 0.7 (R13.1-R13.4 fusionadas en `release/0.7`; Q-119: a). PR de este cierre a `release/0.7` y después PR `release/0.7` → `main`, que se fusiona solo con la confirmación de la persona. R13.5 sin empezar. P-hbeekq aceptada (regla en R13.6). |
-| **Último punto estable** | En `main`: 0.6 (R12.5, PR #23 → `release/0.6` → PR #26, `bb11404`). |
-| **Siguiente paso** | Con el PR `release/0.7` → `main` en verde, pedir confirmación y fusionarlo. Después, `release/0.8` desde `main` y R13.5 con PR a ella. Al empezar cada sesión, `gvsd inbox`. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (863 tests, 1 omitido, 2026-12-21, R13.4). |
+| **Rama** | `claude/cierre-0-8` (cierre de 0.8, PR a `release/0.8`); después PR `release/0.8` → `main`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
+| **Fase / tarea** | 0.8 completa en `release/0.8`: R13.5 (PR #40), R13.6 (#41), R13.7 (#42) y R13.8 (#43). Presupuesto de compactaciones: 1. |
+| **Último punto estable** | En `main`: 0.7 (PR #38). En `release/0.8`: 0.8 entera. |
+| **Siguiente paso** | Preguntar a la persona antes de fusionar el PR `release/0.8` → `main`. Ya en `main`: `gvsd deliver` de P-6vq9c6. Después 0.9 (R13.9). La orden `grun` está instalada en `~/.local/bin` y ejecuta este checkout. Al empezar cada sesión, `gvsd inbox`. |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.8, 2026-12-21). |
 
 ## Autoría
 
@@ -49,17 +49,18 @@ Enviadas el 2026-12-08 desde este repo (las cuatro últimas filas, en una segund
 | P-kfs332 | gw | No repetir lo que imprime el gancho de inicio; aviso de bitácora larga | retro de R13.1 (W1, W2) |
 | P-qga42k | gw | `review-scope.py` con la rama de versión como base en los PR a `release/<v>` | retro de la segunda revisión (R3) |
 | P-wcs70s | gw | `gw-reviewer`: revisar sin anidar otro revisor | retro de R13.3 (W1) |
+| P-rpq8y9 | gw | `gw-orchestrate-dealer`: tratar el worktree de un worker sin `cd` (2026-12-21) | retro de R13.7 (W1) |
 
 Sin Repo: `Desarrollos/scripts/abrir-opencode.sh` sigue con `OLLAMA_KEEP_ALIVE=-1` y arranca su propio Ollama
 (D-24, Q-41). Lo cambia la persona.
 
 ## Hecho (5 últimas)
 
-1. 2026-12-21 — R13.3: barrido de leves de `grun hold` (señales en las ventanas de antes y después de la orden; tres tests que pasaban sin su arreglo).
-2. 2026-12-21 — R13.2: cliente TypeScript de referencia en `docs/protocol/grun.quota.1.md`, con test que lo ejecuta con `node` contra `grun quota`.
-3. 2026-12-21 — R13.1: `grun.quota/1`, CLI `grun quota`, cuotas en `status` y `doctor`, tabla de serie (Cerebras y Cloudflare); flujo a v0.11.0 (PR #32); PR a `release/0.7`.
-4. 2026-12-08 — Segunda revisión de lo que `grun` necesita de otros repos (los 8 repos de gvsd sin mensajes, el inventario «Sin revisar» y las cuotas): P-gx3rbe (gmod), A-ha6cm0 (client-center), P-r0td7b (shared-dealer) y D-7 en el Hilo de P-pr8qdt; en `release/0.7` por el PR #31. Nadie tiene contador de cuota (WMF y VeriNews solo reaccionan al 429): es la entrada de R13.1.
-5. 2026-12-08 — Peticiones de gvsd a 12 repos con lo que `grun` necesita (tareas externas de 0.2-0.6 y propuestas al flujo) y regla de enviarlas al momento (`.claude/gw/retro.md`); en `release/0.7` por el PR #30.
+1. 2026-12-21 — R13.8: `grun doctor` lee `gmod.machine/0` con `gmod detect --json` (P-6vq9c6); los límites siguen en el `ProfileLoader`.
+2. 2026-12-21 — R13.7: barrido de leves de `grun quota` (esquemas que rechazan lo que `grun` rechaza, `now` fijo con `wait>0`, un objeto JSON también ante excepción o Ctrl-C).
+3. 2026-12-21 — R13.6: `python3 -m grun install` escribe la orden `grun`; regla de AppImage en el README.
+4. 2026-12-21 — R13.3: barrido de leves de `grun hold` (señales en las ventanas de antes y después de la orden; tres tests que pasaban sin su arreglo).
+5. 2026-12-21 — R13.2: cliente TypeScript de referencia en `docs/protocol/grun.quota.1.md`, con test que lo ejecuta con `node` contra `grun quota`.
 
 ## Pendiente
 
