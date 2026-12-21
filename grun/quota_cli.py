@@ -210,7 +210,8 @@ def main(argv=None) -> int:
         report = {"error": _error(exc, lang)}
         if argv[0] not in ("block", "status"):  # take, and anything that is not a command: take's shape
             report = {"granted": False, "name": name, "error": report["error"],
-                      "retry_after": exc.params.get("retry_after"), "reason": exc.params.get("reason")}
+                      "retry_after": exc.params.get("retry_after"),
+                      "reason": exc.params.get("reason") if exc.code == "quota.exhausted" else None}
         text, failed = exc.message(lang), True
     if as_json:
         _out(doctor._json(report))

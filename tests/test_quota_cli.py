@@ -141,6 +141,7 @@ class UnexpectedEndTests(QuotaBase):
             self.assertEqual((code, err, sorted(report)), (125, "", keys), target)
             self.assertEqual(report["error"]["code"], "quota.internal")
             self.assertIn("RuntimeError: boom", report["error"]["message"])
+            self.assertIsNone(report.get("reason"), target)  # the protocol: "limit", "block" or null
 
     def test_ctrl_c_is_130_with_the_error_as_json_and_dies_by_sigint(self):
         for target, argv in (("block", ["block", "a", "--for", "5"]), ("status", ["status"])):
