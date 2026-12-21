@@ -105,13 +105,19 @@ tarea externa):
 
 | Id | Qué | Estado |
 |---|---|---|
-| R13.1 | **`grun.quota/1`** (D-25) y `grun quota take <proveedor> --cost N`: contador por ventana con `flock`; límites de cada proveedor con su fecha y su fuente | pendiente |
+| R13.1 | **`grun.quota/1`** (D-25) y `grun quota take <proveedor> --cost N`: contador por ventana con `flock`; límites de cada proveedor con su fecha y su fuente | hecho (2026-12-21) |
 | R13.2 | **Cliente de referencia en TypeScript** en el documento del protocolo, para el cambio de proveedor de WMF (`backend/src/lib/aiProviders/orchestrator.ts`) | pendiente |
 | R13.3 | **Barrido de leves de `grun hold`** (retro de R12.3, R2): en `grun/hold.py`, Ctrl-C antes del `fork` de `Popen` (`sigpending()`) y Ctrl-C de terminal justo tras acabar la orden; en `tests/test_hold.py`, los tres tests que pasan sin su arreglo (coma decimal, `128+n`, descriptor heredado). Las cinco entradas de `pending.md` de R12.2 sobre `hold`; Q-55 queda fuera (diseño) | pendiente |
 | R13.4 | **Barrido de leves de `grun status`** (retro de R12.4, S1; Q-79): en `grun/status.py`, la cola inexistente o ilegible en texto; `GRUN_OLLAMA_URL` con credenciales a la vista; la capacidad de `gpu` repetida a mano; y todo `GrunError` de `slots.known()` tratado como `bad_resources`, con la sonda `LOCK_SH` que puede hacer avisar a un `grun hold`. Las entradas de `pending.md` que nombran `grun/status.py` (la de las dos peticiones a Ollama la arregló R12.5). Ampliada con las 5 leves de la revisión de R12.5 (retro de R12.5, S1; Q-82): dos frases de `docs/protocol/ollama.md`, `closed_url` repetido en tres tests, la prueba de humo de `/api/ps` contra el Ollama real, el docstring de `grun/doctor.py`, la `description` de `warnings` en el esquema y la variable `names` de `ollama.evict` | pendiente |
 
+## `0.8` (por definir)
+
+| Id | Qué | Estado |
+|---|---|---|
+| R13.5 | **Barrido de leves de `grun doctor`** (retro de R13.1, P2): en `grun/doctor.py`, el aviso de plaza solo cuando `busy` da `None`; el texto de `doctor.slot_busy_undetermined`, los 64 problemas de una carpeta ilegible y el sondeo repetido; el docstring que no dice que `diagnose` hace un `GET /api/ps` (si R13.4 lo arregla antes, sale de aquí). Las entradas de `pending.md` que nombran `grun/doctor.py`, salvo la aceptada de R8.2 | pendiente |
+
 ## Bloqueos externos
 
 - La validación con gart espera a que gart actualice el namespace `grun` (P-1xkevx); leer `gmod.machine/0` espera a que
-  gmod lo declare estable (P-gx3rbe; el esquema ya existe en gmod 0.3.2). Ninguno bloquea `0.1`-`0.3` (D-12).
+  gmod cierre H6, en el que pasa a `/1` (P-gx3rbe, cerrada el 2026-12-20; `gmod detect --json` ya lleva `schema`). Ninguno bloquea `0.1`-`0.3` (D-12).
 - Las prioridades entre aplicaciones son de galivelop-forge (D-4) y no tienen versión aquí.

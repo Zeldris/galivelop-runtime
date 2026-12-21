@@ -1,10 +1,10 @@
 """A small JSON Schema checker (stdlib only) for the subset the `schemas/` files use: type, enum, const, required,
-properties, items, minimum, pattern, local `$ref`, oneOf and allOf. `errors` returns the list of problems (empty =
+properties, additionalProperties (a schema), items, minimum, pattern, local `$ref`, oneOf and allOf. `errors` returns the list of problems (empty =
 valid); an unknown keyword is a problem, so a schema never silently checks less than it says."""
 import re
 
 KNOWN = {"$schema", "$id", "$defs", "$ref", "title", "description", "type", "enum", "const", "required",
-         "properties", "items", "minimum", "pattern", "oneOf", "allOf"}
+         "properties", "additionalProperties", "items", "minimum", "pattern", "oneOf", "allOf"}
 
 
 TYPES = {"string": str, "object": dict, "array": list}
@@ -64,6 +64,10 @@ def errors(value, schema, root, path="$"):
         for name, sub in schema.get("properties", {}).items():
             if name in value:
                 out += errors(value[name], sub, root, path + "." + name)
+        if "additionalProperties" in schema:
+            for name in value:
+                if name not in schema.get("properties", {}):
+                    out += errors(value[name], schema["additionalProperties"], root, path + "." + name)
     if isinstance(value, list) and "items" in schema:
         for index, item in enumerate(value):
             out += errors(item, schema["items"], root, "%s[%d]" % (path, index))

@@ -30,6 +30,8 @@ las crea una vez; desde entonces son del proyecto.
   arreglos corrieron con el contexto entre 110 k y 156 k; ~2 M de entrada por tarea de dos tramos).
 - En la sesión principal, nada de `cat` de varios archivos enteros al empezar una tarea: `grep -n` de firmas y
   secciones y `sed -n` del rango; el worker los lee enteros (R12.2: dos `cat` múltiples, ~490 k arrastrados).
+- Bitácora, «Estado actual»: «Fase / tarea» dice la tarea y su ficha, y «Siguiente paso» solo el siguiente paso; lo
+  hecho va en la ficha y en «Hecho» (van en el gancho de inicio y se pagan en cada llamada; retro de R13.1, P1).
 
 <!-- Lo que se ha visto que cuesta mucho en este proyecto (archivos grandes leídos enteros, salidas largas...). -->
 

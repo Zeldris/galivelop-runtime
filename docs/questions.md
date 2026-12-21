@@ -741,6 +741,158 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Answer: ok
 - Answered: 2026-12-06
 
+## Q-83
+- Refs: R13.1
+- Status: answered
+- Asked: 2026-12-20
+- Question: R13.1 ronda 1: ¿el gasto de una cuota es instantáneo (take suma y suelta el candado al momento; la aplicación llama después y no retiene nada), y no un titular retenido durante la llamada?
+- Recommendation: sí: take toma el flock solo para leer, sumar y escribir, y lo suelta; la llamada va después. Las cuotas salen del orden D-21 y no se toman con grun hold; las llamadas a la vez se limitan con una plaza (grun hold <recurso>)
+- Answer: ok
+- Answered: 2026-12-20
+
+## Q-84
+- Refs: R13.1
+- Status: answered
+- Asked: 2026-12-20
+- Question: R13.1 ronda 1: ¿qué ventana: deslizante (lo gastado en los últimos N segundos), fija alineada a un reinicio con hora y zona, o las dos según el límite?
+- Recommendation: las dos, por límite: deslizante de serie (cubos por segundo para ventanas cortas y por minuto para las de un día, para que el archivo no crezca) y fija con hora y zona solo cuando la tabla del proveedor la documenta
+- Answer: ok
+- Answered: 2026-12-20
+
+## Q-85
+- Refs: R13.1
+- Status: answered
+- Asked: 2026-12-20
+- Question: R13.1 ronda 1: ¿de dónde salen los límites: una tabla que trae grun con fecha y fuente, que la persona puede cambiar en <state>/quotas.json, o solo el archivo de la persona?
+- Recommendation: tabla en el repo con los límites del nivel gratuito, cada uno con checked y source; la persona los cambia en <state>/quotas.json (lo escribe ella, grun nunca; roto, quota.bad_limits sin aplicar a medias); grun doctor avisa de un límite comprobado hace más de 90 días
+- Answer: ok
+- Answered: 2026-12-20
+
+## Q-86
+- Refs: R13.1
+- Status: answered
+- Asked: 2026-12-20
+- Question: R13.1 ronda 1: ¿con la cuota agotada, take falla al momento con quota.exhausted y retry_after, y espera solo con --wait S si cabe dentro de S?
+- Recommendation: sí: sin --wait falla al momento con quota.exhausted y retry_after; con --wait S espera solo si cabe dentro de S, si no falla ya; un coste mayor que el límite es quota.too_big
+- Answer: ok
+- Answered: 2026-12-20
+
+## Q-87
+- Refs: R13.1
+- Status: answered
+- Asked: 2026-12-20
+- Question: R13.1 ronda 1: ¿un 429 se comparte: la app que lo recibe lo apunta (grun quota block) y las demás ven la cuota agotada hasta entonces?
+- Recommendation: sí, en R13.1: grun quota block <nombre> --for S; todas las apps ven la cuota agotada hasta entonces
+- Answer: ok
+- Answered: 2026-12-20
+
+## Q-88
+- Refs: R13.1
+- Status: answered
+- Asked: 2026-12-20
+- Question: R13.1 ronda 1: ¿el gasto que grun no ve (VeriNews en producción, otra máquina, la consola del proveedor) se cubre sin margen automático, bajando la persona los límites?
+- Recommendation: sin margen automático: si la clave se usa fuera de la máquina, la persona baja sus límites en quotas.json; el block del 429 cubre el resto
+- Answer: ok
+- Answered: 2026-12-20
+
+## Q-89
+- Refs: R13.1
+- Status: answered
+- Asked: 2026-12-20
+- Question: R13.1 ronda 1: ¿qué identifica una cuota: un nombre libre que es el proveedor, o proveedor.modelo donde el proveedor limita por modelo, y uno por clave cuando hay dos claves del mismo proveedor?
+- Recommendation: nombre libre con la regla de los recursos; la tabla usa el proveedor (groq) y proveedor.modelo solo donde el proveedor limita por modelo; dos claves distintas del mismo proveedor son dos nombres que pone la persona (groq-tarkor, groq-verinews)
+- Answer: ok
+- Answered: 2026-12-20
+
+## Q-90
+- Refs: R13.1
+- Status: answered
+- Asked: 2026-12-20
+- Question: R13.1 ronda 1: ¿en qué se gasta: peticiones y tokens, cobrando los tokens por adelantado como tope y sin corregir con usage tras la llamada?
+- Recommendation: take cobra siempre 1 en requests y --tokens N como tope (estimación del prompt + max_tokens, que WMF ya fija); sin corrección tras la llamada en R13.1, queda pendiente un grun quota settle para cuando un consumidor lea usage
+- Answer: ok
+- Answered: 2026-12-20
+
+## Q-91
+- Refs: R13.1
+- Status: answered
+- Asked: 2026-12-20
+- Question: R13.1 ronda 1: ¿el cliente TypeScript de WMF (R13.2) llama a la CLI grun quota take --json, y no reimplementa el flock en Node?
+- Recommendation: por la CLI: grun quota take ... --json con execFile, sin reimplementar el protocolo en TypeScript; sin grun instalado, el cliente de referencia avisa y sigue (la app no se para por no tener contador)
+- Answer: ok
+- Answered: 2026-12-20
+
+## Q-92
+- Refs: R13.1
+- Status: answered
+- Asked: 2026-12-20
+- Question: R13.1 ronda 2: ¿la tabla de serie se llena ya en R13.1 con los seis proveedores de WMF, buscados en fuentes primarias, y va dentro del paquete grun para viajar con las copias vendorizadas?
+- Recommendation: sí: los seis de WMF (Cerebras, Mistral, SambaNova, Cloudflare, Gemini, Groq), nivel gratuito, buscados en fuentes primarias con la skill research por un subagente; la tabla va dentro del paquete (grun/quota_limits.json) para que viaje con las copias vendorizadas
+- Answer: ok
+- Answered: 2026-12-20
+
+## Q-93
+- Refs: R13.1
+- Status: answered
+- Asked: 2026-12-20
+- Question: R13.1 ronda 2: ¿un nombre de cuota sin límites (ni en la tabla ni en quotas.json) es un error quota.unknown, y no un contador sin límite?
+- Recommendation: falla con quota.unknown: un nombre mal escrito contaría sin límite y nadie se enteraría; la persona añade el suyo en quotas.json
+- Answer: ok
+- Answered: 2026-12-20
+
+## Q-94
+- Refs: R13.1
+- Status: answered
+- Asked: 2026-12-20
+- Question: R13.1 ronda 2: ¿las cuotas se ven en grun quota status y en grun status --json, y las esperas de take --wait se apuntan como las demás esperas?
+- Recommendation: sí: grun quota status [nombre] [--json] y una sección quotas en grun status --json (usado y límite por ventana, block vigente, límites caducados); una espera de take --wait se apunta como grun.wait/0 con resource quota:<nombre>
+- Answer: ok
+- Answered: 2026-12-20
+
+## Q-95
+- Refs: R13.1
+- Status: answered
+- Asked: 2026-12-20
+- Question: R13.1 ronda 2: ¿códigos de salida de grun quota take: 0 concedido, 75 agotado o bloqueado, 125 cualquier otro fallo de grun, como grun hold?
+- Recommendation: sí: 0 concedido; 75 agotado o bloqueado (temporal, con retry_after en el JSON), el mismo que el tiempo agotado de grun hold; 125 cualquier otro fallo de grun (quota.too_big, quota.unknown, quota.bad_limits, uso)
+- Answer: ok
+- Answered: 2026-12-20
+
+## Q-96
+- Refs: R13.1
+- Status: answered
+- Asked: 2026-12-20
+- Question: R13.1 ronda 3: la búsqueda (docs/research/quota-limits.md) solo da límites del nivel gratuito de Cerebras y Cloudflare; Gemini y Groq los enseñan en la consola de la cuenta, Mistral no tiene API gratuita y SambaNova ya no lista DeepSeek-V3.1. ¿La tabla de serie trae solo lo de fuente primaria y el resto lo escribe la persona en quotas.json?
+- Recommendation: sí: la tabla trae solo lo de fuente primaria (Cerebras gpt-oss-120b y el día de Cloudflare), contrastado por la sesión con las páginas antes del tramo C; Gemini y Groq los copia la persona de su consola a quotas.json; Mistral y SambaNova sin entrada
+- Answer: ok
+- Answered: 2026-12-20
+
+## Q-97
+- Refs: R13.1
+- Status: answered
+- Asked: 2026-12-20
+- Question: R13.1 ronda 3: Cloudflare cuenta en neurons (10 000 al día, 00:00 UTC). ¿Se escribe en tokens con la tarifa de salida, sin añadir una unidad neurons?
+- Recommendation: sin unidad nueva: el límite diario de Cloudflare se escribe en tokens con la tarifa de salida (10 000 neurons ≈ 48 800 tokens, la más cara: nunca se pasa), ventana fija a las 00:00 UTC y el cálculo en source
+- Answer: ok
+- Answered: 2026-12-20
+
+## Q-98
+- Refs: R13.1
+- Status: answered
+- Asked: 2026-12-20
+- Question: R13.1 ronda 3: ¿se manda a WMF un Aviso de gvsd con lo que encontró la búsqueda (Mistral sin API gratuita, DeepSeek-V3.1 fuera de SambaNova)?
+- Recommendation: sí: Aviso de gvsd a WMF con docs/research/quota-limits.md: Mistral sin API gratuita (402), DeepSeek-V3.1 fuera de SambaNova y gemini-flash-latest sin modelo fijo
+- Answer: ok
+- Answered: 2026-12-20
+
+## Q-99
+- Refs: R13.1
+- Status: answered
+- Asked: 2026-12-20
+- Question: R13.1 ronda 3: con la tabla casi vacía, ¿el cliente de referencia (R13.2) trata un 125 (quota.unknown, quota.bad_limits) como sin grun: avisa y sigue?
+- Recommendation: sí: 125 (quota.unknown, quota.bad_limits) avisa y sigue, como sin grun instalado; solo 75 hace pasar al siguiente proveedor
+- Answer: ok
+
 ## Q-100
 - Refs: gw-update-0.11.0
 - Status: answered
