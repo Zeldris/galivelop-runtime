@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/r13-3-hold-leves` (desde `origin/release/0.7`, `8501a67`), PR a `release/0.7`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | 0.7: R13.3 (barrido de leves de `grun hold`), hecha y sin revisar; ficha `docs/tasks/R13.3.md`. R13.2 fusionada en `release/0.7` (PR #34). Presupuesto de compactaciones: 1; compactaciones: 0. |
+| **Fase / tarea** | 0.7: R13.3 (barrido de leves de `grun hold`), hecha y revisada (2 leves: 1 corregida, 1 en `pending.md`); ficha `docs/tasks/R13.3.md`. R13.2 fusionada en `release/0.7` (PR #34). Presupuesto de compactaciones: 1; compactaciones: 0. |
 | **Último punto estable** | En `main`: 0.6 (R12.5, PR #23 → `release/0.6` → PR #26, `bb11404`). |
-| **Siguiente paso** | Revisión de R13.3 y PR a `release/0.7`. Al empezar cada sesión, `gvsd inbox`. |
+| **Siguiente paso** | Retro de R13.3 (presentarla), `reviewed.sh` y PR a `release/0.7`. Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (851 tests, 2026-12-21, arreglos de la revisión de R13.2). |
 
 ## Autoría
