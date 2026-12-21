@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/cierre-0-7` (desde `origin/main`, `f77a14b`), PR a `release/0.8`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | 0.7 cerrada en `main` (PR #38, fusionado con la confirmación de la persona, CI en verde). `release/0.8` creada desde `main`. Sin tarea en curso. P-hbeekq aceptada (regla en R13.6). |
+| **Rama** | `claude/r13-5-doctor-leves` (desde `origin/release/0.8`, `59d373e`), PR a `release/0.8`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
+| **Fase / tarea** | R13.5 en curso ([ficha](tasks/R13.5.md)): código repartido a un worker `sonnet`. Presupuesto de compactaciones: 1. |
 | **Último punto estable** | En `main`: 0.7 (R13.1-R13.4, PR #38, `f77a14b`). |
-| **Siguiente paso** | R13.5 en rama nueva desde `origin/release/0.8`, con PR a `release/0.8`. Al empezar cada sesión, `gvsd inbox`. |
+| **Siguiente paso** | Revisar (`opus`) y fusionar `agent/R13.5-doctor-leves`, PR a `release/0.8`. Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (863 tests, 1 omitido, 2026-12-21, R13.4). |
 
 ## Autoría
