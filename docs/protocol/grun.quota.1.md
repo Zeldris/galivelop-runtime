@@ -101,7 +101,7 @@ function grunQuota(args: string[], timeoutMs: number): Promise<Run> {
 
 /** `false`: cuota agotada o bloqueada (75), pasa al siguiente proveedor. Cualquier otro fallo avisa y deja llamar. */
 export async function takeQuota(name: string, tokens = 0, timeoutMs = 5000): Promise<boolean> {
-  const { code, failure, report } = await grunQuota(['take', name, '--tokens', String(tokens)], timeoutMs);
+  const { code, failure, report } = await grunQuota(['take', name, '--tokens', String(Math.ceil(tokens))], timeoutMs);
   if (code === 75) {
     console.warn(`[grun] ${name} sin cuota (${failure}); reintentar en ${report?.retry_after ?? '?'} s`);
     return false;
@@ -133,8 +133,13 @@ Cómo se conecta al orquestador de WMF (`completeWithFallback` y `completeCloudO
 
 1. Cada `AiClient` gana un `quotaName` con las reglas de «Nombres y límites» (`groq`, `cerebras.gpt-oss-120b`,
    `cloudflare`…). Un nombre sin límites escritos es `quota.unknown`: se avisa y se llama igual.
-2. En el bucle, antes de `cliente.complete`: `if (!(await takeQuota(cliente.quotaName, tokens))) continue;`, con
-   `tokens` como estimación por arriba del prompt más `maxTokens`.
+2. En el bucle, antes de `cliente.complete`, se cobra una estimación por arriba del prompt más el máximo de salida
+   **efectivo** que envía ese cliente, que no siempre es `maxTokens` (a 2026-12-21, `cerebrasClient` y `geminiClient`
+   envían `Math.max(maxTokens * 2, 1500)`): cada `AiClient` lo expone, p. ej. con `maxOutputTokens(maxTokens)`, y usa
+   ese mismo método en `complete`.
+
+   `const tokens = (systemPrompt.length + userContent.length) / 3 + cliente.maxOutputTokens(maxTokens);`
+   `if (!(await takeQuota(cliente.quotaName, tokens))) continue;`
 3. Hoy `callOpenAiCompatible` convierte el 429 en un `Error` de texto y pierde la cabecera: los clientes tienen que
    lanzar un error que lleve `response.headers.get('retry-after')`, y el `catch` del bucle llama a
    `await blockQuota(cliente.quotaName, retryAfter)` solo para ese error, antes de pasar al siguiente.

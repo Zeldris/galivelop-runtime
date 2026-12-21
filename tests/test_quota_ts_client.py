@@ -95,6 +95,12 @@ class TypeScriptClientTests(unittest.TestCase):
         self.assertIn("quota.exhausted", err)
         self.assertRegex(err, r"reintentar en \d+ s")
 
+    def test_decimal_tokens_are_charged_rounded_up(self):
+        allowed, err = self.call("takeQuota", "a", 175.5)
+        self.assertIs(allowed, True)
+        self.assertNotIn("[grun]", err)
+        self.assertEqual(self.grun_status()["spent"], {"requests": 1, "tokens": 176})
+
     def test_unknown_name_warns_and_carries_on(self):
         allowed, err = self.call("takeQuota", "nobody")
         self.assertIs(allowed, True)
