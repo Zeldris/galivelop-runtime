@@ -1100,14 +1100,18 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-123
 - Refs: R13.8
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: R13.8: gmod.machine/0 (lo que imprime `gmod detect --json`) solo describe el hardware (CPU, RAM, GPU, API, SO); no trae timeoutS, minFreeMemoryMb ni engine, así que no puede sustituir al ProfileLoader, y H6 (paso a /1) sigue abierto. ¿a) grun gana un lector de gmod.machine/0, lo muestra en grun doctor y el ProfileLoader sigue dando los límites; b) como a) y además doctor avisa si el perfil pide más memoria de la que tiene la máquina; c) esperar a H6 y cerrar 0.8 sin R13.8?
 - Recommendation: a: cumple la Petición (un commit en main que lee el contrato, con test sobre un ejemplo) sin inventar límites que gmod no da; un schema distinto de gmod.machine/0 se rechaza diciendo cuál llegó
+- Answer: a
+- Answered: 2026-12-21
 
 ## Q-124
 - Refs: R13.8
-- Status: open
+- Status: answered
 - Asked: 2026-12-21
 - Question: R13.8: gmod no está instalado en el PATH. ¿a) grun llama a la CLI `gmod detect --json` y, si no está, doctor lo dice y sigue; b) vendorizar gmod v0.7.2 en este repo con gmod.export --with-code (funciona sin instalar nada, pero hay que actualizar la copia)?
 - Recommendation: a: catalog/README.md de gmod dice que grun lee el hardware con la CLI, y no añade código ajeno al repo
+- Answer: a
+- Answered: 2026-12-21
