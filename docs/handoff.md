@@ -11,7 +11,7 @@
 | **Rama** | `claude/r15-1-cobertura` (desde `release/0.11`), PR a `release/0.11`. La tarea siguiente abre su propia rama desde `release/0.11`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
 | **Fase / tarea** | `0.11` «Pruebas» (R15). R15.1 hecha (2026-12-22): 96 % de cobertura, informe en `docs/records/coverage.md`. Presupuesto de compactaciones: 0. |
 | **Último punto estable** | En `main`: 0.10 (PR #53). |
-| **Siguiente paso** | R15.2: cubrir lo de la tabla de `docs/records/coverage.md`, arreglar los tests inestables de `pending.md` (`test_slots`, causa ya apuntada) y poner en el CI el mínimo del 90 % de líneas. Al empezar cada sesión, `gvsd inbox`. |
+| **Siguiente paso** | R15.2 en rama propia desde `release/0.11`: cubrir lo de la tabla de `docs/records/coverage.md`, arreglar los tests inestables de `pending.md` (`test_slots`, causa ya apuntada), `tests/coverage.sh` (salida entera a un archivo, falla por debajo del 90 % de líneas; retro de R15.1, P1) y ese mínimo en el CI. Después, la Petición P-rw3xen. Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (cierre de 0.10, 2026-12-22). |
 
 ## Autoría
@@ -54,6 +54,13 @@ Enviadas el 2026-12-08 desde este repo (las cuatro últimas filas, en una segund
 
 Sin Repo: `Desarrollos/scripts/abrir-opencode.sh` sigue con `OLLAMA_KEEP_ALIVE=-1` y arranca su propio Ollama
 (D-24, Q-41). Lo cambia la persona.
+
+## Peticiones aceptadas (gvsd)
+
+- **P-rw3xen** (`galivelop-social-manage`, aceptada el 2026-12-22, Q-128; va tras R15.2): copiar entera
+  `.claude/skills/gw-media-video/` del commit `6d6d8e1` de ese repo y escribir `docs/marca.md` (una página; lo no
+  decidido se pregunta). Sin hacer vídeo. Se entrega con `gvsd deliver P-rw3xen --commit <sha>`; el detalle,
+  `gvsd show P-rw3xen`.
 
 ## Hecho (5 últimas)
 
