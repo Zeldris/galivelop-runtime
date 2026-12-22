@@ -1,0 +1,11 @@
+# Coverage is development only (R15): gvrun itself has no dependencies. How to run it: docs/records/coverage.md.
+[run]
+branch = True
+source = gvrun
+# Most of gvrun runs in child processes the tests start; some end with SIGTERM.
+patch = subprocess
+sigterm = True
+
+[report]
+show_missing = True
+skip_covered = False

@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/bitacora-0-10-main` (desde `release/0.11`, creada de `main` en 66cfc88), PR a `release/0.11`. La tarea siguiente abre su propia rama desde `release/0.11`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | 0.10 cerrada en `main` por el PR #53, con confirmación de la persona (2026-12-22): R14.1 (PR #50), R14.2 (PR #51) y cierre (PR #52). Sin tarea abierta. Presupuesto de compactaciones: 0. |
+| **Rama** | `claude/r15-1-cobertura` (desde `release/0.11`), PR a `release/0.11`. La tarea siguiente abre su propia rama desde `release/0.11`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
+| **Fase / tarea** | `0.11` «Pruebas» (R15). R15.1 hecha (2026-12-22): 96 % de cobertura, informe en `docs/records/coverage.md`. Presupuesto de compactaciones: 0. |
 | **Último punto estable** | En `main`: 0.10 (PR #53). |
-| **Siguiente paso** | `0.11` «Pruebas»: R15.1 (medir cobertura de líneas y ramas con `coverage`, solo desarrollo, y marcar lo que no se cubre). En R15.2 entra el test inestable de `test_slots`, con la causa ya en `pending.md`. Al empezar cada sesión, `gvsd inbox`. |
+| **Siguiente paso** | R15.2: cubrir lo de la tabla de `docs/records/coverage.md`, arreglar los tests inestables de `pending.md` (`test_slots`, causa ya apuntada) y poner en el CI el mínimo del 90 % de líneas. Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (cierre de 0.10, 2026-12-22). |
 
 ## Autoría
