@@ -4,12 +4,14 @@ import io
 import fcntl
 import json
 import os
+import subprocess
+import sys
 import threading
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
 
-from gvrun import doctor, fsutil, ollama, paths, registry, slots, status
+from gvrun import doctor, fsutil, i18n, machine_lock, ollama, paths, registry, slots, status
 from tests import jsonschema_lite as js
 from tests.fake_ollama import FakeOllama, closed_url, hanging_url
 from tests.test_machine_lock import ROOT
@@ -474,6 +476,53 @@ class MainTests(StatusBase):
     def test_main_creates_nothing(self):
         self.run_main("--lang", "en")
         self.assertFalse((self.tmp / "state").exists())
+
+
+class GpuTextTests(StatusBase):
+    """R15.2: the gpu lines of the text and `python -m gvrun status`. All are invariants that already held."""
+
+    def text(self):
+        code, out, err = self.run_main("--lang", "en")
+        self.assertEqual((code, err), (0, ""))
+        return out.splitlines()
+
+    def test_a_gpu_that_cannot_be_probed_is_said_to_be_unknown(self):
+        """Invariant that already held."""
+        paths.machine_lock_path().mkdir(parents=True)
+        self.assertIsNone(status.collect()["resources"]["gpu"]["busy"])
+        self.assertIn(i18n.t("status.gpu_unknown", "en"), self.text())
+
+    def test_a_busy_gpu_shows_the_holder_and_the_waits(self):
+        """Invariant that already held."""
+        pid = self.live_pid()
+        fsutil.write_json(paths.state_dir() / "waiting" / ("%d-gpu.json" % pid), {
+            "schema": "gvrun.wait/0", "app": "gvoice", "pid": pid, "pidStart": registry.pid_start(pid),
+            "resource": "gpu", "entry": 3, "since": "2026-01-01T00:00:00Z"}, mode=0o600)
+        with machine_lock.hold(app="gimg", entry="e7"):
+            holder = status.collect()["resources"]["gpu"]["holder"]
+            lines = self.text()
+        self.assertEqual((holder["app"], holder["entry"], holder["pid"]), ("gimg", "e7", os.getpid()))
+        self.assertIn(i18n.t("status.gpu_busy", "en", app="gimg", entry="e7", pid=os.getpid(),
+                             since=holder["since"]), lines)
+        self.assertIn(i18n.t("status.wait", "en", resource="gpu", app="gvoice", entry=3, pid=pid,
+                             since="2026-01-01T00:00:00Z"), lines)
+
+    def test_a_busy_gpu_without_a_record_says_so(self):
+        """Invariant that already held."""
+        path = paths.machine_lock_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(str(path), os.O_RDWR | os.O_CREAT, 0o600)
+        self.addCleanup(os.close, fd)
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        self.assertIn(i18n.t("status.gpu_busy_unknown", "en"), self.text())
+
+    def test_python_dash_m_gvrun_status_reaches_the_command(self):
+        """Invariant that already held (`gvrun/__main__.py`). The child inherits the patched state and Ollama."""
+        env = dict(os.environ, PYTHONPATH=str(ROOT))
+        proc = subprocess.run([sys.executable, "-m", "gvrun", "status", "--json"], capture_output=True, text=True,
+                              cwd=str(ROOT), env=env, timeout=60)
+        self.assertEqual((proc.returncode, proc.stderr), (0, ""))
+        self.assertEqual(json.loads(proc.stdout)["schema"], status.SCHEMA)
 
 
 class OllamaWarningTests(StatusBase):

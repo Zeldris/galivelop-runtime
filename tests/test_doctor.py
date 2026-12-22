@@ -10,7 +10,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from gvrun import doctor, fsutil, machine_lock, paths, registry, slots
+from gvrun import doctor, fsutil, i18n, machine_lock, paths, registry, slots
 from gvrun.errors import GvrunError
 from tests.fake_ollama import FakeOllama, closed_url, hanging_url
 from tests.test_quota import without_shipped_table
@@ -733,6 +733,28 @@ class MainTests(DoctorBase):
                               capture_output=True, text=True, cwd=str(ROOT), env=env)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(json.loads(proc.stdout)["problems"], [])
+
+
+class TextPathTests(DoctorBase):
+    """R15.2: lines of the text of `doctor`. Both are invariants that already held (no fix)."""
+
+    def test_the_queue_order_the_running_entries_and_the_pause_are_shown(self):
+        """Invariant that already held."""
+        self.write_queue([self.entry(3, "queued"), self.entry(1, "queued"), self.entry(2, "running")])
+        paths.pause_path(self.data).write_text("", encoding="utf-8")
+        report = doctor.diagnose(self.data)
+        lines = doctor.render(report, "en").splitlines()
+        ids = ", ".join(str(i) for i in report["queue"]["queued"])
+        for line in (i18n.t("doctor.queue_order", "en", ids=ids), i18n.t("doctor.queue_running", "en", ids="2"),
+                     i18n.t("doctor.queue_paused", "en")):
+            self.assertIn(line, lines)
+
+    def test_a_hardware_profile_without_gpus_says_so(self):
+        """Invariant that already held."""
+        report = doctor.diagnose(self.data)
+        self.assertNotIn(i18n.t("doctor.hardware_no_gpu", "en"), doctor.render(report, "en").splitlines())
+        report["hardware"]["profile"]["gpus"] = []
+        self.assertIn(i18n.t("doctor.hardware_no_gpu", "en"), doctor.render(report, "en").splitlines())
 
 
 class OllamaTests(DoctorBase):
