@@ -1,11 +1,16 @@
+import contextlib
 import errno
 import fcntl
 import http.client
+import io
 import json
 import os
 import socket
 import stat
+import struct
 import tempfile
+import threading
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -210,6 +215,157 @@ class RequestErrorTests(ServerBase):
         self.assertEqual(data["error"]["code"], "queue.unknown")
         self.assertEqual(data["error"]["params"], {"id": "9"})
         self.assertIn("9", data["error"]["message"])
+
+
+class MalformedRequestTests(ServerBase):
+    """Requests `http.client` cannot produce: raw sockets."""
+
+    def connect(self):
+        sock = socket.create_connection(("127.0.0.1", self.port), timeout=20)
+        self.addCleanup(sock.close)
+        return sock
+
+    def exchange(self, data, half_close=False):
+        """Send `data`, read until the server closes: ``(status, body)``; status None = a headerless (0.9) reply."""
+        sock = self.connect()
+        sock.sendall(data)
+        if half_close:
+            sock.shutdown(socket.SHUT_WR)
+        reply = b""
+        while True:
+            chunk = sock.recv(65536)
+            if not chunk:
+                break
+            reply += chunk
+        status = None
+        if reply.startswith(b"HTTP/"):
+            head, _, reply = reply.partition(b"\r\n\r\n")
+            status = int(head.split()[1])
+        return status, json.loads(reply)
+
+    def request(self, line, *headers, body=b"", half_close=False):
+        head = [line, "Host: 127.0.0.1:%d" % self.port] + list(headers)
+        return self.exchange(("\r\n".join(head) + "\r\n\r\n").encode("latin-1") + body, half_close)
+
+    def short_timeout(self):
+        patch = mock.patch.object(server.Handler, "timeout", 1.0)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_a_request_line_the_library_rejects_is_a_json_bad_request(self):
+        """Invariant that already held. Before a valid version is read the reply has no status line (HTTP/0.9)."""
+        for name, line, status in (("one word", b"GARBAGE\r\n", None), ("bad version", b"GET / HTTP/x\r\n", None),
+                                   ("version 2", b"GET / HTTP/2.0\r\n", None),
+                                   ("four words", b"GET / x HTTP/1.1\r\n", 400)):
+            with self.subTest(name):
+                got, data = self.exchange(line)
+                self.assertEqual((got, data["error"]["code"]), (status, "api.bad_request"))
+                self.assertEqual(data["error"]["message"], "malformed request")
+
+    def test_a_too_long_line_or_too_many_headers_keep_their_4xx_status(self):
+        """Invariant that already held: 414 and 431 stay, with the api.bad_request body."""
+        status, data = self.exchange(b"G" * 65537)
+        self.assertEqual((status, data["error"]["code"]), (414, "api.bad_request"))
+        headers = b"".join(b"X-%d: 1\r\n" % i for i in range(101))
+        status, data = self.exchange(b"GET / HTTP/1.1\r\n" + headers)
+        self.assertEqual((status, data["error"]["code"]), (431, "api.bad_request"))
+
+    def test_an_unacceptable_path_is_404_even_where_a_route_would_match(self):
+        """Invariant that already held: not UTF-8, empty, "..", NUL and backslash segments reach no handler."""
+        seen = []
+        self.httpd.add_route("GET", "/api/x/{p}", lambda req: seen.append(req.params["p"]) or {})
+        for path in ("/api/x/%FF", "/api/x/", "/api/x/%2E%2E", "/api/x/%00", "/api/x/a%5Cb"):
+            with self.subTest(path):
+                status, data = self.request("GET %s HTTP/1.1" % path)
+                self.assertEqual((status, data["error"]["code"]), (404, "api.not_found"))
+                self.assertEqual(data["error"]["params"], {"path": path})
+        self.assertEqual(seen, [])
+
+    def test_a_target_that_is_not_a_path_is_404(self):
+        """Invariant that already held."""
+        status, data = self.request("OPTIONS * HTTP/1.1")
+        self.assertEqual((status, data["error"]["code"], data["error"]["params"]),
+                         (404, "api.not_found", {"path": "*"}))
+
+    def test_a_body_that_never_arrives_is_400_bad_json_after_the_timeout(self):
+        """Invariant that already held: the connection stays open, only the read timeout can end the wait."""
+        self.short_timeout()
+        status, data = self.request("POST /api/queue/pause HTTP/1.1", "Content-Type: application/json",
+                                    "Content-Length: 10")
+        self.assertEqual((status, data["error"]["code"]), (400, "api.bad_json"))
+        self.assertFalse(self.q.is_paused())
+
+    def test_a_body_cut_short_is_400_bad_json(self):
+        """Invariant that already held: a valid JSON prefix shorter than Content-Length is not accepted."""
+        status, data = self.request("POST /api/queue/pause HTTP/1.1", "Content-Type: application/json",
+                                    "Content-Length: 10", body=b"{}", half_close=True)
+        self.assertEqual((status, data["error"]["code"]), (400, "api.bad_json"))
+        self.assertFalse(self.q.is_paused())
+
+    def test_a_404_does_not_wait_for_a_body_over_the_limit(self):
+        """Invariant that already held: nothing of the body is sent; reading it would outlast the client timeout."""
+        status, data = self.request("POST /api/nothing HTTP/1.1", "Content-Length: %d" % (server.MAX_BODY + 1))
+        self.assertEqual((status, data["error"]["code"]), (404, "api.not_found"))
+
+    def test_a_404_survives_a_body_cut_short_or_never_sent(self):
+        """Invariant that already held: discarding the body ends on EOF or on the timeout and still answers."""
+        status, data = self.request("POST /api/nothing HTTP/1.1", "Content-Length: 10", body=b"{}", half_close=True)
+        self.assertEqual((status, data["error"]["code"]), (404, "api.not_found"))
+        self.short_timeout()
+        status, data = self.request("POST /api/nothing HTTP/1.1", "Content-Length: 10")
+        self.assertEqual((status, data["error"]["code"]), (404, "api.not_found"))
+
+    def test_a_client_that_resets_the_connection_is_not_a_server_error(self):
+        """Invariant that already held: the reset is swallowed, `handle_error` (a traceback) is never reached."""
+        raised, done = [], threading.Event()
+        real_one = server.BaseHTTPRequestHandler.handle_one_request
+        real_shutdown = self.httpd.shutdown_request
+
+        def spy(handler):
+            try:
+                real_one(handler)
+            except Exception as exc:
+                raised.append(exc)
+                raise
+
+        def finished(request):
+            real_shutdown(request)
+            done.set()
+        with mock.patch.object(server.BaseHTTPRequestHandler, "handle_one_request", spy), \
+                mock.patch.object(self.httpd, "shutdown_request", finished), \
+                mock.patch.object(self.httpd, "handle_error") as handle_error:
+            sock = self.connect()
+            sock.sendall(b"GET /api")
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))  # close with a RST
+            sock.close()
+            self.assertTrue(done.wait(20))
+        self.assertEqual([type(e) for e in raised], [ConnectionResetError])
+        handle_error.assert_not_called()
+
+    def test_q_values_order_accept_language_and_a_bad_one_discards_its_language(self):
+        """Invariant that already held. The default language here is en."""
+        for accept, message in (("en;q=0.5, es;q=0.9", "la cabecera Host no es la de este servidor local"),
+                                ("es;q=abc, en;q=0.1", "the Host header is not this local server")):
+            with self.subTest(accept):
+                _, _, data = self.error("GET", "/api/health", headers={"Host": "x:1", "Accept-Language": accept})
+                self.assertEqual(data["error"]["message"], message)
+
+    def test_an_error_that_cannot_be_rendered_still_answers_with_its_code(self):
+        """Invariant that already held: a param named like an argument of `make_error` breaks the rendering."""
+        def clash(req):
+            raise GvrunError("api.bad_param", errors=1, name="x")
+        self.httpd.add_route("GET", "/api/clash", clash)
+        status, _, data = self.error("GET", "/api/clash")
+        self.assertEqual(status, 400)
+        self.assertEqual(data["error"], {"code": "api.bad_param", "params": {}, "message": "api.bad_param"})
+
+    def test_requests_are_logged_only_with_gvrun_debug(self):
+        """Invariant that already held."""
+        for value, logged in (("0", False), ("1", True)):
+            with self.subTest(value), mock.patch.dict(os.environ, {"GVRUN_DEBUG": value}), \
+                    contextlib.redirect_stderr(io.StringIO()) as err:
+                self.assertEqual(self.call("GET", "/api/health")[0], 200)
+            self.assertEqual('"GET /api/health HTTP/1.1" 200' in err.getvalue(), logged, value)
 
 
 class AddRouteTests(ServerBase):
@@ -436,6 +592,30 @@ class QueueRouteTests(ServerBase):
             status, code, data = self.error("GET", "/api/queue/1/preview")
         self.assertEqual((status, code), (500, "api.preview_too_large"))  # a GET has no body: not a 413
         self.assertEqual(data["error"]["params"], {"limit": 10})
+
+    def test_preview_that_grows_after_the_size_check_is_still_too_large(self):
+        """Invariant that already held: the read itself is bounded, not only the size seen by fstat."""
+        self.add(1)
+        self.hold_worker()
+        self.q.claim()
+        (self.data / "grows.png").write_bytes(b"x" * 20)
+        self.q.set_preview(1, str(self.data / "grows.png"))
+        real = os.fstat
+
+        def stale(fd):
+            info = real(fd)
+            if stat.S_ISREG(info.st_mode) and info.st_size == 20:
+                return types.SimpleNamespace(st_mode=info.st_mode, st_size=0)
+            return info
+        with mock.patch.object(server, "MAX_PREVIEW", 10), mock.patch.object(server.os, "fstat", stale):
+            status, code, data = self.error("GET", "/api/queue/1/preview")
+        self.assertEqual((status, code, data["error"]["params"]), (500, "api.preview_too_large", {"limit": 10}))
+
+    def test_preview_path_that_cannot_be_resolved_is_not_found(self):
+        """Invariant that already held: `set_preview` refuses a NUL, a damaged queue file could still carry one."""
+        with mock.patch.object(self.q, "get", return_value={"preview": "a\x00.png"}):
+            status, code, data = self.error("GET", "/api/queue/1/preview")
+        self.assertEqual((status, code, data["error"]["params"]), (404, "api.not_found", {"path": "preview"}))
 
     def test_preview_that_is_a_fifo_is_not_found_and_does_not_hang(self):
         self.add(1)
