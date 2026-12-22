@@ -8,11 +8,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/cierre-0-10` (cierre de 0.10, PR a `release/0.10`); después PR `release/0.10` → `main`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | 0.10 completa en `release/0.10`: R14.1, renombrado `grun` → `gvrun` (PR #50), y R14.2, 13 Avisos por gvsd y respuesta en 7 Peticiones (PR #51). Solo documentos en este cierre. Presupuesto de compactaciones: 0. |
-| **Último punto estable** | En `main`: 0.9 (PR #48). En `release/0.10`: 0.10 entera. |
-| **Siguiente paso** | Preguntar a la persona antes de fusionar el PR `release/0.10` → `main`. Después, `0.11` «Pruebas»: R15.1 (medir cobertura con `coverage`), en `release/0.11` creada desde `main`. Al empezar cada sesión, `gvsd inbox`. |
-| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.9, 2026-12-21). |
+| **Rama** | `claude/bitacora-0-10-main` (desde `release/0.11`, creada de `main` en 66cfc88), PR a `release/0.11`. La tarea siguiente abre su propia rama desde `release/0.11`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
+| **Fase / tarea** | 0.10 cerrada en `main` por el PR #53, con confirmación de la persona (2026-12-22): R14.1 (PR #50), R14.2 (PR #51) y cierre (PR #52). Sin tarea abierta. Presupuesto de compactaciones: 0. |
+| **Último punto estable** | En `main`: 0.10 (PR #53). |
+| **Siguiente paso** | `0.11` «Pruebas»: R15.1 (medir cobertura de líneas y ramas con `coverage`, solo desarrollo, y marcar lo que no se cubre). En R15.2 entra el test inestable de `test_slots`, con la causa ya en `pending.md`. Al empezar cada sesión, `gvsd inbox`. |
+| **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (cierre de 0.10, 2026-12-22). |
 
 ## Autoría
 
