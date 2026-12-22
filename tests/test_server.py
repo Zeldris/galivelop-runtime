@@ -607,8 +607,17 @@ class QueueRouteTests(ServerBase):
             if stat.S_ISREG(info.st_mode) and info.st_size == 20:
                 return types.SimpleNamespace(st_mode=info.st_mode, st_size=0)
             return info
-        with mock.patch.object(server, "MAX_PREVIEW", 10), mock.patch.object(server.os, "fstat", stale):
+        real_fdopen, asked = os.fdopen, []
+
+        def spy(fd, *args, **kwargs):
+            fh = real_fdopen(fd, *args, **kwargs)
+            read = fh.read
+            fh.read = lambda *size: asked.append(size) or read(*size)
+            return fh
+        with mock.patch.object(server, "MAX_PREVIEW", 10), mock.patch.object(server.os, "fstat", stale), \
+                mock.patch.object(server.os, "fdopen", spy):
             status, code, data = self.error("GET", "/api/queue/1/preview")
+        self.assertEqual(asked, [(11,)])
         self.assertEqual((status, code, data["error"]["params"]), (500, "api.preview_too_large", {"limit": 10}))
 
     def test_preview_path_that_cannot_be_resolved_is_not_found(self):
