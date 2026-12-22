@@ -1,6 +1,7 @@
 """API quotas (R13.1, D-25, invariant 19): limits from the table and quotas.json, sliding and fixed windows, take,
 block, wait, the state file, and one test per hostile record of quotas.json and of the state."""
 import datetime
+import errno
 import fcntl
 import json
 import os
@@ -488,6 +489,48 @@ class WaitTests(QuotaBase):
             quota.take("a", wait=120, should_cancel=cancel, now=clock, sleep=clock.sleep)
         self.assertEqual(asks[-1], 1)
         self.assertEqual(self.waits(), [])
+
+
+class ErrorPathTests(QuotaBase):
+    """R15.2: error paths of `quota.py`. All are invariants that already held (no fix)."""
+
+    def test_a_table_that_is_not_an_object_is_bad_limits_of_json(self):
+        """Invariant that already held."""
+        with mock.patch("gvrun.quota_table.TABLE", []), self.assertRaises(GvrunError) as cm:
+            quota.limits()
+        self.assert_code(cm, "quota.bad_limits", "json")
+        self.assertEqual(cm.exception.params["path"], str(quota_table.__file__))
+
+    def test_a_day_whose_midnight_passed_before_the_clock_went_back_to_it(self):
+        """Invariant that already held: Goose Bay went from 00:01 ADT back to 23:01 on 2010-11-07, so at 23:30 the
+        local date is the 6th although the reset of the 7th (the first 00:00) has already passed."""
+        self.quotas({"a": [lim(window=86400, top=1, reset={"at": "00:00", "tz": "America/Goose_Bay"})]})
+        now = utc(2010, 11, 7, 3, 30)
+        quota.take("a", now=now)
+        self.assertEqual(self.state_of()["limits"]["requests/86400"], {"start": utc(2010, 11, 7, 3), "used": 1})
+        self.assertEqual(self.exhausted(now=now)["retry_after"], utc(2010, 11, 8, 4) - now)
+
+    def test_a_flock_that_fails_is_unavailable_with_its_reason_and_charges_nothing(self):
+        """Invariant that already held."""
+        self.quotas({"a": [lim()]})
+        failure = OSError(errno.ENOLCK, "no locks left")
+        with mock.patch("gvrun.quota.fcntl.flock", side_effect=failure), self.assertRaises(GvrunError) as cm:
+            quota.take("a", now=T0)
+        self.assert_code(cm, "quota.unavailable")
+        self.assertEqual((cm.exception.params["path"], cm.exception.params["reason"]),
+                         (str(paths.quota_lock_path("a")), "no locks left"))
+        self.assertFalse(paths.quota_state_path("a").exists())
+
+    def test_a_wait_record_that_cannot_be_written_does_not_stop_the_wait(self):
+        """Invariant that already held."""
+        self.quotas({"a": [lim(window=60, top=1)]})
+        quota.take("a", now=T0)
+        clock = Clock(T0)
+        with mock.patch("gvrun.quota.fsutil.write_json", side_effect=OSError(errno.ENOSPC, "full")) as write:
+            self.assertTrue(quota.take("a", wait=120, now=clock, sleep=clock.sleep)["granted"])
+        write.assert_called_once()  # the wait record only; the state is written with `write_text`
+        self.assertEqual(sum(clock.slept), 61)
+        self.assertFalse(registry.waiting_dir().exists())
 
 
 class LimitsTests(QuotaBase):
