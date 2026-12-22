@@ -1,0 +1,35 @@
+# The minimum line coverage of gvrun (R15.2): tests/coverage.sh on the same triggers as check.yml. A file of this
+# project; check.yml belongs to the workflow tooling and is not edited.
+name: Coverage
+
+on:
+  push:
+    branches-ignore: [main]
+    paths-ignore: ["docs/metrics/ledger.jsonl"]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Install coverage (development only, outside the tree)
+        # coverage 7.18.0: the version measured on 2026-12-22 (https://pypi.org/project/coverage/7.18.0/).
+        run: |
+          python3 -m venv "$RUNNER_TEMP/coverage"
+          "$RUNNER_TEMP/coverage/bin/pip" install --quiet coverage==7.18.0
+      - name: Suite under coverage, minimum line coverage
+        # The whole output goes to a file; it is printed here too, pass or fail, so the job's log has it.
+        run: |
+          status=0
+          COVERAGE_LOG="$RUNNER_TEMP/coverage.log" PYTHON="$RUNNER_TEMP/coverage/bin/python" \
+            bash tests/coverage.sh || status=$?
+          cat "$RUNNER_TEMP/coverage.log" || status=1
+          exit "$status"

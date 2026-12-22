@@ -3,13 +3,17 @@
 ## Cómo se mide
 
 `coverage` es solo de desarrollo: se instala fuera del repo y la configuración es `.coveragerc` (Coverage 7.10 o
-posterior, por `patch = subprocess`; medido con 7.18.0 y Python 3.14.6).
+posterior, por `patch = subprocess`; medido con 7.18.0 y Python 3.14.6). `tests/coverage.sh` corre la suite con él,
+combina e informa, y sale con error si fallan los tests o si la cobertura de **líneas** (sin las ramas) baja del 90 %,
+o si no puede leer el informe. El intérprete con `coverage` se da en `PYTHON` (por defecto, `python3`).
 
 ```sh
 python3 -m venv /tmp/gvrun-cov && /tmp/gvrun-cov/bin/pip install coverage
-/tmp/gvrun-cov/bin/python -m coverage run -m unittest discover -s tests
-/tmp/gvrun-cov/bin/python -m coverage combine && /tmp/gvrun-cov/bin/python -m coverage report
+PYTHON=/tmp/gvrun-cov/bin/python bash tests/coverage.sh
 ```
+
+La salida entera queda en el archivo cuya ruta imprime (o en `COVERAGE_LOG`); los datos de `coverage` van a una
+carpeta temporal, así que no deja nada en el árbol. En CI lo corre `.github/workflows/coverage.yml`.
 
 Con `coverage` la suite tarda de 4 a 5 minutos con la máquina cargada (carga 30-40), frente a 2 sin él, y los tests
 sensibles al tiempo de `pending.md` fallan más.
