@@ -403,5 +403,57 @@ class VendorCliTests(unittest.TestCase):
         self.assertIn("gvrun doctor: error: the following arguments are required: --data", out.stderr)
 
 
+class VendorFakePackageTests(unittest.TestCase):
+    """R15.2: `vendor.PACKAGE` is a temporary folder here, so no failure of these tests can reach the real repo."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name).resolve()
+        self.package = self.tmp / "src" / "gvrun"
+        self.package.mkdir(parents=True)
+        (self.package / "__init__.py").write_text("x = 1\n")
+        patch = mock.patch.object(vendor, "PACKAGE", self.package)
+        patch.start()
+        self.addCleanup(patch.stop)
+        # No GIT_* of a hook that runs the suite, and no repository above the temporary folder.
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        env["GIT_CEILING_DIRECTORIES"] = str(self.tmp)
+        clean = mock.patch.dict(os.environ, env, clear=True)
+        clean.start()
+        self.addCleanup(clean.stop)
+
+    def test_the_running_package_is_refused_and_untouched(self):
+        """Invariant that already held (not a fix): the package itself, a folder inside it or one that holds it."""
+        holder = self.tmp / "holder"
+        (holder / "gvrun" / "sub").mkdir(parents=True)
+        cases = (("itself", self.package.parent, self.package),
+                 ("inside it", self.package, self.package),
+                 ("holds it", holder, holder / "gvrun" / "sub"))
+        for name, dest, package in cases:
+            with self.subTest(name), mock.patch.object(vendor, "PACKAGE", package):
+                with self.assertRaises(GvrunError) as cm:
+                    vendor.export(dest, source="test@abc")
+                self.assertEqual((cm.exception.code, cm.exception.params),
+                                 ("vendor.is_source", {"path": str(dest / "gvrun")}))
+        self.assertEqual([p.name for p in self.package.iterdir()], ["__init__.py"])
+
+    def test_a_package_outside_git_has_no_source(self):
+        """Invariant that already held (not a fix): ``git rev-parse`` fails and the manifest says ``None``."""
+        with mock.patch("gvrun.vendor.subprocess.run", wraps=subprocess.run) as run:
+            manifest = vendor.export(self.tmp / "dest")
+        self.assertIsNone(manifest["source"])
+        self.assertEqual(run.call_count, 1)  # nothing is asked after the failed rev-parse
+
+    def test_without_git_there_is_no_source_and_the_export_goes_on(self):
+        """Invariant that already held (not a fix): no ``git`` in the ``PATH``, or a ``git`` that hangs."""
+        with mock.patch.dict(os.environ, {"PATH": str(self.tmp / "nothing")}):
+            self.assertIsNone(vendor.export(self.tmp / "dest")["source"])
+        with mock.patch("gvrun.vendor.subprocess.run", side_effect=subprocess.TimeoutExpired("git", 30)) as run:
+            self.assertIsNone(vendor.export(self.tmp / "dest")["source"])
+        run.assert_called_once()
+        self.assertEqual(vendor.verify(self.tmp / "dest" / "gvrun"), [])
+
+
 if __name__ == "__main__":
     unittest.main()

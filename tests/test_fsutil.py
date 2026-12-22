@@ -179,3 +179,44 @@ class UmaskTests(unittest.TestCase):
             os.umask(old)
         if os.path.exists("/proc/self/status"):
             self.assertEqual(os.stat(p).st_mode & 0o777, 0o640)
+
+
+class UnreadableUmaskTests(unittest.TestCase):
+    """R15.2: `current_umask` without a usable ``/proc/self/status``."""
+
+    def test_it_falls_back_to_the_umask_read_at_import(self):
+        """Invariant that already held (not a fix): the fallback is the import value, and the umask is not touched."""
+        cases = (("cannot be opened", mock.Mock(side_effect=PermissionError("denied"))),
+                 ("no value", mock.mock_open(read_data="Umask:\n")),
+                 ("not octal", mock.mock_open(read_data="Umask:\tzz\n")),
+                 ("no row", mock.mock_open(read_data="Name:\tx\n")))
+        for name, opened in cases:
+            with self.subTest(name):
+                with mock.patch.object(fsutil, "open", opened, create=True), \
+                        mock.patch.object(fsutil, "_IMPORT_UMASK", 0o037), \
+                        mock.patch("os.umask", side_effect=AssertionError("umask changed")):
+                    self.assertEqual(fsutil.current_umask(), 0o037)
+                opened.assert_called_once()
+
+
+class FolderFsyncTests(unittest.TestCase):
+    def test_a_folder_that_cannot_be_fsynced_is_tolerated_and_closed(self):
+        """Invariant that already held (not a fix): the write stands and the folder's descriptor is closed."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        folder = Path(tmp.name)
+        refused = []
+        real = os.fsync
+
+        def no_dirs(fd):
+            if stat.S_ISDIR(os.fstat(fd).st_mode):
+                refused.append(fd)
+                raise OSError(22, "Invalid argument")
+            return real(fd)
+
+        with mock.patch("os.fsync", side_effect=no_dirs):
+            fsutil.write_json(folder / "a.json", {"v": 1})
+        self.assertEqual(fsutil.read_json(folder / "a.json"), {"v": 1})
+        self.assertEqual(len(refused), 1)
+        with self.assertRaisesRegex(OSError, "Bad file descriptor"):
+            os.fstat(refused[0])
