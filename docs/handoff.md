@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/r14-2-avisos` (desde `release/0.10`, 2026-12-21). Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | R14.1 (renombrado `grun` → `gvrun`) cerrada: PR #50 fusionado en `release/0.10` con CI en verde. R14.2 (avisos por gvsd) cerrada, PR #51 fusionado en `release/0.10` con CI en verde: 13 Avisos enviados (A-c40hxt gimg, A-2xyxe7 gvoice, A-e6dydg WMF, A-rbyk8b instalador WMF, A-e17e30 evaluator, A-0f39g1 developer, A-tnvkab worlds, A-3pqq8z ADE, A-b7j4xv terminal, A-0hgpd7 forge, A-kexkf7 gw, A-5a8rb8 gart, A-mfehp6 shared-dealer) y respuesta en el hilo de 7 Peticiones abiertas. Luego `0.11` pruebas, `0.12` front y `1.0`. |
-| **Último punto estable** | En `main`: 0.9 (PR #48). |
-| **Siguiente paso** | Cierre de 0.10 (PR `release/0.10` → `main`, siempre se pregunta antes de fusionar) y luego `0.11`. Al empezar cada sesión, `gvsd inbox`. |
+| **Rama** | `claude/cierre-0-10` (cierre de 0.10, PR a `release/0.10`); después PR `release/0.10` → `main`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
+| **Fase / tarea** | 0.10 completa en `release/0.10`: R14.1, renombrado `grun` → `gvrun` (PR #50), y R14.2, 13 Avisos por gvsd y respuesta en 7 Peticiones (PR #51). Solo documentos en este cierre. Presupuesto de compactaciones: 0. |
+| **Último punto estable** | En `main`: 0.9 (PR #48). En `release/0.10`: 0.10 entera. |
+| **Siguiente paso** | Preguntar a la persona antes de fusionar el PR `release/0.10` → `main`. Después, `0.11` «Pruebas»: R15.1 (medir cobertura con `coverage`), en `release/0.11` creada desde `main`. Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.9, 2026-12-21). |
 
 ## Autoría
