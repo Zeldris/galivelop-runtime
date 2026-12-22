@@ -19,12 +19,15 @@ from gvrun.errors import GvrunError
 from tests import jsonschema_lite as js
 
 ROOT = Path(__file__).resolve().parent.parent
-HOLD_STAMPS = (  # invariant 15: records when it held a cpu slot
-    "import sys, time\n"
+HOLD_STAMPS = (  # invariant 15: holds a cpu slot, saying so in the folder of argv[1], until "go" is there
+    "import os, sys, time\n"
     "from gvrun import slots\n"
     "print('ready', flush=True)\n"
     "with slots.hold('cpu', poll_s=0.01, app='t'):\n"
-    "    t0 = time.monotonic(); time.sleep(float(sys.argv[1])); t1 = time.monotonic()\n"
+    "    t0 = time.monotonic()\n"
+    "    open(os.path.join(sys.argv[1], 'in-%d' % os.getpid()), 'w').close()\n"
+    "    while not os.path.exists(os.path.join(sys.argv[1], 'go')): time.sleep(0.01)\n"
+    "    t1 = time.monotonic()\n"
     "print(t0, t1, flush=True)\n")
 HOLD_LOOP = (  # invariant 16: takes gpu and cpu, in the call order given, many times
     "import sys, time\n"
@@ -673,18 +676,30 @@ class HolderRecordTests(SlotBase):
 
 class InvariantTests(SlotBase):
     def run_three(self, during=None):
-        """Three subprocesses ask for cpu with capacity 2; returns their [t0, t1] spans."""
+        """Three subprocesses ask for cpu with capacity 2; returns their [t0, t1] spans.
+
+        The holders do not leave until two of them are in (however late they start on a loaded machine), and a third
+        has had time to get in by mistake."""
         self.resources({"cpu": 2})
-        procs = [self.spawn(HOLD_STAMPS, "0.4") for _ in range(3)]
+        gate = self.tmp / "gate"
+        gate.mkdir()
+        procs = [self.spawn(HOLD_STAMPS, str(gate)) for _ in range(3)]
         for proc in procs:
             self.assertEqual(proc.stdout.readline().strip(), "ready")
+        deadline = time.monotonic() + 30
+        while len(list(gate.glob("in-*"))) < 2:
+            self.assertLess(time.monotonic(), deadline, "two holders were never in at once")
+            time.sleep(0.01)
         if during is not None:
             during()
+        time.sleep(0.4)
+        self.assertEqual(len(list(gate.glob("in-*"))), 2)  # never three
+        (gate / "go").touch()
         spans = []
         for proc in procs:
-            out, _ = proc.communicate(timeout=30)
-            self.assertEqual(proc.returncode, 0)
-            spans.append(tuple(float(x) for x in out.split()))
+            self.assertEqual(proc.wait(timeout=30), 0)
+            # Not communicate(timeout=...): it reads the descriptor and loses what readline() already buffered.
+            spans.append(tuple(float(x) for x in proc.stdout.read().split()))
         return spans
 
     def test_15_capacity_two_three_processes(self):

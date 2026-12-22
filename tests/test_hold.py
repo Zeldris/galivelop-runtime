@@ -905,15 +905,15 @@ class ListInProcessTests(ResourcesMixin, InProcess):
         self.assertIs(machine_lock.busy(), False)
 
     def test_the_timeout_is_one_budget_for_all(self):
-        self.holds("gpu", release_after=0.8)
+        self.holds("gpu", release_after=1.5)
         self.holds("cpu")
         start = time.monotonic()
-        self.assertEqual(self.main("gpu,cpu", "--timeout", "1.2", "--", *self.order()), hold.EXIT_TIMEOUT)
+        self.assertEqual(self.main("gpu,cpu", "--timeout", "2", "--", *self.order()), hold.EXIT_TIMEOUT)
         elapsed = time.monotonic() - start
-        self.assertGreater(elapsed, 1.1)
-        self.assertLess(elapsed, 1.8)  # a budget per resource would wait 0.8 + 1.2 s
+        self.assertGreater(elapsed, 1.9)
+        self.assertLess(elapsed, 3.0)  # a budget per resource would wait 1.5 + 2 s; 1 s of slack for a loaded machine
         self.assertIn("waiting for gpu", self.err.getvalue())
-        self.assertIn("cpu still busy after 1.2 s", self.err.getvalue())
+        self.assertIn("cpu still busy after 2 s", self.err.getvalue())
         self.wait_for(lambda: machine_lock.busy() is False)
 
     def test_a_signal_while_waiting_for_the_second_releases_the_first(self):
