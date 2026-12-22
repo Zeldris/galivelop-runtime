@@ -1133,3 +1133,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: sí
 - Answer: sí
 - Answered: 2026-12-21
+
+## Q-127
+- Refs: R15.1
+- Status: open
+- Asked: 2026-12-22
+- Question: Retro R15.1, P1: añadir en R15.2 un tests/coverage.sh que guarde la salida entera y falle por debajo del 90 % de líneas (a: sí; b: no)
+- Recommendation: a
+
+## Q-128
+- Refs: P-rw3xen
+- Status: open
+- Asked: 2026-12-22
+- Question: Petición P-rw3xen de galivelop-social-manage: montar la skill gw-media-video 0.3.1 y generar docs/marca.md (a: aceptar y hacerla tras R15.2; b: aceptar y hacerla antes de R15.2; c: rechazar)
+- Recommendation: a
