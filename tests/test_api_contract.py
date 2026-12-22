@@ -1,16 +1,16 @@
 """Invariant 13: the shape of /api/queue and of the entry that the interfaces of gimg and gvoice read does not lose
 fields or change meaning. The responses are fixed as examples (`tests/examples/api/`) and validated against
-`schemas/grun.queue/0`; the live server must give every field the examples have."""
+`schemas/gvrun.queue/0`; the live server must give every field the examples have."""
 import json
 import unittest
 from pathlib import Path
 
-from grun import queue
+from gvrun import queue
 from tests import jsonschema_lite as js
 from tests.test_server import ServerBase
 
 ROOT = Path(__file__).resolve().parent.parent
-SCHEMA = json.loads((ROOT / "schemas" / "grun.queue.0.json").read_text(encoding="utf-8"))
+SCHEMA = json.loads((ROOT / "schemas" / "gvrun.queue.0.json").read_text(encoding="utf-8"))
 EXAMPLES = ROOT / "tests" / "examples" / "api"
 SHAPES = {"list.json": "list", "entry.json": "view", "entries.json": "entries", "pause.json": "pause",
           "health.json": "health", "error.json": "apiError"}

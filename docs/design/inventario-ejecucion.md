@@ -1,7 +1,7 @@
 # Inventario de ejecución de la máquina (2026-12-05)
 
 Qué se ejecuta, en cada repo de `~/Desktop/Desarrollos`, que compita por un recurso de la máquina, y qué
-coordinación tiene hoy. Es la base de la ampliación de `grun` a toda la máquina ([ADR 0001](../adr/0001-coordinar-toda-la-maquina.md),
+coordinación tiene hoy. Es la base de la ampliación de `gvrun` a toda la máquina ([ADR 0001](../adr/0001-coordinar-toda-la-maquina.md),
 DDD §9). Se hizo leyendo código, documentos y ramas, sin ejecutar nada; lo marcado *(sin comprobar)* es inferencia.
 Las rutas son relativas a la carpeta de cada repo.
 
@@ -9,7 +9,7 @@ Las rutas son relativas a la carpeta de cada repo.
 
 | Recurso | Quién lo usa | Coordinación hoy |
 |---|---|---|
-| GPU y RAM | gimg, gvoice, `image-generator/scripts/generar.sh` de WMF, gdev, GVE, forge (futuro) | `gpu.lock` solo en gvoice y gworld (y `grun`); gimg, gdev, WMF y GVE no lo toman |
+| GPU y RAM | gimg, gvoice, `image-generator/scripts/generar.sh` de WMF, gdev, GVE, forge (futuro) | `gpu.lock` solo en gvoice y gworld (y `gvrun`); gimg, gdev, WMF y GVE no lo toman |
 | Ollama (`127.0.0.1:11434`) | gdev (lo arranca y configura), WMF, gworld, instalador de WMF, `scripts/abrir-opencode.sh` | Cada uno con su política; chocan (ver «Choques») |
 | APIs LLM en la nube | WMF (cambio de proveedor en scripts de siembra y destilación), VeriNews (en producción, fuera de la máquina) | Sin contador de cuota local |
 | Claude Code | `claude-repo.sh`, sesiones, subagentes y worktrees de cada repo | Ledger y tope de subagentes por repo y por sesión; nada global |
@@ -41,11 +41,11 @@ serie por un `threading.Lock` (`RUN_LOCK`); checks con `Popen(shell=True)` y top
 persistencia de trabajos ni `gpu.lock`.
 
 **galivelop-worlds (gworld).** Embeddings `bge-m3` por Ollama (`gworld/ollama.py`) envueltos en su propia copia de
-`grun.lock/1` (`gworld/machine_lock.py`, `ollama.py:52`). Pide a `grun` un turno de embeddings
+`gvrun.lock/1` (`gworld/machine_lock.py`, `ollama.py:52`). Pide a `gvrun` un turno de embeddings
 (`docs/questions.md:64`) y el narrador NAR-1 pasará por el turno de Ollama (`docs/plan.md:103`).
 
-**galivelop-forge.** Sin ejecución todavía. Su DDD manda el entrenamiento por la cola y el candado de `grun`
-(`docs/ddd.md:64-77`) y su `0.3.0` está bloqueada por `grun` (`QueuePort`, `MachinePort`; `docs/roadmap.md:12,77`).
+**galivelop-forge.** Sin ejecución todavía. Su DDD manda el entrenamiento por la cola y el candado de `gvrun`
+(`docs/ddd.md:64-77`) y su `0.3.0` está bloqueada por `gvrun` (`QueuePort`, `MachinePort`; `docs/roadmap.md:12,77`).
 
 **galivelop-models (gmod), galivelop-artifacts (gart), galivelop-watch.** No ejecutan trabajo. gmod tiene
 `detect_hardware` y las reglas de memoria, útiles para decidir si un trabajo cabe; gart, el vendorizado con
@@ -53,7 +53,7 @@ persistencia de trabajos ni `gpu.lock`.
 
 **galivelop-ade y galivelop-ade-spike.** Hoy casi no ejecutan nada (solo `git`). Su roadmap prevé ver el candado
 (T18, «quién lo tiene y quién espera»), arrancar y vigilar servicios de un manifiesto (T27), sesiones en paralelo con
-su gasto (T14, T31) y una versión de `grun.lock/1` para Windows (pendiente de preguntar). Sus compilaciones de cargo
+su gasto (T14, T31) y una versión de `gvrun.lock/1` para Windows (pendiente de preguntar). Sus compilaciones de cargo
 (14 GB y 3,7 GB) corren en el contenedor `gvade-build`.
 
 **galivelop-terminal (GVTerm).** Mod de Claude Code (`mod/hooks/register.tsx`): detecta IA local en 11434, 8080 y
@@ -67,7 +67,7 @@ sigue vivo) y otra de embeddings; `worldTick` llama al LLM fuera del turno del j
 5173 y 5432 (contenedor `tarkor-postgres`). `image-generator/scripts/generar.sh` lanza `sd-cli` hasta 55 min, con
 guardas de memoria y `LIBERAR_OLLAMA=1`, sin candado. Cambio de proveedor en la nube
 (`backend/src/lib/aiProviders/orchestrator.ts`: Cerebras, Mistral, SambaNova, Cloudflare, Gemini, Groq) sin
-contador de cuota. **No usa `grun.lock/1`**: R5 sigue sin hacer en WMF. Los worktrees comparten puertos y no pueden
+contador de cuota. **No usa `gvrun.lock/1`**: R5 sigue sin hacer en WMF. Los worktrees comparten puertos y no pueden
 correr a la vez.
 
 **Instalador-WMF-Tarkor.** Tauri: Ollama propio o externo (`app/nucleo/src/ollama.rs`, `procesos.rs`), descargas de
@@ -97,15 +97,15 @@ servicio en el puerto 8081 sin dueño identificado, sin cron.
 ## Choques
 
 1. **Puerto 8765:** gvoice y GVE lo usan por defecto.
-2. **`gpu.lock` lo respetan solo gvoice, gworld y `grun`:** gimg, gdev, WMF y GVE pueden coincidir en la GPU con
+2. **`gpu.lock` lo respetan solo gvoice, gworld y `gvrun`:** gimg, gdev, WMF y GVE pueden coincidir en la GPU con
    ellos y entre sí.
 3. **Política de Ollama:** gdev deja un modelo cargado cada vez, WMF quiere el narrador caliente (`keep_alive` de
-   5 y 30 min), `abrir-opencode.sh` fija `KEEP_ALIVE=-1`, gdev y el turno de `grun` descargan modelos ajenos, y el
+   5 y 30 min), `abrir-opencode.sh` fija `KEEP_ALIVE=-1`, gdev y el turno de `gvrun` descargan modelos ajenos, y el
    instalador puede levantar un segundo Ollama.
 4. **Tres copias del núcleo de cola:** gimg, gvoice (divergidas) y la de WMF en TypeScript.
 
 ## Sin revisar a fondo
 
 `.opencode` de WMF; `fuentes.json` de la skill del Portal; el detalle de la rama `hojas-repos` de gimg. Comprobados el
-2026-12-08: la numeración de client-center no tiene candado (A-ha6cm0) y el candado de gvoice escribe `grun.lock/0`
+2026-12-08: la numeración de client-center no tiene candado (A-ha6cm0) y el candado de gvoice escribe `gvrun.lock/0`
 hasta que revendorice (P-pr8qdt).

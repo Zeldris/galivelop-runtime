@@ -1,5 +1,5 @@
-"""R5: the published protocol `grun.lock/1` (docs/protocol/grun.lock.1.md): the record `hold()` writes validates
-against `schemas/grun.lock.1.json`, and a client that is not Python (flock(1)) takes part in the same lock."""
+"""R5: the published protocol `gvrun.lock/1` (docs/protocol/gvrun.lock.1.md): the record `hold()` writes validates
+against `schemas/gvrun.lock.1.json`, and a client that is not Python (flock(1)) takes part in the same lock."""
 import json
 import os
 import shutil
@@ -8,12 +8,12 @@ import time
 import unittest
 from pathlib import Path
 
-from grun import machine_lock, paths
+from gvrun import machine_lock, paths
 from tests import jsonschema_lite as js
 from tests.test_machine_lock import LockBase
 
 ROOT = Path(__file__).resolve().parent.parent
-SCHEMA = json.loads((ROOT / "schemas" / "grun.lock.1.json").read_text(encoding="utf-8"))
+SCHEMA = json.loads((ROOT / "schemas" / "gvrun.lock.1.json").read_text(encoding="utf-8"))
 BUSY = 75  # the conflict exit code the protocol asks flock(1) for (-E 75)
 
 
@@ -26,7 +26,7 @@ class RecordSchemaTests(LockBase):
         with machine_lock.hold(app="galivelop-voice", entry="job-1"):
             raw = json.loads(paths.machine_lock_path().read_text(encoding="utf-8"))
         self.assertEqual(problems(raw), [])
-        self.assertEqual(raw["schema"], "grun.lock/1")
+        self.assertEqual(raw["schema"], "gvrun.lock/1")
 
     def test_a_record_without_app_or_entry_is_valid(self):
         with machine_lock.hold():
@@ -34,9 +34,9 @@ class RecordSchemaTests(LockBase):
         self.assertEqual(problems(raw), [])
 
     def test_the_checker_rejects_a_bad_record(self):
-        good = {"schema": "grun.lock/1", "app": "a", "pid": 1, "entry": None, "since": "2026-01-01T00:00:00Z"}
+        good = {"schema": "gvrun.lock/1", "app": "a", "pid": 1, "entry": None, "since": "2026-01-01T00:00:00Z"}
         self.assertEqual(problems(good), [])
-        self.assertNotEqual(problems(dict(good, schema="grun.lock/0")), [])
+        self.assertNotEqual(problems(dict(good, schema="gvrun.lock/0")), [])
         self.assertNotEqual(problems(dict(good, pid=0)), [])
         self.assertNotEqual(problems(dict(good, since="yesterday")), [])
         del good["since"]

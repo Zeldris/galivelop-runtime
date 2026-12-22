@@ -1,7 +1,7 @@
 """R13.4: smoke test of the shape of ``GET /api/ps`` against the real Ollama of the machine (review of R12.5).
 
-The rest of the suite never reaches the real Ollama (`tests/isolate.py`): this file points ``GRUN_OLLAMA_URL`` at
-`grun.ollama.DEFAULT_URL` on purpose, in sight, and only sends ``GET /api/ps`` (it loads and unloads nothing). Without
+The rest of the suite never reaches the real Ollama (`tests/isolate.py`): this file points ``GVRUN_OLLAMA_URL`` at
+`gvrun.ollama.DEFAULT_URL` on purpose, in sight, and only sends ``GET /api/ps`` (it loads and unloads nothing). Without
 an Ollama there, the test is skipped with a reason that says so (``python3 -m unittest -v`` shows it)."""
 import json
 import os
@@ -9,7 +9,7 @@ import unittest
 import urllib.error
 from unittest import mock
 
-from grun import ollama, status
+from gvrun import ollama, status
 
 
 class RealOllamaSmokeTest(unittest.TestCase):
@@ -20,7 +20,7 @@ class RealOllamaSmokeTest(unittest.TestCase):
         except (OSError, urllib.error.URLError) as exc:
             self.skipTest("no Ollama answers at %s (%s): smoke test of /api/ps skipped" % (ollama.DEFAULT_URL, exc))
 
-    def test_api_ps_has_the_shape_grun_reads(self):
+    def test_api_ps_has_the_shape_gvrun_reads(self):
         raw = self.ps()
         self.assertLessEqual(len(raw), ollama.MAX_BYTES)
         body = json.loads(raw.decode("utf-8"))

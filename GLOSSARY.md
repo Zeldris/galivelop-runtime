@@ -31,31 +31,31 @@ mantiene al día (skill `domain-modeling`). El flujo nunca sobrescribe este arch
 
 Los términos de la cola, el worker y el candado (pedido, intento, entrada, titular…) están en el
 [DDD, §2](docs/design/ddd.md). Estos son los de la ampliación a toda la máquina (DDD §9, borrador 3) y las cuotas
-([`grun.quota/1`](docs/protocol/grun.quota.1.md)).
+([`gvrun.quota/1`](docs/protocol/gvrun.quota.1.md)).
 
 - **Recurso** (`Resource`): algo de la máquina que no admite a todos a la vez: `gpu`, `cpu` o una cuota. Tiene
-  nombre y capacidad. Código: `grun/slots.py`.
+  nombre y capacidad. Código: `gvrun/slots.py`.
 - **Plaza** (`Slot`): uno de los N archivos de candado de un recurso (`<state>/slots/<recurso>/<i>.lock`); la de
   `gpu` es `gpu.lock`. No se dice «turno de GPU»: el turno de Ollama es tomar la plaza de `gpu`. Código:
-  `grun/slots.py`, `schemas/grun.slot.1.json`.
+  `gvrun/slots.py`, `schemas/gvrun.slot.1.json`.
 - **Capacidad**: cuántas plazas tiene un recurso en esta máquina (`<state>/resources.json`). Código: `slots.capacities`,
-  `schemas/grun.resources.0.json`.
+  `schemas/gvrun.resources.0.json`.
 - **Cuota** (`Quota`): un recurso que se mide en gasto por ventana de tiempo de un proveedor de API, no en plazas.
   Se gasta al instante (`take`) y no se retiene ni se devuelve. Nombre: el proveedor, `proveedor.modelo` o uno por
-  clave. Código: `grun/quota.py`, `grun quota`, `schemas/grun.quota.1.json`.
+  clave. Código: `gvrun/quota.py`, `gvrun quota`, `schemas/gvrun.quota.1.json`.
 - **Límite** (`Limit`): cuánto admite una cuota en una ventana: unidad (`requests` o `tokens`), `window`, `max`,
   `checked` y `source`. Sale de la tabla de serie o de `<state>/quotas.json`. Código: `quota.limits`,
-  `schemas/grun.quotas.0.json`.
-- **Límite caducado** (`stale`): uno con `checked` de hace más de 90 días; `grun doctor` avisa sin cambiar su código.
+  `schemas/gvrun.quotas.0.json`.
+- **Límite caducado** (`stale`): uno con `checked` de hace más de 90 días; `gvrun doctor` avisa sin cambiar su código.
 - **Ventana deslizante**: lo gastado en los últimos `window` segundos, en cubos de 1 s o de 60 s; la de serie.
 - **Ventana fija**: 86400 s que vuelven a cero a una hora de una zona (`reset`), solo cuando el proveedor lo documenta.
 - **Bloqueo** (`block`): la cuota se ve agotada para todos durante unos segundos; lo pide quien recibe un 429.
-  Solo alarga. Código: `quota.block`, `grun quota block`.
+  Solo alarga. Código: `quota.block`, `gvrun quota block`.
 - **Agotada**: un `take` que no cabe en algún límite o choca con un bloqueo: `quota.exhausted`, código 75, con
   `retry_after`.
 - **Registro** (`Registry`): las aplicaciones registradas (`<state>/apps/`) y las esperas (`<state>/waiting/`).
-  Solo informa; nunca decide quién toma una plaza. Código: `grun/registry.py`.
+  Solo informa; nunca decide quién toma una plaza. Código: `gvrun/registry.py`.
 - **Espera** (`Waiter`): un proceso que pide una plaza (o una cuota, `quota:<nombre>`) y aún no la tiene. Código: `registry.write_wait`,
-  `grun.wait/0`.
+  `gvrun.wait/0`.
 - **Tarea externa**: lo que otro repo tiene que hacer para entrar en la coordinación; se apunta en el roadmap y no
   se hace desde aquí. No se llama «pedido»: pedido es el `Order` de una aplicación.

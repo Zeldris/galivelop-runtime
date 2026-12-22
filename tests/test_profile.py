@@ -5,8 +5,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from grun import profile
-from grun.errors import GrunError
+from gvrun import profile
+from gvrun.errors import GvrunError
 
 GOOD = {"timeoutS": 60, "minFreeMemoryMb": 100, "watchMemoryMb": 0, "engine": {"ollama": "abort"}, "extra": [1]}
 
@@ -35,7 +35,7 @@ class ProfileBase(unittest.TestCase):
         return profile.load_profile(ref, **kw)
 
     def error(self, *args, **kw):
-        with self.assertRaises(GrunError) as cm:
+        with self.assertRaises(GvrunError) as cm:
             self.load(*args, **kw)
         return cm.exception
 
@@ -148,7 +148,7 @@ class ErrorTests(ProfileBase):
         self.assertEqual(seen[0]["name"], "steam-deck")
 
         def strict(p):
-            raise GrunError("app.schema", field="x")
+            raise GvrunError("app.schema", field="x")
 
         self.assertEqual(self.error(validate=strict).code, "app.schema")
 

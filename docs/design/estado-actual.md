@@ -15,10 +15,10 @@ Lo que hay hoy en los repos vecinos y en lo que se apoya el [DDD](ddd.md). Se co
 | Hay prioridades (§8.4) | No hay prioridades en ninguna de las dos. gimg ordena por `position` y luego por id; gvoice, por el id más bajo | `G/queue.py` (`_pos`), `V/queue.py` (`_first_queued`) |
 | La huérfana se detecta porque «su worker no está vivo» | Se detecta con un `flock` sobre `<data>/worker.lock`, que se sondea con `LOCK_SH\|LOCK_NB`; el `pid` es solo informativo. Una huérfana vuelve a la cola sin límite de veces | `_no_worker`, `_txn(recover=True)` en las dos colas |
 | `compose` es un gancho de la cola | Es parte del worker de gimg (`worker._generate`). La cola solo valida plantillas | `G/worker.py`, `G/queue.py` (`check_specs`) |
-| `trace` es un módulo de soporte que se extrae | `G/trace.py` es un vectorizador de mapa de bits a SVG. No existe ninguna traza por pasos: `grun.trace/0` sería todo nuevo | `G/trace.py` |
-| `grun` «deja de tener `machine_profiles/` propios» | `grun` nunca los tuvo: los tienen gimg y gvoice, con esquemas distintos | `G/machine_profiles/steam-deck.json`, `V/machine_profiles/steam-deck.json` |
+| `trace` es un módulo de soporte que se extrae | `G/trace.py` es un vectorizador de mapa de bits a SVG. No existe ninguna traza por pasos: `gvrun.trace/0` sería todo nuevo | `G/trace.py` |
+| `gvrun` «deja de tener `machine_profiles/` propios» | `gvrun` nunca los tuvo: los tienen gimg y gvoice, con esquemas distintos | `G/machine_profiles/steam-deck.json`, `V/machine_profiles/steam-deck.json` |
 | El motor es `Engine.run(entry, on_progress, should_cancel)` | gimg: `Engine.generate(job, should_cancel)`, con `on_progress` dentro del `job`. gvoice: `design`, `line` y `voiceprint(job, should_cancel)`, sin progreso ni vista previa | `G/engine.py`, `V/engine.py:130-140` |
-| Los consumidores vendorizan `grun` «igual que gart» | Ni gimg ni gvoice usan gart todavía, y gart aún no tiene código: es un patrón decidido, no un ejemplo que ya funcione | `galivelop-artifacts/docs/adr/0002` |
+| Los consumidores vendorizan `gvrun` «igual que gart» | Ni gimg ni gvoice usan gart todavía, y gart aún no tiene código: es un patrón decidido, no un ejemplo que ya funcione | `galivelop-artifacts/docs/adr/0002` |
 | WMF «es TypeScript» | El backend que llama a Ollama es TypeScript (Node/Fastify). El repo también tiene unos 127 `.py` de QA y herramientas, y scripts de shell | `WMF/backend/src/lib/ollama.ts` |
 
 ## Confirmado
@@ -35,7 +35,7 @@ Lo que hay hoy en los repos vecinos y en lo que se apoya el [DDD](ddd.md). Se co
   - nunca borra el archivo (lo comprueba `tests/test_machine_lock.py:66`);
   - su error es `machine_lock.unavailable`.
 
-  No escribe **ningún dato del titular** en el archivo, así que `Holder` y `grun.lock/0` son trabajo nuevo.
+  No escribe **ningún dato del titular** en el archivo, así que `Holder` y `gvrun.lock/0` son trabajo nuevo.
 - `held_fds` pasa al motor con `pass_fds` (`V/engine_qwentts.py:221`). Así, un proceso hijo huérfano sigue teniendo
   el candado (`tests/test_engine_qwentts.py:361`).
 - gimg no toma ningún candado de máquina. Solo tiene `worker.lock`, `queue.json.lock` y `serve.lock`.
@@ -94,10 +94,10 @@ Lo que hay hoy en los repos vecinos y en lo que se apoya el [DDD](ddd.md). Se co
   - Los tipos siguen la forma `^[a-z][a-z0-9]*\.[a-z][a-z0-9_.]*/(0|[1-9][0-9]*)$`.
   - Un esquema `/0` es provisional: puede cambiar sin migración y no lleva huella.
   - Uno `/n` con n ≥ 1 es estable.
-  - Cada repo es dueño de su espacio de nombres sin registrarlo en ningún sitio, y nadie más ha reservado `grun`.
+  - Cada repo es dueño de su espacio de nombres sin registrarlo en ningún sitio, y nadie más ha reservado `gvrun`.
   - No está definido cómo se calcula la huella (bytes del archivo o JSON canónico).
 - **gmod ya no está vacío** (2026-12-21): su v0.7.2 publica `gmod detect --json` con `gmod.machine/0`, provisional (2026-12-21, `catalog/README.md` de galivelop-models) y
-  solo de hardware, que `grun doctor` lee (R13.8). Los perfiles actuales no
+  solo de hardware, que `gvrun doctor` lee (R13.8). Los perfiles actuales no
   tienen un campo de VRAM ni un id de máquina; lo más parecido es `minFreeMemoryMb` y `watchMemoryMb`, y gimg tiene
   además `engine.maxVram`.
 - **forge está vacío** (solo un README de una línea).

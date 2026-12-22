@@ -124,7 +124,7 @@ creada.
 - Una respuesta HTTP que se escribe sin leer el cuerpo de la petición (404, 405, errores previos a la lectura) lo
   descarta antes, o se asume que el cliente verá un reset en vez de la respuesta. El test de eso reduce `SO_RCVBUF` y
   `SO_SNDBUF`: con los buffers del loopback por defecto pasa también sin el arreglo. (criterio)
-- Un programa que envuelve una orden (`grun hold`, como `flock(1)` y `timeout(1)`) (criterio):
+- Un programa que envuelve una orden (`gvrun hold`, como `flock(1)` y `timeout(1)`) (criterio):
   - pone SIGCHLD a `SIG_DFL` al empezar: heredado como ignorado, `Popen.poll()` da ECHILD y el código de la orden se
     pierde;
   - deja a la orden los descriptores heredados (`close_fds=False`; los propios, con `os.set_inheritable`): `pass_fds`

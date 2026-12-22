@@ -333,7 +333,7 @@
   "testMap": {
     "rules": [
       {
-        "paths": "^grun/(?P<m>\\w+)\\.py$",
+        "paths": "^gvrun/(?P<m>\\w+)\\.py$",
         "tests": [
           "tests/test_{m}.py"
         ]
@@ -387,7 +387,7 @@
   ],
   "installLocal": false,
   "workerHint": true,
-  "projectSkillPrefix": "grun-",
+  "projectSkillPrefix": "gvrun-",
   "prepushCiWarn": true,
   "prepushCiWarnTimeout": 10,
   "prepushClashBranches": 10,

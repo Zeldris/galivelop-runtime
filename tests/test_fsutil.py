@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from grun import fsutil
+from gvrun import fsutil
 
 
 def _bump(path, n):
@@ -105,9 +105,9 @@ class HeldTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "x.lock"
             path.write_text("")
-            with mock.patch("grun.fsutil.fcntl.flock", side_effect=OSError(37, "no locks")):
+            with mock.patch("gvrun.fsutil.fcntl.flock", side_effect=OSError(37, "no locks")):
                 self.assertIsNone(fsutil.held(path))
-            with mock.patch("grun.fsutil.fcntl.flock", side_effect=BlockingIOError(11, "again")):
+            with mock.patch("gvrun.fsutil.fcntl.flock", side_effect=BlockingIOError(11, "again")):
                 self.assertIs(fsutil.held(path), True)
             self.assertIs(fsutil.held(path), False)
 

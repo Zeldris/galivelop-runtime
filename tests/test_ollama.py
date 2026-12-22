@@ -3,8 +3,8 @@ import threading
 import unittest
 from unittest import mock
 
-from grun import machine_lock, ollama
-from grun.errors import GrunError
+from gvrun import machine_lock, ollama
+from gvrun.errors import GvrunError
 from tests.fake_ollama import FakeOllama, closed_url
 
 MODEL = {"name": "llama3:8b", "size": 5000}
@@ -12,7 +12,7 @@ MODEL = {"name": "llama3:8b", "size": 5000}
 
 class CheckLocalTests(unittest.TestCase):
     def code(self, url):
-        with self.assertRaises(GrunError) as cm:
+        with self.assertRaises(GvrunError) as cm:
             ollama.check_local(url)
         return cm.exception
 
@@ -38,9 +38,9 @@ class CheckLocalTests(unittest.TestCase):
                     self.assertNotIn(secret, err.message(lang), (url, lang))
 
     def test_evict_with_credentials_looks_up_no_name(self):  # invariant 11
-        with mock.patch.dict(os.environ, {"GRUN_OLLAMA_URL": "http://user:s3cret@localhost:11434"}), \
+        with mock.patch.dict(os.environ, {"GVRUN_OLLAMA_URL": "http://user:s3cret@localhost:11434"}), \
                 mock.patch("socket.getaddrinfo") as lookup:
-            with self.assertRaises(GrunError) as cm:
+            with self.assertRaises(GvrunError) as cm:
                 ollama.evict({})
         self.assertEqual((cm.exception.code, cm.exception.params["url"]),
                          ("engine.ollama_url", "http://***@localhost:11434"))
@@ -114,7 +114,7 @@ class RedirectTests(unittest.TestCase):  # invariant 11
 
 class EvictTests(unittest.TestCase):
     def setUp(self):
-        env = mock.patch.dict(os.environ, {"GRUN_OLLAMA_URL": ""})
+        env = mock.patch.dict(os.environ, {"GVRUN_OLLAMA_URL": ""})
         env.start()
         self.addCleanup(env.stop)
 
@@ -136,14 +136,14 @@ class EvictTests(unittest.TestCase):
 
     def test_unload_that_does_not_happen_is_an_error(self):
         with FakeOllama([MODEL], unloads=False) as fake:
-            with self.assertRaises(GrunError) as cm:
+            with self.assertRaises(GvrunError) as cm:
                 ollama.evict(self.machine(fake.url, "unload"), wait_s=0.1, poll_s=0.01)
         self.assertEqual(cm.exception.code, "engine.ollama_loaded")
         self.assertIn("llama3:8b", cm.exception.params["models"])
 
     def test_abort_with_models_does_not_unload(self):
         with FakeOllama([MODEL]) as fake:
-            with self.assertRaises(GrunError) as cm:
+            with self.assertRaises(GvrunError) as cm:
                 ollama.evict(self.machine(fake.url, "abort"))
             self.assertEqual(cm.exception.code, "engine.ollama_loaded")
             self.assertEqual(fake.paths(), [("GET", "/api/ps")])
@@ -179,17 +179,17 @@ class EvictTests(unittest.TestCase):
 
     def test_url_from_environment_wins_and_is_checked_invariant_11(self):  # invariant 11
         with FakeOllama([]) as fake:
-            with mock.patch.dict(os.environ, {"GRUN_OLLAMA_URL": fake.url}):
+            with mock.patch.dict(os.environ, {"GVRUN_OLLAMA_URL": fake.url}):
                 self.assertEqual(ollama.evict(self.machine("http://example.com")), [])
         for bad, code in (("http://example.com:11434", "net.non_local_host"), ("ftp://localhost", "engine.ollama_url")):
-            with mock.patch.dict(os.environ, {"GRUN_OLLAMA_URL": bad}):
+            with mock.patch.dict(os.environ, {"GVRUN_OLLAMA_URL": bad}):
                 for mode in ("unload", "abort", "ignore"):
-                    with self.assertRaises(GrunError) as cm:
+                    with self.assertRaises(GvrunError) as cm:
                         ollama.evict(self.machine("http://localhost:1", mode))
                     self.assertEqual(cm.exception.code, code)
 
     def test_profile_url_is_checked(self):
-        with self.assertRaises(GrunError) as cm:
+        with self.assertRaises(GvrunError) as cm:
             ollama.evict(self.machine("http://example.com"))
         self.assertEqual(cm.exception.code, "net.non_local_host")
 
@@ -204,7 +204,7 @@ class SweepR61Tests(unittest.TestCase):
     def test_url_with_path_query_or_fragment_is_rejected(self):
         for url in ("http://localhost:11434/api", "http://localhost:11434/?a=1", "http://localhost:11434#x",
                     "http://localhost:11434?x"):
-            with self.assertRaises(GrunError) as cm:
+            with self.assertRaises(GvrunError) as cm:
                 ollama.check_local(url)
             self.assertEqual(cm.exception.code, "engine.ollama_url", url)
 
@@ -216,7 +216,7 @@ class SweepR61Tests(unittest.TestCase):
             self.assertEqual(ollama.loaded(fake.url), [])
 
     def test_evict_checks_cancel_before_each_unload(self):
-        with FakeOllama([MODEL]) as fake, mock.patch.dict(os.environ, {"GRUN_OLLAMA_URL": fake.url}):
+        with FakeOllama([MODEL]) as fake, mock.patch.dict(os.environ, {"GVRUN_OLLAMA_URL": fake.url}):
             with self.assertRaises(machine_lock.WaitCancelled):
                 ollama.evict({}, lambda: True, wait_s=1, poll_s=0.01)
             self.assertEqual(fake.paths(), [("GET", "/api/ps")])

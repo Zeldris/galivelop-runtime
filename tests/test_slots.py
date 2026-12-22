@@ -14,21 +14,21 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from grun import machine_lock, paths, registry, slots
-from grun.errors import GrunError
+from gvrun import machine_lock, paths, registry, slots
+from gvrun.errors import GvrunError
 from tests import jsonschema_lite as js
 
 ROOT = Path(__file__).resolve().parent.parent
 HOLD_STAMPS = (  # invariant 15: records when it held a cpu slot
     "import sys, time\n"
-    "from grun import slots\n"
+    "from gvrun import slots\n"
     "print('ready', flush=True)\n"
     "with slots.hold('cpu', poll_s=0.01, app='t'):\n"
     "    t0 = time.monotonic(); time.sleep(float(sys.argv[1])); t1 = time.monotonic()\n"
     "print(t0, t1, flush=True)\n")
 HOLD_LOOP = (  # invariant 16: takes gpu and cpu, in the call order given, many times
     "import sys, time\n"
-    "from grun import slots\n"
+    "from gvrun import slots\n"
     "names = sys.argv[1].split(',')\n"
     "for _ in range(int(sys.argv[2])):\n"
     "    with slots.hold(names, poll_s=0.002):\n"
@@ -37,7 +37,7 @@ HOLD_LOOP = (  # invariant 16: takes gpu and cpu, in the call order given, many 
     "print('done', flush=True)\n")
 HOLD_SLEEP = (  # holds the resources given and waits to be killed
     "import sys, time\n"
-    "from grun import slots\n"
+    "from gvrun import slots\n"
     "with slots.hold(sys.argv[1].split(','), app='other', entry='e1'):\n"
     "    print('held', flush=True)\n"
     "    time.sleep(60)\n")
@@ -55,7 +55,7 @@ class SlotBase(unittest.TestCase):
 
     def resources(self, capacity=None, raw=None):
         self.state.mkdir(parents=True, exist_ok=True)
-        text = raw if raw is not None else json.dumps({"schema": "grun.resources/0", "capacity": capacity})
+        text = raw if raw is not None else json.dumps({"schema": "gvrun.resources/0", "capacity": capacity})
         (self.state / "resources.json").write_bytes(text if isinstance(text, bytes) else text.encode("utf-8"))
 
     def spawn(self, code, *args):
@@ -105,12 +105,12 @@ class CapacityTests(SlotBase):
 
     def bad(self, field, capacity=None, raw=None):
         self.resources(capacity, raw)
-        with self.assertRaises(GrunError) as cm:
+        with self.assertRaises(GvrunError) as cm:
             slots.capacities()
         self.assert_code(cm, "machine.bad_resources")
         self.assertEqual(cm.exception.params["field"], field)
         for names in ("cpu", "gpu"):
-            with self.assertRaises(GrunError) as cm:
+            with self.assertRaises(GvrunError) as cm:
                 with slots.hold(names):
                     self.fail("took %s with a broken resources.json" % names)
             self.assert_code(cm, "machine.bad_resources")
@@ -126,7 +126,7 @@ class CapacityTests(SlotBase):
         self.assertEqual(slots.capacities(), {"gpu": 1, "cpu": 4, "net": 2})
 
     def test_unknown_fields_are_ignored(self):
-        self.resources(raw=json.dumps({"schema": "grun.resources/0", "capacity": {"cpu": 2}, "note": [1, {}]}))
+        self.resources(raw=json.dumps({"schema": "gvrun.resources/0", "capacity": {"cpu": 2}, "note": [1, {}]}))
         self.assertEqual(slots.capacities()["cpu"], 2)
 
     def test_fifo_does_not_hang(self):
@@ -143,7 +143,7 @@ class CapacityTests(SlotBase):
     def _code(fn):
         try:
             fn()
-        except GrunError as exc:
+        except GvrunError as exc:
             return exc.code, exc.params.get("field")
         return None
 
@@ -152,13 +152,13 @@ class CapacityTests(SlotBase):
         self.assertEqual(self._code(slots.capacities), ("machine.bad_resources", "file"))
 
     def test_too_big(self):
-        self.bad("file", raw=json.dumps({"schema": "grun.resources/0", "capacity": {"cpu": 2}, "x": "a" * 70000}))
+        self.bad("file", raw=json.dumps({"schema": "gvrun.resources/0", "capacity": {"cpu": 2}, "x": "a" * 70000}))
 
     def test_not_json(self):
         self.bad("json", raw="{nope")
 
     def test_not_utf8(self):
-        self.bad("json", raw=b'{"schema": "grun.resources/0", "capacity": {"\xed\xa0\x80": 1}}')
+        self.bad("json", raw=b'{"schema": "gvrun.resources/0", "capacity": {"\xed\xa0\x80": 1}}')
 
     def test_deep_json(self):
         self.bad("json", raw="[" * 30000 + "]" * 30000)  # under the size cap: the depth is what fails
@@ -167,13 +167,13 @@ class CapacityTests(SlotBase):
         self.bad("json", raw="[1, 2]")
 
     def test_wrong_schema(self):
-        self.bad("schema", raw=json.dumps({"schema": "grun.resources/1", "capacity": {"cpu": 2}}))
+        self.bad("schema", raw=json.dumps({"schema": "gvrun.resources/1", "capacity": {"cpu": 2}}))
 
     def test_missing_schema(self):
         self.bad("schema", raw=json.dumps({"capacity": {"cpu": 2}}))
 
     def test_capacity_not_an_object(self):
-        self.bad("capacity", raw=json.dumps({"schema": "grun.resources/0", "capacity": [["cpu", 2]]}))
+        self.bad("capacity", raw=json.dumps({"schema": "gvrun.resources/0", "capacity": [["cpu", 2]]}))
 
     def test_capacity_zero(self):
         self.bad("capacity.cpu", {"cpu": 0})
@@ -197,7 +197,7 @@ class CapacityTests(SlotBase):
         self.bad("capacity.cpu", {"cpu": 10 ** 30})
 
     def test_capacity_with_too_many_digits(self):
-        self.bad("json", raw='{"schema": "grun.resources/0", "capacity": {"cpu": %s}}' % ("9" * 5000))
+        self.bad("json", raw='{"schema": "gvrun.resources/0", "capacity": {"cpu": %s}}' % ("9" * 5000))
 
     def test_gpu_only_one(self):
         self.bad("capacity.gpu", {"gpu": 2})
@@ -212,10 +212,10 @@ class CapacityTests(SlotBase):
         self.bad('capacity."a\\u0000"', {"a\x00": 1})
 
     def test_name_with_lone_surrogate(self):
-        self.bad('capacity."\\ud800"', raw='{"schema": "grun.resources/0", "capacity": {"\\ud800": 1}}')
+        self.bad('capacity."\\ud800"', raw='{"schema": "gvrun.resources/0", "capacity": {"\\ud800": 1}}')
 
     def test_duplicate_key(self):
-        self.bad("json", raw='{"schema": "grun.resources/0", "capacity": {"cpu": 2, "cpu": 3}}')
+        self.bad("json", raw='{"schema": "gvrun.resources/0", "capacity": {"cpu": 2, "cpu": 3}}')
 
     def test_unreadable(self):
         self.resources({"cpu": 2})
@@ -292,7 +292,7 @@ class OrderTests(SlotBase):
         self.nothing_held()
 
     def test_unknown_resource(self):
-        with self.assertRaises(GrunError) as cm:
+        with self.assertRaises(GvrunError) as cm:
             with slots.hold(["cpu", "tpu"]):
                 self.fail("took an unknown resource")
         self.assert_code(cm, "machine.unknown_resource")
@@ -301,7 +301,7 @@ class OrderTests(SlotBase):
         self.assertFalse(self.state.exists())
 
     def test_no_resource(self):
-        with self.assertRaises(GrunError) as cm:
+        with self.assertRaises(GvrunError) as cm:
             with slots.hold([]):
                 self.fail("took nothing")
         self.assert_code(cm, "machine.unknown_resource")
@@ -309,14 +309,14 @@ class OrderTests(SlotBase):
     def test_out_of_order_by_the_same_thread(self):
         self.resources({"alpha": 1, "zeta": 1})
         with slots.hold("cpu"):
-            with self.assertRaises(GrunError) as cm:
+            with self.assertRaises(GvrunError) as cm:
                 with slots.hold("gpu"):
                     self.fail("took gpu after cpu")
             self.assert_code(cm, "machine.bad_order")
             self.assertEqual(cm.exception.params, {"resource": "gpu", "held": "cpu"})
             with slots.hold(["cpu", "zeta"]):  # cpu again is reentrant; zeta comes after
                 self.assertEqual(slots.held(), ["cpu", "zeta"])
-                with self.assertRaises(GrunError) as cm:
+                with self.assertRaises(GvrunError) as cm:
                     with slots.hold("alpha"):
                         self.fail("took alpha after zeta")
                 self.assertEqual(cm.exception.params, {"resource": "alpha", "held": "zeta"})
@@ -329,7 +329,7 @@ class HoldTests(SlotBase):
         with slots.hold("cpu", app="a", entry="e1") as _:
             record = slots.holder("cpu", 0)
             self.assertEqual({k: record[k] for k in ("schema", "app", "pid", "entry", "resource", "slot")},
-                             {"schema": "grun.slot/1", "app": "a", "pid": os.getpid(), "entry": "e1",
+                             {"schema": "gvrun.slot/1", "app": "a", "pid": os.getpid(), "entry": "e1",
                               "resource": "cpu", "slot": 0})
         self.assertEqual(paths.slot_path("cpu", 0).read_bytes(), b"")
         self.assertIsNone(slots.holder("cpu", 0))
@@ -396,7 +396,7 @@ class HoldTests(SlotBase):
     def test_unwritable_state_dir_takes_nothing(self):
         (self.tmp / "file").write_text("x")
         os.environ["GALIVELOP_STATE_HOME"] = str(self.tmp / "file" / "state")
-        with self.assertRaises(GrunError) as cm:
+        with self.assertRaises(GvrunError) as cm:
             with slots.hold("cpu"):
                 self.fail("took a slot it cannot open")
         self.assert_code(cm, "slots.unavailable")
@@ -406,7 +406,7 @@ class HoldTests(SlotBase):
     def test_unopenable_slot_after_gpu_releases_gpu(self):
         self.state.mkdir(parents=True)
         (self.state / "slots").write_text("not a folder")
-        with self.assertRaises(GrunError) as cm:
+        with self.assertRaises(GvrunError) as cm:
             with slots.hold(["gpu", "cpu"]):
                 self.fail("took cpu")
         self.assert_code(cm, "slots.unavailable")
@@ -422,7 +422,7 @@ class HoldTests(SlotBase):
             try:
                 with slots.hold("cpu"):
                     result.append("held")
-            except GrunError as exc:
+            except GvrunError as exc:
                 result.append((exc.code, exc.params["reason"]))
         t = threading.Thread(target=take, daemon=True)
         t.start()
@@ -438,7 +438,7 @@ class HoldTests(SlotBase):
         target.write_text("keep")
         paths.slot_path("cpu", 0).parent.mkdir(parents=True)
         os.symlink(str(target), str(paths.slot_path("cpu", 0)))
-        with self.assertRaises(GrunError) as cm:
+        with self.assertRaises(GvrunError) as cm:
             with slots.hold("cpu"):
                 self.fail("took a symlinked slot")
         self.assert_code(cm, "slots.unavailable")
@@ -451,8 +451,8 @@ class HoldTests(SlotBase):
             if op & fcntl.LOCK_EX:
                 raise OSError(errno.ENOLCK, os.strerror(errno.ENOLCK))
             return real(fd, op)
-        with mock.patch("grun.slots.fcntl.flock", failing):
-            with self.assertRaises(GrunError) as cm:
+        with mock.patch("gvrun.slots.fcntl.flock", failing):
+            with self.assertRaises(GvrunError) as cm:
                 with slots.hold("cpu"):
                     self.fail("took a slot whose flock failed")
         self.assert_code(cm, "slots.lock_failed")
@@ -466,8 +466,8 @@ class HoldTests(SlotBase):
             if op & fcntl.LOCK_EX:
                 raise OSError(errno.ENOLCK, os.strerror(errno.ENOLCK))
             return real(fd, op)
-        with mock.patch("grun.machine_lock.fcntl.flock", failing):
-            with self.assertRaises(GrunError) as cm:
+        with mock.patch("gvrun.machine_lock.fcntl.flock", failing):
+            with self.assertRaises(GvrunError) as cm:
                 with slots.hold(["gpu", "cpu"]):
                     self.fail("took gpu whose flock failed")
         self.assert_code(cm, "slots.lock_failed")
@@ -492,14 +492,14 @@ class HoldTests(SlotBase):
 
 class ProtocolTests(SlotBase):
     def test_holder_record_matches_its_schema(self):
-        schema = json.loads((ROOT / "schemas" / "grun.slot.1.json").read_text(encoding="utf-8"))
+        schema = json.loads((ROOT / "schemas" / "gvrun.slot.1.json").read_text(encoding="utf-8"))
         with slots.hold("cpu", app="a", entry=3):
             record = json.loads(paths.slot_path("cpu", 0).read_text(encoding="utf-8"))
         self.assertEqual(js.errors(record, schema, schema), [])
         self.assertEqual(sorted(record), sorted(schema["required"]))
 
     def test_resources_schema_says_what_the_code_does(self):
-        schema = json.loads((ROOT / "schemas" / "grun.resources.0.json").read_text(encoding="utf-8"))
+        schema = json.loads((ROOT / "schemas" / "gvrun.resources.0.json").read_text(encoding="utf-8"))
         capacity = schema["properties"]["capacity"]
         self.assertEqual(schema["properties"]["schema"]["const"], slots.RESOURCES_SCHEMA)
         self.assertEqual(capacity["additionalProperties"]["maximum"], slots.MAX_CAPACITY)
@@ -522,7 +522,7 @@ class ReadTests(SlotBase):
         self.assertEqual((status["holder"]["app"], status["holder"]["entry"], status["holder"]["pid"]),
                          ("other", "e1", proc.pid))
         gpu = slots.slots_status("gpu", 1)[0]
-        self.assertEqual((gpu["busy"], gpu["holder"]["schema"]), (True, "grun.lock/1"))
+        self.assertEqual((gpu["busy"], gpu["holder"]["schema"]), (True, "gvrun.lock/1"))
         proc.kill()
 
 
@@ -634,7 +634,7 @@ class HolderRecordTests(SlotBase):
         self.assertEqual(self.changed(app="a" * 70000), {})
 
     def test_other_schema(self):
-        self.assertEqual(self.changed(schema="grun.lock/1"), {})
+        self.assertEqual(self.changed(schema="gvrun.lock/1"), {})
 
     def test_pid_bool(self):
         self.assertEqual(self.changed(pid=True), {})

@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/bitacora-0-9-main` (desde `origin/main` tras el PR #48). Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | 0.9 cerrada en `main` por el PR #48 (R13.9, PR #46; cierre, PR #47). Sin tarea abierta. Presupuesto de compactaciones: 0. |
-| **Último punto estable** | En `main`: 0.9 (PR #48). |
-| **Siguiente paso** | El roadmap no tiene más filas: definir la versión siguiente con la persona (p. ej. barrido de `docs/records/pending.md`). Al empezar cada sesión, `gvsd inbox`. |
+| **Rama** | `claude/cierre-0-10` (cierre de 0.10, PR a `release/0.10`); después PR `release/0.10` → `main`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
+| **Fase / tarea** | 0.10 completa en `release/0.10`: R14.1, renombrado `grun` → `gvrun` (PR #50), y R14.2, 13 Avisos por gvsd y respuesta en 7 Peticiones (PR #51). Solo documentos en este cierre. Presupuesto de compactaciones: 0. |
+| **Último punto estable** | En `main`: 0.9 (PR #48). En `release/0.10`: 0.10 entera. |
+| **Siguiente paso** | Preguntar a la persona antes de fusionar el PR `release/0.10` → `main`. Después, `0.11` «Pruebas»: R15.1 (medir cobertura con `coverage`), en `release/0.11` creada desde `main`. Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (R13.9, 2026-12-21). |
 
 ## Autoría
@@ -28,22 +28,23 @@ La rama se reescribió el 2026-11-27 (autor y firmas) con permiso de la persona;
 
 Enviadas el 2026-12-08 desde este repo (las cuatro últimas filas, en una segunda revisión); se cierran con `gvsd close <id>` tras comprobar la Entrega.
 
-| Id | Destino | Qué | Tarea de `grun` |
+| Id | Destino | Qué | Tarea de `gvrun` |
 |---|---|---|---|
 | P-e1ae2w | gw | `doctor.py`: línea INFO de gvsd y sin aviso de prefijo en las skills de gvsd | retro de gvsd (P1, P2) |
 | P-eqgdxr | gw | Propuestas de retros sin recoger: `change-size`, `merge-branch.sh` y el ledger, gasto de todos los repos, y otras | D-26, retros |
 | P-m02eeb | world-maker-fantasy | `ollamaQueue.ts` y `generar.sh` por el turno de GPU (`LC_ALL=C` con `flock -w`) | R5, R12 |
-| P-23zqj4 | evaluator | Lector de `grun.run/1` a `main`, puerto distinto del 8765 | R6.2, Q-42 |
-| P-mvh8ye | developer | Bancos, tareas y `llama-server` dentro de `grun hold gpu` | R12 |
-| P-4tkdph | worlds | Candado de GPU a `main` conforme a `grun.lock/1`, también en embeddings | R12 |
+| P-23zqj4 | evaluator | Lector de `gvrun.run/1` a `main`, puerto distinto del 8765 | R6.2, Q-42 |
+| P-mvh8ye | developer | Bancos, tareas y `llama-server` dentro de `gvrun hold gpu` | R12 |
+| P-4tkdph | worlds | Candado de GPU a `main` conforme a `gvrun.lock/1`, también en embeddings | R12 |
 | P-6mrwj2 | instalador-wmf-tarkor | Usar el Ollama de la máquina si ya hay uno | D-24, Q-41 |
 | P-3qnyfz | gw | `Stop`: no pedir commit con un subagente en marcha (2026-12-21) | retro de R13.4 (W1) |
+| P-nrt8vc | gw | Trailer `Mechanical:` para que `change-size` no avise en commits puramente mecánicos (2026-12-21) | retro de R14.1 (W1) |
 | P-kccpfa | gw | `Stop`: no pedir el CI si ya se está esperando (2026-12-21) | retro de R13.4 (W2) |
-| P-1xkevx | gart | Namespace `grun` actualizado con los esquemas vigentes | validación con gart |
+| P-1xkevx | gart | Namespace `gvrun` actualizado con los esquemas vigentes | validación con gart |
 | P-bx0hdb | gw | Skill `retro`: con gvsd, enviar las propuestas generales aprobadas | retro de las Peticiones (P2) |
-| A-yw2cz3 | forge (Aviso) | `grun` 0.6 en `main`: ya existe lo que esperan `MachinePort` y `QueuePort` | D-4 |
+| A-yw2cz3 | forge (Aviso) | `gvrun` 0.6 en `main`: ya existe lo que esperan `MachinePort` y `QueuePort` | D-4 |
 | A-ha6cm0 | client-center (Aviso) | La numeración de facturas (`scripts/factura.py:195-199`) no tiene candado | inventario §«Sin revisar» |
-| P-r0td7b | shared-dealer | Volver a vendorizar gart cuando entregue P-1xkevx (su copia describe mal el namespace `grun`) | validación con gart |
+| P-r0td7b | shared-dealer | Volver a vendorizar gart cuando entregue P-1xkevx (su copia describe mal el namespace `gvrun`) | validación con gart |
 | A-zh058g | world-maker-fantasy (Aviso) | Mistral sin API gratuita, DeepSeek-V3.1 fuera de SambaNova, `gemini-flash-latest` sin modelo fijo (`docs/research/quota-limits.md`) | R13.1, Q-98 |
 | P-fgef5a | gw | Flujo v0.11.0: propuestas W1…W6 de la retro | retro de gw-update |
 | P-kfs332 | gw | No repetir lo que imprime el gancho de inicio; aviso de bitácora larga | retro de R13.1 (W1, W2) |
@@ -56,11 +57,11 @@ Sin Repo: `Desarrollos/scripts/abrir-opencode.sh` sigue con `OLLAMA_KEEP_ALIVE=-
 
 ## Hecho (5 últimas)
 
-1. 2026-12-21 — R13.8: `grun doctor` lee `gmod.machine/0` con `gmod detect --json` (P-6vq9c6); los límites siguen en el `ProfileLoader`.
-2. 2026-12-21 — R13.7: barrido de leves de `grun quota` (esquemas que rechazan lo que `grun` rechaza, `now` fijo con `wait>0`, un objeto JSON también ante excepción o Ctrl-C).
-3. 2026-12-21 — R13.6: `python3 -m grun install` escribe la orden `grun`; regla de AppImage en el README.
-4. 2026-12-21 — R13.3: barrido de leves de `grun hold` (señales en las ventanas de antes y después de la orden; tres tests que pasaban sin su arreglo).
-5. 2026-12-21 — R13.2: cliente TypeScript de referencia en `docs/protocol/grun.quota.1.md`, con test que lo ejecuta con `node` contra `grun quota`.
+1. 2026-12-21 — R14.2: avisos del renombrado `gvrun` a 13 repos y respuesta en 7 Peticiones.
+2. 2026-12-21 — R13.8: `gvrun doctor` lee `gmod.machine/0` con `gmod detect --json` (P-6vq9c6); los límites siguen en el `ProfileLoader`.
+3. 2026-12-21 — R13.7: barrido de leves de `gvrun quota` (esquemas que rechazan lo que `gvrun` rechaza, `now` fijo con `wait>0`, un objeto JSON también ante excepción o Ctrl-C).
+4. 2026-12-21 — R13.6: `python3 -m gvrun install` escribe la orden `gvrun`; regla de AppImage en el README.
+5. 2026-12-21 — R13.3: barrido de leves de `gvrun hold` (señales en las ventanas de antes y después de la orden; tres tests que pasaban sin su arreglo).
 
 ## Pendiente
 

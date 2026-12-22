@@ -4,7 +4,7 @@
 > comprobado, con sus rutas, está en [estado-actual.md](estado-actual.md). Las preguntas de §8 están respondidas
 > (todas con su recomendación) y recogidas en «Decisiones» (D-1..D-17).
 >
-> Borrador 3 (R12.1): `grun` pasa a coordinar todo lo que corre en la máquina, no solo la GPU
+> Borrador 3 (R12.1): `gvrun` pasa a coordinar todo lo que corre en la máquina, no solo la GPU
 > ([ADR 0001](../adr/0001-coordinar-toda-la-maquina.md)). La base es el
 > [inventario de ejecución](inventario-ejecucion.md); el modelo nuevo está en §9 y sus decisiones son D-18..D-26.
 > §1-§8 siguen valiendo salvo el alcance (§6).
@@ -17,7 +17,7 @@ registro y la escritura atómica. Además completa dos piezas que existen solo a
 - el **turno de Ollama**: hoy la contención con Ollama se resuelve sacando sus modelos de la memoria, y WMF tiene su
   propia cola de Ollama dentro del proceso.
 
-- **Nombre:** Galivelop Runtime · **paquete:** `grun` · **espacio de artefactos:** `grun`, del que este repo es el
+- **Nombre:** Galivelop Runtime · **paquete:** `gvrun` · **espacio de artefactos:** `gvrun`, del que este repo es el
   dueño y que nadie más ha reservado.
 - **Visibilidad:** público · **stack:** Python ≥ 3.10, solo stdlib, solo POSIX (los candados son `fcntl.flock`;
   Windows queda fuera), y sin red fuera de `localhost`.
@@ -26,8 +26,8 @@ registro y la escritura atómica. Además completa dos piezas que existen solo a
   - `galivelop-models` (gmod), por `gmod.machine/0`, el perfil de la máquina.
 
   gart **no tiene código todavía** (es solo documentos); gmod ya publica `gmod detect --json` con `gmod.machine/0`,
-  provisional (2026-12-21, `catalog/README.md` de galivelop-models), que describe hardware y no límites. `grun` no esperó a ninguno para R1.
-- **Cómo lo usan:** los consumidores en Python vendorizan `grun` (una copia con su versión y un test que compara su
+  provisional (2026-12-21, `catalog/README.md` de galivelop-models), que describe hardware y no límites. `gvrun` no esperó a ninguno para R1.
+- **Cómo lo usan:** los consumidores en Python vendorizan `gvrun` (una copia con su versión y un test que compara su
   huella sha256), igual que decidió gart en su ADR 0002. Los consumidores en otros lenguajes siguen el protocolo
   publicado del candado (§8, P-3).
 
@@ -39,7 +39,7 @@ Galivelop y sin que una aplicación tenga que saber nada de las demás.
 
 **Éxito:**
 1. gvoice y gimg borran sus copias del núcleo («Copiado de gimg@…» en gvoice, y los módulos de origen en gimg),
-   usan `grun` vendorizado y sus tests siguen en verde. Sus interfaces, que leen `/api/queue`, siguen funcionando
+   usan `gvrun` vendorizado y sus tests siguen en verde. Sus interfaces, que leen `/api/queue`, siguen funcionando
    sin cambios.
 2. En una Steam Deck se lanzan a la vez una imagen (gimg), una voz (gvoice) y una narración (Ollama de WMF). Nunca
    ocupan la GPU juntas, se ejecutan de una en una y ninguna falla por tener que esperar. Tampoco falla ninguna por
@@ -51,7 +51,7 @@ Galivelop y sin que una aplicación tenga que saber nada de las demás.
 
 | Término | Código | Significado |
 |---|---|---|
-| Pedido | `Order` | Lo que pide un proyecto: qué generar, con qué perfil y qué parámetros. Es el documento de la aplicación; `grun` solo lo lleva de un sitio a otro. |
+| Pedido | `Order` | Lo que pide un proyecto: qué generar, con qué perfil y qué parámetros. Es el documento de la aplicación; `gvrun` solo lo lleva de un sitio a otro. |
 | Intento | `Attempt` | Una ejecución de un pedido, con su semilla y su resultado. Un pedido tiene uno o más. Se crea de forma idempotente por entrada (`attempt_for_entry`), y por eso una recuperación no repite trabajo. |
 | Entrada | `Entry` | Un intento puesto en la cola, con su estado, su posición y sus marcas (`cancelRequested`, `held`). |
 | Lote | `Batch` | Las entradas de un mismo envío; se mueven, se cancelan o se paran juntas. Hoy es un campo `batch {id, index, size}` de la entrada (solo en gimg), no un objeto aparte. |
@@ -60,9 +60,9 @@ Galivelop y sin que una aplicación tenga que saber nada de las demás.
 | Petición de cancelación | `cancelRequested` | La marca que pide parar una entrada que corre. El worker la lee y cierra la entrada como `cancelled`. |
 | Worker | `Worker` | El proceso que reclama la siguiente entrada, la ejecuta con un motor y la cierra. Hay uno por aplicación, garantizado por `worker.lock`. |
 | Lanzador | `Launcher` | Lo que arranca el worker cuando hay trabajo y nadie tiene `worker.lock` (hoy `G/service.py`). |
-| Motor | `Engine` | El adaptador que hace el trabajo de verdad (sd.cpp, qwentts.cpp). Es de la aplicación, no de `grun`. |
+| Motor | `Engine` | El adaptador que hace el trabajo de verdad (sd.cpp, qwentts.cpp). Es de la aplicación, no de `gvrun`. |
 | Candado de máquina | `MachineLock` | Un `flock` exclusivo sobre el `gpu.lock` común. Quien lo tiene es el único que usa la GPU en ese momento. |
-| Titular | `Holder` | El proceso que tiene el candado ahora, con su aplicación, su entrada y desde cuándo. Lo escribe él mismo en el `gpu.lock` al tomarlo (`grun.lock/1`) y es solo información. |
+| Titular | `Holder` | El proceso que tiene el candado ahora, con su aplicación, su entrada y desde cuándo. Lo escribe él mismo en el `gpu.lock` al tomarlo (`gvrun.lock/1`) y es solo información. |
 | Espera | `Wait` | El tiempo que una entrada pasa sin poder correr: esperando el candado o, ya con él, a tener memoria libre. Se puede cancelar (`WaitCancelled`) y nunca cuenta como fallo. |
 | Pausa | `Pause` | Una marca (`<data>/queue.paused`) que impide al worker reclamar entradas nuevas; la que está corriendo termina. |
 | Huérfana | `Orphan` | Una entrada en `running` cuando nadie tiene `worker.lock`. Al recuperarla vuelve a la cola, queda `cancelled` si tenía `cancelRequested`, o se cierra como fallo (§8, P-5). |
@@ -77,14 +77,14 @@ Galivelop y sin que una aplicación tenga que saber nada de las demás.
 1. **Cola** (núcleo): entradas, lotes, transacciones con bloqueo de archivo, pausa, movimientos, recuperación de
    huérfanas y poda de terminadas (`KEEP_TERMINAL=200`, sin reutilizar ids).
    - Viene de `gimg/queue.py` (680 líneas) y `gvoice/queue.py` (433), que han divergido.
-   - Lo común entra en `grun`. Lo propio de cada aplicación entra por ganchos (`Checks`, `Estimate`,
+   - Lo común entra en `gvrun`. Lo propio de cada aplicación entra por ganchos (`Checks`, `Estimate`,
      `PendingCleaner`), y su vocabulario, por campos libres de la entrada (`kind`, `take`, `mode`…).
    - Hoy las dos colas importan módulos de su aplicación (`orders`, `projects`, `engine`, `compose`, `failures`), y
      cortar esa dependencia es el trabajo principal de la extracción.
 2. **Worker**: reclamar, esperar el candado y la memoria, ejecutar con el motor, informar del progreso, atender la
    cancelación y cerrar la entrada sin lanzar nunca una excepción.
    - Viene de los dos `worker.py`.
-   - El motor llega como interfaz y `grun` no importa ninguno.
+   - El motor llega como interfaz y `gvrun` no importa ninguno.
    - Incluye el lanzador opcional (de `gimg/service.py`).
 3. **Candado de máquina**: `hold()`, la espera cancelable, `held_fds()` (para que el hijo del motor herede el
    candado), `busy()` y el titular.
@@ -102,23 +102,23 @@ Galivelop y sin que una aplicación tenga que saber nada de las demás.
    - Lleva la tabla que pasa de código de error a estado HTTP, más las rutas `health` y de cola: listar, cancelar,
      mover, pausar, progreso y vista previa.
    - Las rutas y pantallas de cada aplicación se quedan en su repo.
-7. **Doctor**: `grun doctor` dice quién tiene el candado, qué espera, qué huérfanas hay y qué candados de aplicación
+7. **Doctor**: `gvrun doctor` dice quién tiene el candado, qué espera, qué huérfanas hay y qué candados de aplicación
    están tomados. `gimg doctor` lo llama en vez de duplicarlo (§8, P-15).
 
 **Mapa con los demás repos:**
-- **`galivelop-artifacts` (gart):** núcleo compartido (shared kernel). `grun` publica sus tipos `grun.*/N` y los valida
+- **`galivelop-artifacts` (gart):** núcleo compartido (shared kernel). `gvrun` publica sus tipos `gvrun.*/N` y los valida
   con gart cuando gart tenga código. Hasta entonces, los valida con sus propios tests (§8, P-12).
-- **`galivelop-models` (gmod):** cliente-proveedor. `grun doctor` lee `gmod.machine/0` (la CLI `gmod detect --json`
-  del `PATH`) y enseña el hardware (R13.8). Ese contrato no trae límites: `grun` los sigue leyendo de los
+- **`galivelop-models` (gmod):** cliente-proveedor. `gvrun doctor` lee `gmod.machine/0` (la CLI `gmod detect --json`
+  del `PATH`) y enseña el hardware (R13.8). Ese contrato no trae límites: `gvrun` los sigue leyendo de los
   `machine_profiles/` de cada aplicación con un cargador que pone el consumidor (§8, P-12).
-- **`galivelop-image-generator` (gimg) y `galivelop-voice-generator` (gvoice):** conformistas. Vendorizan `grun` y le
+- **`galivelop-image-generator` (gimg) y `galivelop-voice-generator` (gvoice):** conformistas. Vendorizan `gvrun` y le
   conectan su motor, sus pedidos, sus ganchos y su interfaz.
-- **`World-Maker-Fantasy` (WMF):** cliente del candado mediante el protocolo publicado (`grun.lock/1`, `docs/protocol/grun.lock.1.md`, y §8, P-3).
+- **`World-Maker-Fantasy` (WMF):** cliente del candado mediante el protocolo publicado (`gvrun.lock/1`, `docs/protocol/gvrun.lock.1.md`, y §8, P-3).
   - Su backend es TypeScript y ya serializa sus llamadas con `ollamaQueue.ts` (concurrencia 1), así que el candado
     va dentro de esa cola.
   - Sus herramientas en Python o shell pueden usar `flock` directamente.
-- **`galivelop-evaluator` (GVE):** lee `grun.run/1` (duraciones, esperas y fallos) como medidas deterministas.
-  Hoy GVE no llama a Ollama ni lee `grun.run`; el turno de Ollama (D-3) le corresponderá si llega a llamar (R6.2).
+- **`galivelop-evaluator` (GVE):** lee `gvrun.run/1` (duraciones, esperas y fallos) como medidas deterministas.
+  Hoy GVE no llama a Ollama ni lee `gvrun.run`; el turno de Ollama (D-3) le corresponderá si llega a llamar (R6.2).
   También llama a Ollama, así que tiene que pasar por el turno como WMF.
 - **`galivelop-forge` (futuro, hoy vacío):** orquestará pedidos de varias aplicaciones sobre esta misma base, con
   prioridades entre aplicaciones.
@@ -159,13 +159,13 @@ Galivelop y sin que una aplicación tenga que saber nada de las demás.
     y `path.*`; lista en [estado-actual.md](estado-actual.md)), para que sus tests y textos sigan valiendo.
   - Se añaden `queue.invalid_transition`, `queue.orphaned` y `net.non_local_host` (§8, P-14).
 - **Artefactos gart** (todos `/0`, provisionales y sin huella, hasta que se promuevan; §8, P-13):
-  - `grun.queue/0`: el `queue.json` de una aplicación. Acepta entradas antiguas sin los campos nuevos (gimg ya
+  - `gvrun.queue/0`: el `queue.json` de una aplicación. Acepta entradas antiguas sin los campos nuevos (gimg ya
     añadió campos con valores por defecto) y deja campos libres por aplicación.
-  - `grun.lock/1` (desde R5, D-13; era `/0`): el contenido informativo del `gpu.lock` (aplicación, pid, entrada y desde cuándo). El candado lo
+  - `gvrun.lock/1` (desde R5, D-13; era `/0`): el contenido informativo del `gpu.lock` (aplicación, pid, entrada y desde cuándo). El candado lo
     da el `flock`, no este texto.
-  - `grun.run/1` (desde R6.2, D-13; era `/0`): el resumen de una ejecución terminada (tiempos de espera y ejecución,
-    estado y código de error), pensado para GVE. Protocolo: `docs/protocol/grun.run.1.md`.
-  - `grun.trace/0`: no se hace (§8, P-16, D-16): la traza por pasos ya la da `gdev.event/1` a GVE.
+  - `gvrun.run/1` (desde R6.2, D-13; era `/0`): el resumen de una ejecución terminada (tiempos de espera y ejecución,
+    estado y código de error), pensado para GVE. Protocolo: `docs/protocol/gvrun.run.1.md`.
+  - `gvrun.trace/0`: no se hace (§8, P-16, D-16): la traza por pasos ya la da `gdev.event/1` a GVE.
 
 ## 5. Invariantes
 
@@ -185,7 +185,7 @@ Cada una lleva su test.
 5. **Los archivos de candado nunca se borran:** borrar `gpu.lock`, `worker.lock` o `queue.json.lock` permitiría dos
    titulares sobre dos archivos distintos. Test: un análisis del código que falle si algún módulo hace `unlink`,
    `remove` o `rmtree` sobre una ruta de candado, y otro de que `hold()` crea el archivo si falta.
-6. **Una sola ruta de candado:** con el mismo entorno, toda versión de `grun`, el `machine_lock` actual de gvoice y
+6. **Una sola ruta de candado:** con el mismo entorno, toda versión de `gvrun`, el `machine_lock` actual de gvoice y
    el protocolo de WMF calculan la misma ruta de `gpu.lock`. Test: una tabla de entornos (con y sin
    `XDG_STATE_HOME`, dentro y fuera de Flatpak, con la variable de cambio) y la misma ruta en cada fila.
 7. **Orden determinista:** con la misma cola, `claim()` devuelve siempre la misma entrada: primero la posición y luego
@@ -206,8 +206,8 @@ Cada una lleva su test.
 12. **Solo stdlib:** un test recorre los `import` del paquete contra `sys.stdlib_module_names`.
 13. **La API de cola no se rompe:** la forma de `/api/queue` y de la entrada que leen las interfaces de gimg y gvoice
     no pierde campos ni cambia su significado. Test: respuestas fijadas como ejemplo y validadas contra
-    `grun.queue/0`.
-14. **Huella estable:** los esquemas `grun.*/N` con N ≥ 1 no cambian. Test: huellas sha256 fijadas, con el
+    `gvrun.queue/0`.
+14. **Huella estable:** los esquemas `gvrun.*/N` con N ≥ 1 no cambian. Test: huellas sha256 fijadas, con el
     procedimiento de gart cuando gart lo defina. Mientras todo sea `/0`, este test no tiene nada que guardar.
 
 ## 6. Alcance
@@ -219,9 +219,9 @@ Cada una lleva su test.
 - turno de Ollama y desalojo;
 - rutas, límites, errores con i18n, escritura atómica y registro;
 - base del servidor local (si P-2 dice que sí);
-- `grun doctor`;
+- `gvrun doctor`;
 - desde el borrador 3 (§9): las plazas de cada recurso de la máquina (GPU, CPU pesada, cuotas de APIs), el registro
-  de aplicaciones y esperas, la política única de Ollama, `grun hold` y `grun status`.
+  de aplicaciones y esperas, la política única de Ollama, `gvrun hold` y `gvrun status`.
 
 **Fuera:**
 - los motores (sd.cpp, qwentts.cpp): siguen en cada aplicación;
@@ -232,8 +232,8 @@ Cada una lleva su test.
 - la planificación entre aplicaciones con prioridades globales (es de `galivelop-forge`);
 - Windows;
 - cualquier servicio en la nube, y lo que corre fuera de la máquina (GitHub Actions, Render, sesiones en la nube):
-  `grun` puede mostrarlo, nunca ponerlo en cola (D-18);
-- llamar a APIs de fuera: una cuota la cuenta `grun`, pero la llamada la hace la aplicación (invariante 11);
+  `gvrun` puede mostrarlo, nunca ponerlo en cola (D-18);
+- llamar a APIs de fuera: una cuota la cuenta `gvrun`, pero la llamada la hace la aplicación (invariante 11);
 - poner en cola las sesiones de Claude Code: su gasto se mide (D-26).
 
 ## 7. Escalera de hitos
@@ -241,16 +241,16 @@ Cada una lleva su test.
 | Hito | Nivel | Qué | Lo decide |
 |---|---|---|---|
 | R0 | Diseño | Este DDD, las decisiones de §8 y el glosario (F-1). El paso a `main` y el reparto en versiones ([roadmap](../roadmap.md)) es F0 | Persona |
-| R1 | Extracción | `grun` con candado, cola, worker y soporte: base de gvoice más las funciones generales de gimg (P-6), con los tests de las invariantes 1-12 | Tests en verde |
+| R1 | Extracción | `gvrun` con candado, cola, worker y soporte: base de gvoice más las funciones generales de gimg (P-6), con los tests de las invariantes 1-12 | Tests en verde |
 | R2 | Hueco | gimg toma el candado de máquina común (hoy no lo toma) y le pasa `held_fds` a sd.cpp: imagen y voz ya no coinciden en la GPU. Puede adelantarse a R1 con una copia de `machine_lock` (P-17) | Prueba en la Deck (persona) |
-| R3 | Migración gvoice | gvoice borra sus «Copiado de gimg@…» y vendoriza `grun` | Tests de gvoice en verde e invariante 13 |
+| R3 | Migración gvoice | gvoice borra sus «Copiado de gimg@…» y vendoriza `gvrun` | Tests de gvoice en verde e invariante 13 |
 | R4 | Migración gimg | Lo mismo en gimg, que es la más grande (cola de 680 líneas y servidor de 1124), más la base del servidor (P-2) | Tests de gimg en verde e invariante 13 |
-| R5 | Texto | Turno de Ollama, desalojo y protocolo `grun.lock/1` documentado e integrado en `ollamaQueue.ts` de WMF | Prueba de las tres a la vez en la Deck |
-| R6 | Medidas | `grun.run/1` que lee GVE, y GVE pasa por el turno | GVE lo consume |
+| R5 | Texto | Turno de Ollama, desalojo y protocolo `gvrun.lock/1` documentado e integrado en `ollamaQueue.ts` de WMF | Prueba de las tres a la vez en la Deck |
+| R6 | Medidas | `gvrun.run/1` que lee GVE, y GVE pasa por el turno | GVE lo consume |
 
 **Bloqueos externos:**
 - La validación con gart espera a que gart tenga su registro.
-- `gmod.machine/0` ya se lee en `grun doctor` (R13.8); es provisional (2026-12-21, `catalog/README.md` de galivelop-models) y en H6 de gmod pasa a `/1`.
+- `gmod.machine/0` ya se lee en `gvrun doctor` (R13.8); es provisional (2026-12-21, `catalog/README.md` de galivelop-models) y en H6 de gmod pasa a `/1`.
 - Ninguno de los dos bloquea R1-R4 (P-12).
 
 ## 8. Preguntas abiertas
@@ -281,13 +281,13 @@ Cada una lleva su recomendación. Se responden por número en [`docs/questions.m
    **Recomendación:** mantener eso y añadir un contador `orphanCount`. A la segunda vez, se cierra como `failed` con
    `queue.orphaned`, para que un motor que tumba el proceso no entre en bucle.
 6. **¿De qué cola se parte?**
-   **Recomendación:** de la de gvoice (más corta y más nueva), subiendo a `grun` lo que gimg tiene de **general**:
+   **Recomendación:** de la de gvoice (más corta y más nueva), subiendo a `gvrun` lo que gimg tiene de **general**:
    lotes, `move`, pausa, progreso, vista previa y entradas retenidas. Lo que es solo de imagen (`compose`, plantillas,
    `estimate_for` con su proveedor) entra por ganchos o se queda en gimg.
 7. **¿Cómo se reparten la memoria Ollama y los demás?** El candado no libera la VRAM: Ollama mantiene sus modelos
    cargados después de su turno (`keep_alive`). gimg ya tiene la guarda `engine.ollama = abort|unload|ignore` y gvoice
    descarga a mano con un script.
-   **Recomendación:** el desalojo pasa a `grun`. El titular que no es Ollama, al tomar el candado, descarga los
+   **Recomendación:** el desalojo pasa a `gvrun`. El titular que no es Ollama, al tomar el candado, descarga los
    modelos de Ollama (`keep_alive: 0`) antes de esperar memoria. WMF mantiene su `keep_alive` entre turnos seguidos.
    La guarda de gimg queda como configuración de ese desalojo, con `unload` por defecto, y el script de gvoice se
    retira en R3.
@@ -301,24 +301,24 @@ Cada una lleva su recomendación. Se responden por número en [`docs/questions.m
 10. **¿Dónde vive la cola?**
     **Recomendación:** donde ya está, `<data>/queue.json`, sin migrar. Solo el `gpu.lock` va a la carpeta común.
 11. **¿Quién arranca el worker?**
-    **Recomendación:** `grun` trae el lanzador de gimg (`maybe_launch`) como pieza opcional. gimg lo usa desde R4 y
+    **Recomendación:** `gvrun` trae el lanzador de gimg (`maybe_launch`) como pieza opcional. gimg lo usa desde R4 y
     gvoice decide si lo adopta.
-12. **¿Qué hace `grun` mientras gart y gmod no tienen código?** (gmod ya publica `gmod.machine/0`: D-12.)
-    **Recomendación:** no esperarlos. Los esquemas `grun.*` son archivos JSON Schema validados por los tests de `grun`
+12. **¿Qué hace `gvrun` mientras gart y gmod no tienen código?** (gmod ya publica `gmod.machine/0`: D-12.)
+    **Recomendación:** no esperarlos. Los esquemas `gvrun.*` son archivos JSON Schema validados por los tests de `gvrun`
     (se pasan a gart cuando tenga registro), y los límites llegan por un `ProfileLoader` que lee los
     `machine_profiles/` de cada aplicación hasta que exista `gmod.machine/0`.
 13. **¿Cuándo pasan los artefactos de `/0` a `/1`?** Hasta entonces la huella (invariante 14) no guarda nada.
-    **Recomendación:** `grun.lock/1` en R5 (lo consume WMF, fuera de Python) y `grun.run/1` en R6 (lo consume GVE).
-    `grun.queue` se queda en `/0` mientras solo la lean las interfaces de las propias aplicaciones.
-14. **¿Qué códigos de error son de `grun`?**
+    **Recomendación:** `gvrun.lock/1` en R5 (lo consume WMF, fuera de Python) y `gvrun.run/1` en R6 (lo consume GVE).
+    `gvrun.queue` se queda en `/0` mientras solo la lean las interfaces de las propias aplicaciones.
+14. **¿Qué códigos de error son de `gvrun`?**
     **Recomendación:** se quedan los que ya existen con su nombre (`queue.*`, `worker.*`, `engine.*`,
-    `machine_lock.*` y `path.*`), y sus textos pasan a los `locales` de `grun`. Los nuevos son
-    `queue.invalid_transition`, `queue.orphaned` y `net.non_local_host`. Cada aplicación junta los textos de `grun`
+    `machine_lock.*` y `path.*`), y sus textos pasan a los `locales` de `gvrun`. Los nuevos son
+    `queue.invalid_transition`, `queue.orphaned` y `net.non_local_host`. Cada aplicación junta los textos de `gvrun`
     con los suyos.
-15. **¿`grun doctor` y `gimg doctor`?**
-    **Recomendación:** `grun doctor` cubre el candado, la cola, las huérfanas y los candados de aplicación, y `gimg
+15. **¿`gvrun doctor` y `gimg doctor`?**
+    **Recomendación:** `gvrun doctor` cubre el candado, la cola, las huérfanas y los candados de aplicación, y `gimg
     doctor` lo llama para esa parte. gvoice gana un doctor sin escribirlo.
-16. **¿Entra `grun.trace/0`?** No existe en ningún repo.
+16. **¿Entra `gvrun.trace/0`?** No existe en ningún repo.
     **Recomendación:** fuera de R1-R4. Se apunta como pendiente y se decide con GVE en R6.
     **Decidido (persona, 2026-11-28, R6.2):** no se hace; GVE ya lee `gdev.event/1`. Se reabre si GVE lo pide.
 17. **¿Se adelanta R2?** Es lo que más se nota en la Deck: imagen y voz dejan de coincidir. Además, basta con que
@@ -347,39 +347,39 @@ Lo que entra con la [ADR 0001](../adr/0001-coordinar-toda-la-maquina.md). Parte 
 - **Recursos y sus archivos** (bajo `<state>`, el de D-1; ninguno se borra nunca, invariante 5):
   - `gpu`: 1 plaza, `<state>/gpu.lock`, sin cambios de ruta ni de forma (invariante 6);
   - `cpu` y los que añada la persona: N plazas, `<state>/slots/<recurso>/<i>.lock`, con `i` de 0 a N-1;
-  - cuotas: `<state>/quota/<nombre>.lock` (el `flock`, nunca se borra) y `<state>/quota/<nombre>.json` (`grun.quota/1`,
-    reemplazo atómico bajo el candado); límites de la persona en `<state>/quotas.json` (`grun.quotas/0`) (D-25).
-- **Capacidad:** `<state>/resources.json` (`grun.resources/0`). De serie: `gpu` 1, `cpu` 1.
+  - cuotas: `<state>/quota/<nombre>.lock` (el `flock`, nunca se borra) y `<state>/quota/<nombre>.json` (`gvrun.quota/1`,
+    reemplazo atómico bajo el candado); límites de la persona en `<state>/quotas.json` (`gvrun.quotas/0`) (D-25).
+- **Capacidad:** `<state>/resources.json` (`gvrun.resources/0`). De serie: `gpu` 1, `cpu` 1.
 - **Tomar una plaza:** se prueba cada plaza con `LOCK_NB`; si ninguna está libre, el proceso se apunta como espera y
   sondea con la espera cancelable de `machine_lock`. Al tomarla, borra su espera y escribe el titular (el contenido
-  de `grun.lock/1` más `resource` y `slot`: `grun.slot/1`).
+  de `gvrun.lock/1` más `resource` y `slot`: `gvrun.slot/1`).
 - **Varios recursos:** se toman siempre en el orden fijo `gpu`, `cpu` y después los añadidos en `resources.json` en
   orden alfabético (Q-74), y se sueltan al revés (D-21); las cuotas no entran en el orden (D-25). Pedir en un mismo hilo un
   recurso anterior a uno ya tomado es `machine.bad_order`. Un `resources.json` roto es `machine.bad_resources`
   (Q-73); bajar una capacidad con titulares dentro puede dejar de momento más titulares que plazas (Q-75).
 - **Registro** (informativo, invariante 17):
-  - `<state>/apps/<app>-<pid>.json` (`grun.app/0`), uno por proceso (Q-64): aplicación, pid y su hora de arranque,
-    papeles, puerto, carpeta de datos, versión de `grun` y desde cuándo. Lo escriben solos el worker de `grun` y
-    `grun hold --app`; el servidor, con `registry.registered`, que pone la aplicación (Q-65). Se borra al salir, y al
+  - `<state>/apps/<app>-<pid>.json` (`gvrun.app/0`), uno por proceso (Q-64): aplicación, pid y su hora de arranque,
+    papeles, puerto, carpeta de datos, versión de `gvrun` y desde cuándo. Lo escriben solos el worker de `gvrun` y
+    `gvrun hold --app`; el servidor, con `registry.registered`, que pone la aplicación (Q-65). Se borra al salir, y al
     registrarse un proceso borra los muertos de su aplicación (Q-67).
-  - `<state>/waiting/<pid>-<recurso>.json` (`grun.wait/0`): las esperas, que escriben `machine_lock.hold` y
+  - `<state>/waiting/<pid>-<recurso>.json` (`gvrun.wait/0`): las esperas, que escriben `machine_lock.hold` y
     `slots.hold`.
   - Un registro o una espera cuyo proceso ya no vive (pid ausente, u otra hora de arranque: Q-66) no cuenta.
-- **`grun status`** (`grun.status/0`, en texto o `--json`): cada recurso con sus titulares y esperas, cada aplicación
+- **`gvrun status`** (`gvrun.status/0`, en texto o `--json`): cada recurso con sus titulares y esperas, cada aplicación
   con su puerto y los contadores de su cola, los modelos que Ollama tiene cargados y los avisos: dos aplicaciones en
   el mismo puerto, registros de procesos muertos, modelos de Ollama cargados sin nadie en `gpu`.
-- **`grun hold <recurso>[,<recurso>...] [--app A] [--timeout S] [--evict-ollama] -- <orden>`:** toma las plazas en
+- **`gvrun hold <recurso>[,<recurso>...] [--app A] [--timeout S] [--evict-ollama] -- <orden>`:** toma las plazas en
   orden, lanza la orden como hijo con sus descriptores heredados (invariante 3) y devuelve su código de salida. Una señal
   durante la espera la cancela sin tomar nada; con la orden en marcha, se le reenvía (salvo las del terminal, que ya
   le llegan). Una señal que un proceso envía al grupo entero (`killpg`, `kill %1`, `timeout`, el SIGHUP de bash al
   cerrar, `KillMode=control-group`) le llega a la orden dos veces, directa y reenviada (Q-55: se documenta, no se
-  evita). Como orden, si una de esas señales mató a la orden o canceló la espera, `grun hold` muere por ella tras soltar
+  evita). Como orden, si una de esas señales mató a la orden o canceló la espera, `gvrun hold` muere por ella tras soltar
   sus plazas (como GNU `timeout`). Códigos propios en la invariante 18; detalle en
   [`docs/tasks/R12.2.md`](../tasks/R12.2.md) y, para varios recursos, [`docs/tasks/R12.4.md`](../tasks/R12.4.md). Es la puerta para shell, cargo, scripts y backends en otros lenguajes;
   `flock(1)` (D-3) sigue valiendo para `gpu`, pero no escribe el titular.
 - **Ollama** (D-24): una sola instancia en `127.0.0.1:11434`, `keep_alive` por petición, y el desalojo de D-7 al
   tomar `gpu`. La política, para quien llama desde cualquier repo, en [`docs/protocol/ollama.md`](../protocol/ollama.md);
-  `grun doctor` da el aviso de modelos cargados sin nadie en `gpu` en su lista `warnings`, que no cambia su código de
+  `gvrun doctor` da el aviso de modelos cargados sin nadie en `gpu` en su lista `warnings`, que no cambia su código de
   salida (Q-80).
 
 ### 9.3 Invariantes nuevas
@@ -390,9 +390,9 @@ Lo que entra con la [ADR 0001](../adr/0001-coordinar-toda-la-maquina.md). Parte 
     `cpu` en órdenes distintos en la llamada terminan los dos, sin interbloqueo.
 17. **El registro no decide:** borrar o corromper `apps/`, `waiting/` o el titular no deja que dos procesos tengan la
     misma plaza. Test: registro roto a mitad de una espera, y la invariante 15 se cumple.
-18. **`grun hold` no se come el código de salida:** devuelve el de la orden (128+N si murió por la señal N, como el
+18. **`gvrun hold` no se come el código de salida:** devuelve el de la orden (128+N si murió por la señal N, como el
     shell) y, cuando no llega a lanzarla, uno propio con su motivo en el mensaje: 75 tope vencido, 125 fallo de
-    `grun` (uso, recurso desconocido, candado inaccesible, Ollama que no suelta), 126/127 orden no ejecutable o no
+    `gvrun` (uso, recurso desconocido, candado inaccesible, Ollama que no suelta), 126/127 orden no ejecutable o no
     encontrada, y 128+N si la señal N canceló la espera (ahí el mensaje dice que la orden no corrió; Q-51). Test:
     órdenes que salen con 0, 3 y por señal, y una espera cancelada (`tests/test_hold.py`).
 19. **Nunca más gasto que el límite:** con varios procesos pidiendo a la vez, lo concedido dentro de cualquier ventana
@@ -401,29 +401,29 @@ Lo que entra con la [ADR 0001](../adr/0001-coordinar-toda-la-maquina.md). Parte 
 
 ### 9.4 Lo que hacen los demás repos
 
-`grun` no modifica otros repos. Lo que cada uno tiene que hacer para entrar se apunta en el
-[roadmap](../roadmap.md) como tarea externa, en la versión de `grun` que lo hace posible.
+`gvrun` no modifica otros repos. Lo que cada uno tiene que hacer para entrar se apunta en el
+[roadmap](../roadmap.md) como tarea externa, en la versión de `gvrun` que lo hace posible.
 
 ## Decisiones
 
 Tomadas el 2026-11-26 (F-1): la persona acepta las 17 recomendaciones de §8 (Q-1..Q-17 en [`docs/questions.md`](../questions.md)). D-n responde a P-n.
 
 - **D-1.** Ruta del `gpu.lock`: la de gvoice tal cual (`$XDG_STATE_HOME/galivelop/gpu.lock`, o `~/.local/state/galivelop/gpu.lock`, con su regla de Flatpak). Variable de cambio `GALIVELOP_STATE_HOME`, con `GVOICE_STATE_HOME` como alias hasta R3.
-- **D-2.** La base del servidor local entra en `grun` desde R4 (localhost, comprobación de `Host`, tabla error→HTTP, `health` y rutas de cola). Las pantallas se quedan en cada aplicación.
-- **D-3.** WMF y GVE pasan por el candado lanzando `flock(1)` como proceso hijo dentro de su cola de Ollama, con un tope igual a `queueTimeoutMs`. Sin demonio. *(R6.2, 2026-11-28: hoy GVE no llama a Ollama; queda como contrato `grun.lock/1` para cuando lo haga.)*
+- **D-2.** La base del servidor local entra en `gvrun` desde R4 (localhost, comprobación de `Host`, tabla error→HTTP, `health` y rutas de cola). Las pantallas se quedan en cada aplicación.
+- **D-3.** WMF y GVE pasan por el candado lanzando `flock(1)` como proceso hijo dentro de su cola de Ollama, con un tope igual a `queueTimeoutMs`. Sin demonio. *(R6.2, 2026-11-28: hoy GVE no llama a Ollama; queda como contrato `gvrun.lock/1` para cuando lo haga.)*
 - **D-4.** Sin prioridades en R1: orden por posición y luego id; entre aplicaciones, el primero que llega. Las prioridades, a pendiente (forge).
 - **D-5.** Huérfanas: vuelven a la cola, con un contador `orphanCount`; a la segunda se cierran como `failed` con `queue.orphaned`.
-- **D-6.** La cola de `grun` parte de la de gvoice, más lo general de gimg (lotes, `move`, pausa, progreso, vista previa, `held`). Lo solo de imagen, por ganchos o en gimg.
-- **D-7.** El desalojo de Ollama pasa a `grun`: el titular que no es Ollama descarga sus modelos (`keep_alive: 0`) al tomar el candado. La guarda de gimg queda como configuración, con `unload` por defecto; el script de gvoice se retira en R3.
+- **D-6.** La cola de `gvrun` parte de la de gvoice, más lo general de gimg (lotes, `move`, pausa, progreso, vista previa, `held`). Lo solo de imagen, por ganchos o en gimg.
+- **D-7.** El desalojo de Ollama pasa a `gvrun`: el titular que no es Ollama descarga sus modelos (`keep_alive: 0`) al tomar el candado. La guarda de gimg queda como configuración, con `unload` por defecto; el script de gvoice se retira en R3.
 - **D-8.** La espera de memoria va dentro del candado, después del desalojo, y es cancelable (`WaitCancelled`), con `minFreeMemoryMb` del perfil.
 - **D-9.** Interfaz del motor: `Engine.run(job, on_progress, should_cancel, pass_fds) -> Result`; las operaciones de gvoice pasan a tipos de trabajo.
 - **D-10.** La cola se queda en `<data>/queue.json`, sin migrar.
-- **D-11.** El lanzador de gimg (`maybe_launch`) entra en `grun` como pieza opcional; gimg lo usa desde R4 y gvoice decide.
-- **D-12.** `grun` no espera a gart ni a gmod: esquemas JSON propios validados por sus tests y un `ProfileLoader` sobre los `machine_profiles/` de cada aplicación. `gmod` ya no está vacío: desde R13.8 `grun doctor` lee su `gmod.machine/0` (solo hardware), y los límites siguen en el `ProfileLoader`.
-- **D-13.** `grun.lock/1` en R5 y `grun.run/1` en R6; `grun.queue` se queda en `/0`.
-- **D-14.** Se conservan los códigos de error existentes con su nombre, con sus textos en los `locales` de `grun`. Nuevos: `queue.invalid_transition`, `queue.orphaned`, `net.non_local_host`.
-- **D-15.** `grun doctor` cubre candado, cola, huérfanas y candados de aplicación; `gimg doctor` lo llama.
-- **D-16.** `grun.trace/0` queda fuera de R1-R4; se decide con GVE en R6 (a pendiente). *Decidido en R6.2 (2026-11-28): no se hace.*
+- **D-11.** El lanzador de gimg (`maybe_launch`) entra en `gvrun` como pieza opcional; gimg lo usa desde R4 y gvoice decide.
+- **D-12.** `gvrun` no espera a gart ni a gmod: esquemas JSON propios validados por sus tests y un `ProfileLoader` sobre los `machine_profiles/` de cada aplicación. `gmod` ya no está vacío: desde R13.8 `gvrun doctor` lee su `gmod.machine/0` (solo hardware), y los límites siguen en el `ProfileLoader`.
+- **D-13.** `gvrun.lock/1` en R5 y `gvrun.run/1` en R6; `gvrun.queue` se queda en `/0`.
+- **D-14.** Se conservan los códigos de error existentes con su nombre, con sus textos en los `locales` de `gvrun`. Nuevos: `queue.invalid_transition`, `queue.orphaned`, `net.non_local_host`.
+- **D-15.** `gvrun doctor` cubre candado, cola, huérfanas y candados de aplicación; `gimg doctor` lo llama.
+- **D-16.** `gvrun.trace/0` queda fuera de R1-R4; se decide con GVE en R6 (a pendiente). *Decidido en R6.2 (2026-11-28): no se hace.*
 - **D-17.** R2 se adelanta a R1: gimg copia `machine_lock.py` de gvoice («Copiado de gvoice@<sha>», que desaparece en R4) y pasa `held_fds` a sd.cpp.
 
 Tomadas el 2026-12-05 (R12.1): la persona acepta la ampliación a toda la máquina (Q-35..Q-39,
@@ -431,10 +431,10 @@ Tomadas el 2026-12-05 (R12.1): la persona acepta la ampliación a toda la máqui
 
 - **D-18.** Alcance: todo lo que corre en esta máquina y compite por un recurso. Lo de fuera (GitHub Actions, Render, sesiones en la nube) se puede mostrar, nunca se pone en cola.
 - **D-19.** Sin demonio: cada recurso son plazas de `flock` bajo `<state>`, y el registro es información. Si un proceso muere, el sistema operativo suelta sus plazas.
-- **D-20.** Un recurso tiene N plazas en `<state>/slots/<recurso>/<i>.lock`, con la capacidad en `<state>/resources.json` (`gpu` 1 y `cpu` 1 de serie). `gpu` sigue siendo `gpu.lock`. Protocolo `grun.slot/1`.
+- **D-20.** Un recurso tiene N plazas en `<state>/slots/<recurso>/<i>.lock`, con la capacidad en `<state>/resources.json` (`gpu` 1 y `cpu` 1 de serie). `gpu` sigue siendo `gpu.lock`. Protocolo `gvrun.slot/1`.
 - **D-21.** Orden fijo de toma: `gpu`, `cpu` y los recursos añadidos en orden alfabético (Q-74); se sueltan al revés. Las cuotas no entran: su gasto no retiene nada (D-25, Q-83).
-- **D-22.** `grun hold <recurso>... -- <orden>` es la puerta para todo lo que no vendoriza `grun` (shell, cargo, TypeScript, Rust): toma en orden, hereda los descriptores al hijo, escribe el titular y devuelve el código de la orden. *(R12.2, Q-50..Q-54: hijo y no `exec`; 75 tope, 125 fallo de `grun`, 126/127, 128+N por señal; `--timeout` en segundos solo para la espera; `--evict-ollama` opcional.)*
-- **D-23.** Registro en `<state>/apps/` (uno por proceso) y `<state>/waiting/`; `grun status` (`grun.status/0`) lo junta con las plazas, las colas y Ollama, y avisa de puertos repetidos. El ADE y GVTerm lo pintan; `grun` no tiene pantalla propia de la máquina. *(R12.3, Q-64..Q-67.)*
-- **D-24.** Ollama: una sola instancia en `127.0.0.1:11434`; el `keep_alive` va en cada petición y nunca se fija a `-1` para todo el servidor; al tomar `gpu`, el desalojo de D-7. La instala y arranca la unidad `galivelop-ollama.service` de gdev, la única de la máquina; el instalador de WMF usa ese Ollama cuando ya existe y `scripts/abrir-opencode.sh` no arranca otro (Q-41). Política para quien llama: [`docs/protocol/ollama.md`](../protocol/ollama.md); `grun status` y `grun doctor` avisan de modelos cargados con `gpu` libre, sin cambiar el código de salida de `doctor` (R12.5, Q-80).
-- **D-25.** Cuotas de APIs: un contador por cuota en `<state>/quota/<nombre>.json` (`grun.quota/1`), con el `flock` en `<nombre>.lock`. `take` es instantáneo: suma bajo el candado y lo suelta, la aplicación llama después y lo pedido no se devuelve; cobra 1 petición y un tope de tokens por adelantado. Ventana deslizante de serie y fija con hora y zona cuando el proveedor la documenta. Agotada, falla al momento con `quota.exhausted` (75) y `retry_after`, o espera con `--wait` si cabe. Un 429 se comparte con `grun quota block`. Límites con fecha y fuente: tabla de serie en el paquete y `<state>/quotas.json` de la persona, que sustituye entera la entrada de un nombre; un nombre sin límites es `quota.unknown`. *(R13.1, Q-83..Q-95; ficha [`docs/tasks/R13.1.md`](../tasks/R13.1.md).)*
-- **D-26.** Claude Code se mide, no se pone en cola: no hay forma fiable de pausar una sesión desde fuera. El gasto de todos los repos lo suma Galivelop-workflow, dueño del ledger y de `gw-metrics`; `grun status` solo lo muestra si existe (Q-43).
+- **D-22.** `gvrun hold <recurso>... -- <orden>` es la puerta para todo lo que no vendoriza `gvrun` (shell, cargo, TypeScript, Rust): toma en orden, hereda los descriptores al hijo, escribe el titular y devuelve el código de la orden. *(R12.2, Q-50..Q-54: hijo y no `exec`; 75 tope, 125 fallo de `gvrun`, 126/127, 128+N por señal; `--timeout` en segundos solo para la espera; `--evict-ollama` opcional.)*
+- **D-23.** Registro en `<state>/apps/` (uno por proceso) y `<state>/waiting/`; `gvrun status` (`gvrun.status/0`) lo junta con las plazas, las colas y Ollama, y avisa de puertos repetidos. El ADE y GVTerm lo pintan; `gvrun` no tiene pantalla propia de la máquina. *(R12.3, Q-64..Q-67.)*
+- **D-24.** Ollama: una sola instancia en `127.0.0.1:11434`; el `keep_alive` va en cada petición y nunca se fija a `-1` para todo el servidor; al tomar `gpu`, el desalojo de D-7. La instala y arranca la unidad `galivelop-ollama.service` de gdev, la única de la máquina; el instalador de WMF usa ese Ollama cuando ya existe y `scripts/abrir-opencode.sh` no arranca otro (Q-41). Política para quien llama: [`docs/protocol/ollama.md`](../protocol/ollama.md); `gvrun status` y `gvrun doctor` avisan de modelos cargados con `gpu` libre, sin cambiar el código de salida de `doctor` (R12.5, Q-80).
+- **D-25.** Cuotas de APIs: un contador por cuota en `<state>/quota/<nombre>.json` (`gvrun.quota/1`), con el `flock` en `<nombre>.lock`. `take` es instantáneo: suma bajo el candado y lo suelta, la aplicación llama después y lo pedido no se devuelve; cobra 1 petición y un tope de tokens por adelantado. Ventana deslizante de serie y fija con hora y zona cuando el proveedor la documenta. Agotada, falla al momento con `quota.exhausted` (75) y `retry_after`, o espera con `--wait` si cabe. Un 429 se comparte con `gvrun quota block`. Límites con fecha y fuente: tabla de serie en el paquete y `<state>/quotas.json` de la persona, que sustituye entera la entrada de un nombre; un nombre sin límites es `quota.unknown`. *(R13.1, Q-83..Q-95; ficha [`docs/tasks/R13.1.md`](../tasks/R13.1.md).)*
+- **D-26.** Claude Code se mide, no se pone en cola: no hay forma fiable de pausar una sesión desde fuera. El gasto de todos los repos lo suma Galivelop-workflow, dueño del ledger y de `gw-metrics`; `gvrun status` solo lo muestra si existe (Q-43).

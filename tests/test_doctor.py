@@ -10,8 +10,8 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from grun import doctor, fsutil, machine_lock, paths, registry, slots
-from grun.errors import GrunError
+from gvrun import doctor, fsutil, machine_lock, paths, registry, slots
+from gvrun.errors import GvrunError
 from tests.fake_ollama import FakeOllama, closed_url, hanging_url
 from tests.test_quota import without_shipped_table
 
@@ -22,8 +22,8 @@ HOLD_EX = (  # another process holding a lock file exclusively
     "fcntl.flock(fd, fcntl.LOCK_EX)\n"
     "print('held', flush=True)\n"
     "time.sleep(60)\n")
-HOLD_MACHINE = (  # takes the machine lock through grun
-    "from grun import machine_lock\n"
+HOLD_MACHINE = (  # takes the machine lock through gvrun
+    "from gvrun import machine_lock\n"
     "with machine_lock.hold(app='gimg', entry='7'):\n"
     "    print('held', flush=True)\n"
     "    import time; time.sleep(60)\n")
@@ -41,7 +41,7 @@ class DoctorBase(unittest.TestCase):
         self.state = self.tmp / "state"
         self.data = self.tmp / "data"
         env = mock.patch.dict(os.environ, {"GALIVELOP_STATE_HOME": str(self.state), "GVOICE_STATE_HOME": "",
-                                           "GRUN_OLLAMA_URL": closed_url()})  # never the real Ollama
+                                           "GVRUN_OLLAMA_URL": closed_url()})  # never the real Ollama
         env.start()
         self.addCleanup(env.stop)
         without_shipped_table(self)  # the subprocess tests only look at problems, which a stale table never adds
@@ -163,13 +163,13 @@ class DiagnoseTests(DoctorBase):
 
     def test_unknown_worker_state_declares_no_orphans(self):
         self.write_queue([self.entry(1, "running")])
-        with mock.patch("grun.fsutil.held", return_value=None):
+        with mock.patch("gvrun.fsutil.held", return_value=None):
             report = doctor.diagnose(self.data)
         self.assertEqual(report["orphans"], [])
         self.assertIn("doctor.lock_unknown", self.codes(report))
 
     def test_unknown_machine_lock_is_a_problem(self):
-        with mock.patch("grun.machine_lock.busy", return_value=None):
+        with mock.patch("gvrun.machine_lock.busy", return_value=None):
             report = doctor.diagnose(self.data)
         self.assertIsNone(report["machine"]["busy"])
         self.assertIn("doctor.machine_busy_undetermined", self.codes(report))
@@ -190,8 +190,8 @@ class DiagnoseTests(DoctorBase):
             ([True, None], [None], None, None, ["doctor.machine_busy_undetermined"]))
         for busy, holder, want_busy, want_holder, codes in cases:
             with self.subTest(busy=busy, holder=holder), \
-                    mock.patch("grun.machine_lock.busy", side_effect=busy) as probe, \
-                    mock.patch("grun.machine_lock.holder", side_effect=holder) as read:
+                    mock.patch("gvrun.machine_lock.busy", side_effect=busy) as probe, \
+                    mock.patch("gvrun.machine_lock.holder", side_effect=holder) as read:
                 report = doctor.diagnose(self.data)
                 self.assertIs(report["machine"]["busy"], want_busy)
                 self.assertEqual(report["machine"]["holder"], want_holder)
@@ -210,7 +210,7 @@ class DiagnoseTests(DoctorBase):
                 change()
             return worker
 
-        with mock.patch("grun.fsutil.held", side_effect=held), \
+        with mock.patch("gvrun.fsutil.held", side_effect=held), \
                 mock.patch.object(doctor, "_read_queue", wraps=doctor._read_queue) as read:
             return doctor.diagnose(self.data), read.call_count
 
@@ -230,12 +230,12 @@ class DiagnoseTests(DoctorBase):
     def test_a_worker_that_starts_before_the_fresh_read_ends_leaves_no_orphans(self):
         self.write_queue([self.entry(1, "running")])
         probes = iter([False, True])
-        with mock.patch("grun.fsutil.held", side_effect=lambda path: next(probes) if path.name == "worker.lock" else False):
+        with mock.patch("gvrun.fsutil.held", side_effect=lambda path: next(probes) if path.name == "worker.lock" else False):
             report = doctor.diagnose(self.data)
         self.assertEqual((report["orphans"], report["locks"][0]["held"], report["problems"]), ([], True, []))
 
     def test_render_does_not_call_an_unprobed_machine_lock_free(self):
-        with mock.patch("grun.machine_lock.busy", return_value=None):
+        with mock.patch("gvrun.machine_lock.busy", return_value=None):
             report = doctor.diagnose(self.data)
         for lang, word in (("en", "unknown"), ("es", "desconocido")):
             text = doctor.render(report, lang)
@@ -298,10 +298,10 @@ class DiagnoseTests(DoctorBase):
 
 
 class RegistryProblemTests(DoctorBase):
-    """R12.3: the two registry warnings are problems of `doctor` (the same implementation as `grun status`)."""
+    """R12.3: the two registry warnings are problems of `doctor` (the same implementation as `gvrun status`)."""
 
     def app(self, app, pid, port=None, start=None):
-        record = {"schema": "grun.app/0", "app": app, "pid": pid, "pidStart": start, "roles": ["server"],
+        record = {"schema": "gvrun.app/0", "app": app, "pid": pid, "pidStart": start, "roles": ["server"],
                   "port": port, "data": None, "version": "0", "since": "2026-01-01T00:00:00Z"}
         fsutil.write_json(paths.state_dir() / "apps" / ("%s-%d.json" % (app, pid)), record, mode=0o600)
 
@@ -342,7 +342,7 @@ class RegistryProblemTests(DoctorBase):
 
 
 class ResourceTests(DoctorBase):
-    """R12.4 point 5: `doctor` lists the resources as `grun status` does; a broken resources.json is a problem."""
+    """R12.4 point 5: `doctor` lists the resources as `gvrun status` does; a broken resources.json is a problem."""
 
     def run_main(self, *argv):
         out = io.StringIO()
@@ -351,7 +351,7 @@ class ResourceTests(DoctorBase):
         return code, out.getvalue()
 
     def test_resources_are_listed_with_slots_and_shown_in_text(self):
-        from grun import slots
+        from gvrun import slots
         with slots.hold("cpu", app="gimg", entry=7):
             report = doctor.diagnose(self.data)
             code, text = self.run_main("--lang", "en")
@@ -406,7 +406,7 @@ class ResourceTests(DoctorBase):
 
 
 class SlotAccessTests(DoctorBase):
-    """R13.5: the slots `grun hold` cannot open for writing, one problem per resource and code."""
+    """R13.5: the slots `gvrun hold` cannot open for writing, one problem per resource and code."""
 
     def setUp(self):
         super().setUp()
@@ -415,7 +415,7 @@ class SlotAccessTests(DoctorBase):
 
     def capacity(self, **capacities):
         self.state.mkdir(parents=True, exist_ok=True)
-        paths.resources_path().write_text(json.dumps({"schema": "grun.resources/0", "capacity": capacities}),
+        paths.resources_path().write_text(json.dumps({"schema": "gvrun.resources/0", "capacity": capacities}),
                                           encoding="utf-8")
 
     def slot(self, index, mode=0o600, resource="cpu"):
@@ -433,7 +433,7 @@ class SlotAccessTests(DoctorBase):
         return {"code": code, "params": {"resource": resource, "slot": slot, "path": str(path), "count": count}}
 
     def assert_hold_fails(self, resource="cpu"):
-        with self.assertRaises(GrunError) as cm:
+        with self.assertRaises(GvrunError) as cm:
             with slots.hold(resource):
                 pass
         self.assertEqual(cm.exception.code, "slots.unavailable")
@@ -531,7 +531,7 @@ class CredentialsTests(DoctorBase):
                     "http://user:s3/cret@localhost:1"):
             for argv in (["--json"], ["--lang", "en"]):
                 out = io.StringIO()
-                with mock.patch.dict(os.environ, {"GRUN_OLLAMA_URL": url}), redirect_stdout(out):
+                with mock.patch.dict(os.environ, {"GVRUN_OLLAMA_URL": url}), redirect_stdout(out):
                     doctor.main(["doctor", "--data", str(self.data), *argv])
                 self.assertIn("http://***@", out.getvalue(), url)
                 for secret in ("user:", "s3", "cret"):
@@ -560,9 +560,9 @@ class MainTests(DoctorBase):
         self.assertIn("huérfana", out_es.lower())
         self.assertNotIn("doctor.", out_es)
 
-    def test_grun_error_becomes_a_problem_not_a_traceback(self):
-        from grun.errors import GrunError
-        boom = GrunError("queue.corrupt", path="/x/queue.json")
+    def test_gvrun_error_becomes_a_problem_not_a_traceback(self):
+        from gvrun.errors import GvrunError
+        boom = GvrunError("queue.corrupt", path="/x/queue.json")
         with mock.patch.object(doctor, "diagnose", side_effect=boom):
             code, out, _ = self.run_main("doctor", "--data", str(self.data), "--lang", "en")
             self.assertEqual(code, 1)
@@ -601,8 +601,8 @@ class MainTests(DoctorBase):
         self.assertEqual(json.loads(out)["queue"]["error"], "queue.corrupt")
 
     def test_the_error_path_of_json_has_the_same_keys_as_a_report(self):
-        from grun.errors import GrunError
-        with mock.patch.object(doctor, "diagnose", side_effect=GrunError("queue.corrupt", path="/x")):
+        from gvrun.errors import GvrunError
+        with mock.patch.object(doctor, "diagnose", side_effect=GvrunError("queue.corrupt", path="/x")):
             code, out, _ = self.run_main("doctor", "--data", str(self.data), "--json")
         report = json.loads(out)
         self.assertEqual(code, 1)
@@ -656,8 +656,8 @@ class MainTests(DoctorBase):
             self.assertNotIn("\u202e", text)
 
     def test_the_message_of_an_error_is_printable_in_text_and_raw_in_json(self):
-        from grun.errors import GrunError
-        with mock.patch.object(doctor, "diagnose", side_effect=GrunError("queue.corrupt", path="/x\x1b\u2029")):
+        from gvrun.errors import GvrunError
+        with mock.patch.object(doctor, "diagnose", side_effect=GvrunError("queue.corrupt", path="/x\x1b\u2029")):
             _, out, _ = self.run_main("doctor", "--data", str(self.data), "--lang", "en")
             self.assertIn("the queue /x\\x1b\\u2029 is corrupt", out)
             self.assertNotIn("\x1b", out)
@@ -689,7 +689,7 @@ class MainTests(DoctorBase):
                 env["PYTHONIOENCODING"] = "utf-8:strict"
             for flags in (["--lang", "en"], ["--json"]):
                 with self.subTest(utf8_mode=utf8_mode, flags=flags):
-                    proc = subprocess.run([sys.executable, "-m", "grun", "doctor", "--data", data, *flags],
+                    proc = subprocess.run([sys.executable, "-m", "gvrun", "doctor", "--data", data, *flags],
                                           capture_output=True, cwd=str(ROOT), env=env)
                     self.assertEqual((proc.returncode, proc.stderr), (0, b""))
                     out = proc.stdout.decode("utf-8")  # strict: no raw byte was written
@@ -723,13 +723,13 @@ class MainTests(DoctorBase):
 
     def test_importing_the_module_does_not_run_the_command(self):
         env = dict(os.environ, PYTHONPATH=str(ROOT))
-        proc = subprocess.run([sys.executable, "-c", "import grun.__main__"], capture_output=True, text=True,
+        proc = subprocess.run([sys.executable, "-c", "import gvrun.__main__"], capture_output=True, text=True,
                               cwd=str(ROOT), env=env)
         self.assertEqual((proc.returncode, proc.stderr), (0, ""))
 
     def test_python_dash_m(self):
         env = dict(os.environ, PYTHONPATH=str(ROOT))
-        proc = subprocess.run([sys.executable, "-m", "grun", "doctor", "--data", str(self.data), "--json"],
+        proc = subprocess.run([sys.executable, "-m", "gvrun", "doctor", "--data", str(self.data), "--json"],
                               capture_output=True, text=True, cwd=str(ROOT), env=env)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(json.loads(proc.stdout)["problems"], [])
@@ -743,12 +743,12 @@ class OllamaTests(DoctorBase):
     WARNING = {"code": "doctor.ollama_without_gpu", "params": {"models": "llama3, qwen"}}
 
     def diagnose(self, url):
-        with mock.patch.dict(os.environ, {"GRUN_OLLAMA_URL": url}):
+        with mock.patch.dict(os.environ, {"GVRUN_OLLAMA_URL": url}):
             return doctor.diagnose(self.data)
 
     def run_main(self, url, *argv):
         out = io.StringIO()
-        with mock.patch.dict(os.environ, {"GRUN_OLLAMA_URL": url}), redirect_stdout(out), \
+        with mock.patch.dict(os.environ, {"GVRUN_OLLAMA_URL": url}), redirect_stdout(out), \
                 redirect_stderr(io.StringIO()):
             code = doctor.main(["doctor", "--data", str(self.data), *argv])
         return code, out.getvalue()
@@ -800,7 +800,7 @@ class OllamaTests(DoctorBase):
         self.assertEqual((report["machine"]["busy"], report["warnings"]), (True, []))
 
     def test_gpu_that_cannot_be_probed_is_no_warning(self):
-        with FakeOllama(models=self.MODELS) as fake, mock.patch("grun.machine_lock.busy", return_value=None):
+        with FakeOllama(models=self.MODELS) as fake, mock.patch("gvrun.machine_lock.busy", return_value=None):
             report = self.diagnose(fake.url)
         self.assertEqual(report["warnings"], [])
         self.assertEqual(self.codes(report), ["doctor.machine_busy_undetermined"])
@@ -833,7 +833,7 @@ class OllamaTests(DoctorBase):
         self.assertNotIn("Warnings", out)
 
     def test_ollama_down_is_no_warning(self):
-        self.assert_no_warning(os.environ["GRUN_OLLAMA_URL"], False)
+        self.assert_no_warning(os.environ["GVRUN_OLLAMA_URL"], False)
 
     def test_a_huge_answer_is_no_warning(self):
         body = json.dumps({"models": self.MODELS, "pad": "x" * (1024 * 1024)}).encode()
@@ -857,12 +857,12 @@ class OllamaTests(DoctorBase):
         self.assertEqual(target.requests, [])
 
     def test_a_server_that_hangs_is_no_warning_within_the_timeout(self):
-        from grun import status
+        from gvrun import status
         with hanging_url() as url, mock.patch.object(status, "TIMEOUT_S", 0.2):
             self.assert_no_warning(url, False)
 
     def test_a_non_local_url_is_never_asked_and_is_no_warning(self):
-        from grun import ollama
+        from gvrun import ollama
         with mock.patch.object(ollama, "_request") as request:
             self.assert_no_warning("http://example.com:11434", False)
         request.assert_not_called()

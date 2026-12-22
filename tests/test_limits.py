@@ -4,8 +4,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from grun import limits
-from grun.errors import GrunError
+from gvrun import limits
+from gvrun.errors import GvrunError
 
 PROFILE = {"timeoutS": 600, "minFreeMemoryMb": 4096, "watchMemoryMb": 1536}
 
@@ -18,7 +18,7 @@ class CheckTests(unittest.TestCase):
         limits.check_memory(4096, PROFILE)
         with self.assertRaises(limits.LimitError) as cm:
             limits.check_memory(4095, PROFILE)
-        self.assertIsInstance(cm.exception, GrunError)
+        self.assertIsInstance(cm.exception, GvrunError)
         self.assertEqual((cm.exception.code, cm.exception.params), ("limit.memory", {"free": 4095, "min": 4096}))
         limits.check_memory(None, PROFILE)  # unknown passes
         limits.check_memory(1, {})  # no limit in the profile

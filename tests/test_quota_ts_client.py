@@ -1,5 +1,5 @@
-"""R13.2: the TypeScript client of `docs/protocol/grun.quota.1.md` run with node against the real `grun quota`
-(temporary state). Only the failures `grun` cannot produce on demand use a fake `grun`."""
+"""R13.2: the TypeScript client of `docs/protocol/gvrun.quota.1.md` run with node against the real `gvrun quota`
+(temporary state). Only the failures `gvrun` cannot produce on demand use a fake `gvrun`."""
 import json
 import os
 import re
@@ -14,7 +14,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DOC = ROOT / "docs" / "protocol" / "grun.quota.1.md"
+DOC = ROOT / "docs" / "protocol" / "gvrun.quota.1.md"
 NODE = shutil.which("node")
 
 
@@ -56,12 +56,12 @@ class TypeScriptClientTests(unittest.TestCase):
         limit = {"unit": "requests", "window": 3600, "max": 1, "reset": None, "checked": "2026-12-21",
                  "source": "test"}
         (self.state / "quotas.json").write_text(json.dumps(
-            {"schema": "grun.quotas/0", "quotas": {"a": {"limits": [limit]}}}), encoding="utf-8")
+            {"schema": "gvrun.quotas/0", "quotas": {"a": {"limits": [limit]}}}), encoding="utf-8")
         self.env = dict(os.environ, GALIVELOP_STATE_HOME=str(self.state), PATH=str(self.bin))
-        self.shim('PYTHONPATH=%s exec %s -m grun "$@"' % (shlex.quote(str(ROOT)), shlex.quote(sys.executable)))
+        self.shim('PYTHONPATH=%s exec %s -m gvrun "$@"' % (shlex.quote(str(ROOT)), shlex.quote(sys.executable)))
 
     def shim(self, body):
-        path = self.bin / "grun"
+        path = self.bin / "gvrun"
         path.write_text("#!/bin/sh\n%s\n" % body, encoding="utf-8")
         path.chmod(0o755)
 
@@ -82,16 +82,16 @@ class TypeScriptClientTests(unittest.TestCase):
         self.assertEqual(child.returncode, 0, err)
         return json.loads(out), err
 
-    def grun_status(self):
-        done = subprocess.run([str(self.bin / "grun"), "quota", "status", "a", "--json"], env=self.env,
+    def gvrun_status(self):
+        done = subprocess.run([str(self.bin / "gvrun"), "quota", "status", "a", "--json"], env=self.env,
                               capture_output=True, text=True, timeout=60, check=True)
         return json.loads(done.stdout)["quotas"]["a"]
 
     def test_granted_then_exhausted_moves_to_the_next_provider(self):
         allowed, err = self.call("takeQuota", "a", 7)
         self.assertIs(allowed, True)
-        self.assertNotIn("[grun]", err)
-        self.assertEqual(self.grun_status()["spent"], {"requests": 1, "tokens": 7})
+        self.assertNotIn("[gvrun]", err)
+        self.assertEqual(self.gvrun_status()["spent"], {"requests": 1, "tokens": 7})
         allowed, err = self.call("takeQuota", "a")
         self.assertIs(allowed, False)
         self.assertIn("quota.exhausted", err)
@@ -100,16 +100,16 @@ class TypeScriptClientTests(unittest.TestCase):
     def test_decimal_tokens_are_charged_rounded_up(self):
         allowed, err = self.call("takeQuota", "a", 175.5)
         self.assertIs(allowed, True)
-        self.assertNotIn("[grun]", err)
-        self.assertEqual(self.grun_status()["spent"], {"requests": 1, "tokens": 176})
+        self.assertNotIn("[gvrun]", err)
+        self.assertEqual(self.gvrun_status()["spent"], {"requests": 1, "tokens": 176})
 
     def test_unknown_name_warns_and_carries_on(self):
         allowed, err = self.call("takeQuota", "nobody")
         self.assertIs(allowed, True)
         self.assertIn("quota.unknown", err)
 
-    def test_grun_missing_warns_and_carries_on(self):
-        (self.bin / "grun").unlink()
+    def test_gvrun_missing_warns_and_carries_on(self):
+        (self.bin / "gvrun").unlink()
         allowed, err = self.call("takeQuota", "a")
         self.assertIs(allowed, True)
         self.assertIn("ENOENT", err)
@@ -120,8 +120,8 @@ class TypeScriptClientTests(unittest.TestCase):
     def test_block_after_429_stops_the_next_take(self):
         before = time.time()
         _, err = self.call("blockQuota", "a", "120")
-        self.assertNotIn("[grun]", err)
-        self.assertTrue(before + 119 <= self.grun_status()["blocked_until"] <= time.time() + 121)
+        self.assertNotIn("[gvrun]", err)
+        self.assertTrue(before + 119 <= self.gvrun_status()["blocked_until"] <= time.time() + 121)
         allowed, err = self.call("takeQuota", "a")
         self.assertIs(allowed, False)
         self.assertIn("quota.exhausted", err)

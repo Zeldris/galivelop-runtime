@@ -4,8 +4,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from grun import paths
-from grun.errors import GrunError, PathError
+from gvrun import paths
+from gvrun.errors import GvrunError, PathError
 
 STATE_VARS = ("GALIVELOP_STATE_HOME", "GVOICE_STATE_HOME", "XDG_STATE_HOME", "FLATPAK_ID")
 APP = ("galivelop-voice", "GVOICE")
