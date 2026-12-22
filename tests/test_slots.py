@@ -744,7 +744,13 @@ class UnreadableSlotTests(SlotBase):
         """Invariant that already held: the slot changes to a FIFO between the probe and the read (`busy` faked);
         the read neither hangs nor gives a record."""
         paths.slot_path("cpu", 0).parent.mkdir(parents=True)
-        os.mkfifo(str(paths.slot_path("cpu", 0)))
+        fifo = str(paths.slot_path("cpu", 0))
+        os.mkfifo(fifo)
+        # A valid record waits inside the FIFO: only the type check keeps it from being read.
+        writer = os.open(fifo, os.O_RDWR | os.O_NONBLOCK)
+        self.addCleanup(os.close, writer)
+        os.write(writer, json.dumps({"schema": "gvrun.slot/1", "app": "a", "pid": os.getpid(), "entry": "e1",
+                                     "resource": "cpu", "slot": 0, "since": "2026-01-01T00:00:00Z"}).encode())
         before = len(os.listdir("/proc/self/fd"))
         with mock.patch.object(slots, "busy", return_value=True):
             self.assertEqual(slots.probe("cpu", 0), (True, {}))

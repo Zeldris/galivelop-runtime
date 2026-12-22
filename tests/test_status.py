@@ -4,6 +4,7 @@ import io
 import fcntl
 import json
 import os
+import signal
 import subprocess
 import sys
 import threading
@@ -519,10 +520,17 @@ class GpuTextTests(StatusBase):
     def test_python_dash_m_gvrun_status_reaches_the_command(self):
         """Invariant that already held (`gvrun/__main__.py`). The child inherits the patched state and Ollama."""
         env = dict(os.environ, PYTHONPATH=str(ROOT))
-        proc = subprocess.run([sys.executable, "-m", "gvrun", "status", "--json"], capture_output=True, text=True,
-                              cwd=str(ROOT), env=env, timeout=60)
-        self.assertEqual((proc.returncode, proc.stderr), (0, ""))
-        self.assertEqual(json.loads(proc.stdout)["schema"], status.SCHEMA)
+        proc = subprocess.Popen([sys.executable, "-m", "gvrun", "status", "--json"], stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, text=True, cwd=str(ROOT), env=env, start_new_session=True)
+        self.addCleanup(self.kill_group, proc)
+        out, err = proc.communicate(timeout=60)
+        self.assertEqual((proc.returncode, err), (0, ""))
+        self.assertEqual(json.loads(out)["schema"], status.SCHEMA)
+
+    def kill_group(self, proc):
+        if proc.poll() is None:
+            os.killpg(proc.pid, signal.SIGKILL)
+        proc.communicate()
 
 
 class OllamaWarningTests(StatusBase):

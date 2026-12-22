@@ -175,6 +175,9 @@ class ErrorPathTests(QuotaBase):
         """Invariant that already held. In this process (the real one dies by the signal and saves no coverage):
         the signals arrive during the sleep and `hold._die_by` is replaced."""
         quota.take("a")
+        # Our own handlers while the test runs: a regression fails here instead of killing the whole run.
+        for sig in quota_cli.CANCEL_SIGNALS:
+            self.addCleanup(signal.signal, sig, signal.signal(sig, lambda signo, frame: None))
         before = {s: signal.getsignal(s) for s in quota_cli.CANCEL_SIGNALS}
 
         def sleep(seconds):

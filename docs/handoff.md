@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/r15-2-huecos` (desde `release/0.11`), PR a `release/0.11`. La tarea siguiente abre su propia rama desde `release/0.11`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | `0.11` «Pruebas» (R15). R15.1 hecha. R15.2 en curso (2026-12-22): tanda 1 fusionada y revisada (`1876f06`). Tanda 2 repartida sobre `1876f06`: ramas `agent/R15.2-slots`, `agent/R15.2-quota` y `agent/R15.2-fs` (worktrees en `.claude/worktrees/`; solo tests, sin fusionar ni revisar). Presupuesto de compactaciones: 1. |
+| **Fase / tarea** | `0.11` «Pruebas» (R15). R15.1 y R15.2 hechas (2026-12-22): 99,12 % de líneas (`docs/records/coverage.md`), tests inestables arreglados, las dos tandas revisadas y fusionadas. R15.2 aún sin retro, marca ni PR. Presupuesto de compactaciones: 1. |
 | **Último punto estable** | En `main`: 0.10 (PR #53). |
-| **Siguiente paso** | Comprobar con `git worktree list` y `git log 1876f06..<rama>` qué ramas de la tanda 2 tienen commit (una sin commit ni subagente vivo se vuelve a repartir); revisarlas (`gw-reviewer`), fusionarlas con `merge-branch.sh`, pasar `tests/coverage.sh`, actualizar «Resultado» y la tabla de `docs/records/coverage.md` (R15.2 hecha en el roadmap) y abrir el PR a `release/0.11`, mirando allí el job Coverage (no se ha ejecutado aún en GitHub). Después, la Petición P-rw3xen. Al empezar cada sesión, `gvsd inbox`. |
+| **Siguiente paso** | Cerrar R15.2: `gw-opt-tokens` y `retro` (presentarla a la persona; la fase 1 ya está: cada tanda revisada con `opus`), `reviewed.sh` y PR a `release/0.11`; con `Check` y `Coverage` en verde se fusiona. Después, la Petición P-rw3xen; R15.3 (barrido de leves) lo elige la persona. Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (cierre de 0.10, 2026-12-22). |
 
 ## Autoría
