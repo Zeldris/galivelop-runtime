@@ -674,6 +674,89 @@ class HolderRecordTests(SlotBase):
         self.assertEqual(self.changed(entry=5)["entry"], 5)
 
 
+class UnreadableSlotTests(SlotBase):
+    """R15.2: a slot file or a record that cannot be read, written or locked. Invariants that already held."""
+
+    @staticmethod
+    def on_slot(name, error, when=lambda: True):
+        """Patch ``os.<name>`` so that it raises `error` on the descriptors of cpu slots while `when` is true."""
+        real = getattr(os, name)
+
+        def fake(fd, *args):
+            if when() and "/slots/cpu/" in os.readlink("/proc/self/fd/%d" % fd):
+                raise OSError(error, os.strerror(error))
+            return real(fd, *args)
+
+        return mock.patch("os." + name, fake)
+
+    def test_a_slot_that_cannot_be_statted_is_unavailable_and_closed(self):
+        """Invariant that already held: ``slots.unavailable`` with the system's reason, no descriptor left open."""
+        before = len(os.listdir("/proc/self/fd"))
+        with self.on_slot("fstat", errno.EIO):
+            with self.assertRaises(GvrunError) as cm:
+                with slots.hold("cpu"):
+                    self.fail("took a slot it cannot stat")
+        self.assert_code(cm, "slots.unavailable")
+        self.assertEqual(cm.exception.params["reason"], os.strerror(errno.EIO))
+        self.assertEqual(cm.exception.params["path"], str(paths.slot_path("cpu", 0)))
+        self.assertEqual(len(os.listdir("/proc/self/fd")), before)
+        self.nothing_held()
+
+    def test_a_record_that_cannot_be_written_does_not_lose_the_slot(self):
+        """Invariant that already held (17): the record is informative; the slot is taken and released without it."""
+        with self.on_slot("ftruncate", errno.ENOSPC):
+            with slots.hold("cpu", app="a"):
+                self.assertEqual(slots.probe("cpu", 0), (True, {}))
+        self.nothing_held()
+
+    def test_a_record_that_cannot_be_cleared_still_releases_the_slot(self):
+        """Invariant that already held: a failed ftruncate on release leaves a stale record, never a held slot."""
+        leaving = []
+        with self.on_slot("ftruncate", errno.EIO, when=lambda: bool(leaving)):
+            with slots.hold("cpu", app="a"):
+                leaving.append(True)
+        self.assertEqual(json.loads(paths.slot_path("cpu", 0).read_bytes())["app"], "a")  # it did fail
+        self.assertIsNone(slots.holder("cpu", 0))
+        self.nothing_held()
+
+    def test_busy_cannot_tell_for_a_name_that_is_not_safe(self):
+        """Invariant that already held: unknown (None), and nothing is created."""
+        self.assertIsNone(slots.busy("../cpu", 0))
+        self.assertFalse(self.state.exists())
+
+    def test_busy_cannot_tell_for_a_slot_that_cannot_be_opened(self):
+        """Invariant that already held: a symlink (not followed) is unknown, not free."""
+        paths.slot_path("cpu", 0).parent.mkdir(parents=True)
+        os.symlink(str(self.tmp / "target"), str(paths.slot_path("cpu", 0)))
+        self.assertIsNone(slots.busy("cpu", 0))
+        self.assertIsNone(slots.holder("cpu", 0))
+
+    def test_busy_cannot_tell_when_flock_fails_otherwise(self):
+        """Invariant that already held: ENOLCK is neither free nor busy."""
+        paths.slot_path("cpu", 0).parent.mkdir(parents=True)
+        paths.slot_path("cpu", 0).touch()
+        failure = OSError(errno.ENOLCK, os.strerror(errno.ENOLCK))
+        with mock.patch("gvrun.slots.fcntl.flock", side_effect=failure):
+            self.assertIsNone(slots.busy("cpu", 0))
+            self.assertEqual(slots.probe("cpu", 0), (None, None))
+
+    def test_a_record_that_stopped_being_a_regular_file_reads_as_no_record(self):
+        """Invariant that already held: the slot changes to a FIFO between the probe and the read (`busy` faked);
+        the read neither hangs nor gives a record."""
+        paths.slot_path("cpu", 0).parent.mkdir(parents=True)
+        os.mkfifo(str(paths.slot_path("cpu", 0)))
+        before = len(os.listdir("/proc/self/fd"))
+        with mock.patch.object(slots, "busy", return_value=True):
+            self.assertEqual(slots.probe("cpu", 0), (True, {}))
+        self.assertEqual(len(os.listdir("/proc/self/fd")), before)
+
+    def test_gpu_has_no_second_slot(self):
+        """Invariant that already held: ``gpu`` index 1 is free and without a holder, even with gpu taken."""
+        with slots.hold("gpu"):
+            self.assertEqual(slots.probe("gpu", 1), (False, None))
+            self.assertIs(slots.busy("gpu", 1), False)
+
+
 class InvariantTests(SlotBase):
     def run_three(self, during=None):
         """Three subprocesses ask for cpu with capacity 2; returns their [t0, t1] spans.

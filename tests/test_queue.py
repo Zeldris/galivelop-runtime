@@ -730,6 +730,39 @@ class ErrorTextTests(unittest.TestCase):
         self.assertEqual(queue.error_text(error, "en"), "the queue q is corrupt")
 
 
+class ErrorPathTests(QueueBase):
+    """R15.2: odd stored values and a worker lock that cannot be opened. Invariants that already held."""
+
+    def test_an_error_without_a_text_code_is_shown_as_is(self):
+        """Invariant that already held: a hand-edited ``error`` never breaks the view."""
+        self.assertEqual(queue.error_text(["x"]), "['x']")
+        self.assertEqual(queue.error_text({"code": 5}), "{'code': 5}")
+
+    def test_params_that_clash_with_the_translator_show_the_code(self):
+        """Invariant that already held: a param named ``key`` or ``lang`` gives the code, not a TypeError."""
+        for name in ("key", "lang"):
+            with self.subTest(name=name):
+                self.assertEqual(queue.error_text({"code": "queue.orphaned", "params": {name: 1}}, "en"),
+                                 "queue.orphaned")
+
+    def test_a_worker_lock_that_cannot_be_opened_recovers_nothing(self):
+        """Invariant that already held: without knowing that no worker is alive, a running entry stays running."""
+        self.add()
+        self.q.claim()
+        paths.worker_lock_path(self.data).unlink()
+        paths.worker_lock_path(self.data).mkdir()  # a folder cannot be opened for writing
+        entry = self.q.get(1)
+        self.assertEqual((entry["state"], entry["orphanCount"]), ("running", 0))
+        self.assertIsNone(self.q.worker_alive())
+
+    def test_finish_takes_a_plain_string_as_a_code(self):
+        """Invariant that already held: the stored error has the shape of `make_error`, without params."""
+        self.add()
+        self.q.claim()
+        self.q.finish(1, "failed", error="engine.crashed")
+        self.assertEqual(self.raw()["entries"][0]["error"], {"code": "engine.crashed", "params": {}})
+
+
 class SourceTests(unittest.TestCase):
     def test_queue_imports_only_gvrun_and_stdlib(self):
         import ast
