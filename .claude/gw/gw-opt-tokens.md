@@ -82,6 +82,8 @@ las crea una vez; desde entonces son del proyecto.
 
 - 2026-12-22, R15.2 (cobertura, solo tests, local, sonnet, reparto en dos tandas): sesión 41 llamadas, contexto medio
   103 067, 4,23 M; 6 `gw-worker` (sonnet) y 2 `gw-reviewer` (opus) 101 llamadas, 6,28 M. Total 10,5 M, sin compactación.
+- 2026-12-23, R15.4 y P-rw3xen (hoja de marca y arreglo corto, local, opus): sesión 34 llamadas, contexto medio 124 306, 4,23 M,
+  1 compactación; `gw-reviewer` (opus) 7 llamadas, 0,55 M. Lo más arrastrado, leer otros repos desde la sesión principal.
 
 ## Costes conocidos que no se pueden quitar
 
