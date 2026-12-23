@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/r15-2-huecos` (desde `release/0.11`), PR a `release/0.11`. La tarea siguiente abre su propia rama desde `release/0.11`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | `0.11` «Pruebas» (R15). R15.1 y R15.2 hechas (2026-12-22): 99,12 % de líneas (`docs/records/coverage.md`), tests inestables arreglados, las dos tandas revisadas y fusionadas. R15.2 aún sin retro, marca ni PR. Presupuesto de compactaciones: 1. |
+| **Fase / tarea** | `0.11` «Pruebas» (R15). R15.1 y R15.2 hechas (2026-12-22): 99,12 % de líneas (`docs/records/coverage.md`), tests inestables arreglados, las dos tandas revisadas y fusionadas. Retro escrita (`docs/records/retro-2026-12-23-r15-2.md`), pendiente de la persona (Q-130 a Q-132); faltan marca y PR. Presupuesto de compactaciones: 1. |
 | **Último punto estable** | En `main`: 0.10 (PR #53). |
-| **Siguiente paso** | Cerrar R15.2: `gw-opt-tokens` y `retro` (presentarla a la persona; la fase 1 ya está: cada tanda revisada con `opus`), `reviewed.sh` y PR a `release/0.11`; con `Check` y `Coverage` en verde se fusiona. Después, la Petición P-rw3xen; R15.3 (barrido de leves) lo elige la persona. Al empezar cada sesión, `gvsd inbox`. |
+| **Siguiente paso** | Cerrar R15.2: respuesta de la persona a Q-130, Q-131 y Q-132, aplicarla y ponerla en el `**Estado:**` de la retro, `reviewed.sh` y PR a `release/0.11` (la fase 1 ya está: cada tanda revisada con `opus`); con `Check` y `Coverage` en verde se fusiona. Después, la Petición P-rw3xen; R15.3 (barrido de leves) lo elige la persona. Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (cierre de 0.10, 2026-12-22). |
 
 ## Autoría

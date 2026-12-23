@@ -1160,3 +1160,24 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: 2 plazas; la máquina tiene 8 hilos y con 1 los checks de todos los proyectos van en fila
 - Answer: a
 - Answered: 2026-12-23
+
+## Q-130
+- Refs: R15.2
+- Status: open
+- Asked: 2026-12-23
+- Question: Retro de R15.2, P1: R15.3 barre los cuatro leves de gvrun/hold.py (mensaje de gpu.lock, tests de avisos, clave duplicada, señal con la orden ya muerta). a) esos cuatro; b) otros, dime cuáles
+- Recommendation: a: son los cuatro leves de hold.py, el módulo con más
+
+## Q-131
+- Refs: R15.2
+- Status: open
+- Asked: 2026-12-23
+- Question: Retro de R15.2, P2: apuntar en .claude/gw/gw-opt-tokens.md la referencia medida y que instalar o avisar en varios repos se reparte a un Explore. a) sí; b) no
+- Recommendation: a: solo documentación, sin riesgo
+
+## Q-132
+- Refs: R15.2
+- Status: open
+- Asked: 2026-12-23
+- Question: Retro de R15.2, W1 y W2: enviar al flujo con gvsd el id de tarea desde el asunto del commit (metrics.py) y la elección de sesión con --since (measure.py). a) enviar los dos; b) no enviar
+- Recommendation: a: los dos fallos son del flujo y falsean las medidas
