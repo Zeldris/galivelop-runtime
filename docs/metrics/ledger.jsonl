@@ -1189,3 +1189,5 @@
 {"agent":"main","branch":"claude/marca-video","cacheRead":394042,"cacheWrite":1011,"date":"2026-12-23","input":8,"model":"claude-opus-5-6","output":398,"recorded":"2026-12-23T20:15:50Z","refs":[],"session":"43fb9e95"}
 {"agent":"gw-reviewer","branch":"claude/marca-video","cacheRead":0,"cacheWrite":22908,"date":"2026-12-23","input":2,"model":"claude-opus-5-6","output":628,"recorded":"2026-12-23T20:24:47Z","refs":[],"session":"43fb9e95"}
 {"agent":"main","branch":"claude/marca-video","cacheRead":1487467,"cacheWrite":30345,"date":"2026-12-23","input":22,"model":"claude-opus-5-6","output":11953,"recorded":"2026-12-23T20:24:47Z","refs":[],"session":"43fb9e95"}
+{"agent":"gw-reviewer","branch":"claude/marca-video","cacheRead":437562,"cacheWrite":89567,"date":"2026-12-23","input":12,"model":"claude-opus-5-6","output":10509,"recorded":"2026-12-23T20:28:07Z","refs":[],"session":"43fb9e95"}
+{"agent":"main","branch":"claude/marca-video","cacheRead":986115,"cacheWrite":83108,"date":"2026-12-23","input":24,"model":"claude-opus-5-6","output":8585,"recorded":"2026-12-23T20:28:07Z","refs":[],"session":"43fb9e95"}

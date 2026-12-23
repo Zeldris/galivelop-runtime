@@ -9,9 +9,9 @@
 | Campo | Valor |
 |---|---|
 | **Rama** | `claude/marca-video` (desde `release/0.11`), PR a `release/0.11`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | `0.11` «Pruebas» (R15). R15.1 y R15.2 fusionadas. Esta rama lleva las dos Peticiones: P-rw3xen (skill `gw-media-video` y `docs/marca.md`, motivo decidido en Q-133) y P-91a8zn (R15.4, `docs/tasks/R15.4.md`). Las dos, hechas; falta la revisión, la retro y el PR. Queda R15.3. Presupuesto de compactaciones: 1. |
+| **Fase / tarea** | `0.11` «Pruebas» (R15). R15.1 y R15.2 fusionadas. Esta rama lleva las dos Peticiones: P-rw3xen (skill `gw-media-video` y `docs/marca.md`, motivo decidido en Q-133) y P-91a8zn (R15.4, `docs/tasks/R15.4.md`). Las dos, hechas y revisadas (5 leves, arreglados); falta que la persona decida la retro (Q-135 a Q-138) y el PR. Queda R15.3. Presupuesto de compactaciones: 1. |
 | **Último punto estable** | En `main`: 0.10 (PR #53). |
-| **Siguiente paso** | Revisión contra `origin/release/0.11`, retro (la decide la persona), `reviewed.sh` y PR. Fusionado: `gvsd deliver P-rw3xen --commit <sha>`; en la Deck, `resources.json` con `{"schema": "grun.resources/0", "capacity": {"cpu": 2}}`; aviso corregido a los seis repos de la regla 6. P-91a8zn se entrega con la etiqueta `v0.11.0`, tras R15.3 (los cuatro leves de `gvrun/hold.py`, Q-130) y el cierre en `main`. Al empezar cada sesión, `gvsd inbox`. |
+| **Siguiente paso** | Respuesta de la persona a Q-135 a Q-138 (`docs/records/retro-2026-12-23-r15-4.md`, pendiente); aplicar lo aprobado, `reviewed.sh`, push, CI en verde y PR a `release/0.11`. Fusionado: `gvsd deliver P-rw3xen --commit <sha>`; en la Deck, `resources.json` con `{"schema": "grun.resources/0", "capacity": {"cpu": 2}}`; aviso corregido a los seis repos de la regla 6. P-91a8zn se entrega con la etiqueta `v0.11.0` (cuándo, Q-138); recomendado, tras R15.3 (los cuatro leves de `gvrun/hold.py`, Q-130) y el cierre en `main`. Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (cierre de 0.10, 2026-12-22). |
 
 ## Autoría

@@ -1205,3 +1205,31 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: gvig no genera con el archivo puesto; el cambio es pequeño y devuelve las 2 plazas de CPU
 - Answer: a
 - Answered: 2026-12-23
+
+## Q-135
+- Refs: R15.4
+- Status: open
+- Asked: 2026-12-23
+- Question: Retro de R15.4, P1: regla en REVIEW.md para no cambiar un formato compartido por varios proyectos sin leerlo con las copias vendorizadas que existan. a) aplicarla; b) no
+- Recommendation: a: habría evitado P-91a8zn y no cuesta nada
+
+## Q-136
+- Refs: R15.4
+- Status: open
+- Asked: 2026-12-23
+- Question: Retro de R15.4, P2: regla en AGENTS.md: tras tocar gvrun/, schemas/ o tests/, correr también tests.test_old_name y guardar la salida entera. a) aplicarla; b) no
+- Recommendation: a: evita repetir el push rechazado y el fallo sin nombre
+
+## Q-137
+- Refs: R15.4
+- Status: open
+- Asked: 2026-12-23
+- Question: Retro de R15.4, P3: apuntar la medida de gasto de esta rama en .claude/gw/gw-opt-tokens.md. a) aplicarla; b) no
+- Recommendation: a: solo documentación
+
+## Q-138
+- Refs: R15.4
+- Status: open
+- Asked: 2026-12-23
+- Question: Cuándo poner la etiqueta v0.11.0 que pide gvig para su 0.15.1. a) al cerrar la 0.11 en main, después de R15.3; b) antes: cerrar la 0.11 ya, sin R15.3, que pasaría a la 0.12
+- Recommendation: a: R15.3 es corta y la etiqueta sale de main ya comprobado; gvig tiene mientras tanto el archivo con el nombre antiguo, que ya le vale
