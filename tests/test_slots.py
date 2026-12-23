@@ -19,12 +19,15 @@ from gvrun.errors import GvrunError
 from tests import jsonschema_lite as js
 
 ROOT = Path(__file__).resolve().parent.parent
-HOLD_STAMPS = (  # invariant 15: records when it held a cpu slot
-    "import sys, time\n"
+HOLD_STAMPS = (  # invariant 15: holds a cpu slot, saying so in the folder of argv[1], until "go" is there
+    "import os, sys, time\n"
     "from gvrun import slots\n"
     "print('ready', flush=True)\n"
     "with slots.hold('cpu', poll_s=0.01, app='t'):\n"
-    "    t0 = time.monotonic(); time.sleep(float(sys.argv[1])); t1 = time.monotonic()\n"
+    "    t0 = time.monotonic()\n"
+    "    open(os.path.join(sys.argv[1], 'in-%d' % os.getpid()), 'w').close()\n"
+    "    while not os.path.exists(os.path.join(sys.argv[1], 'go')): time.sleep(0.01)\n"
+    "    t1 = time.monotonic()\n"
     "print(t0, t1, flush=True)\n")
 HOLD_LOOP = (  # invariant 16: takes gpu and cpu, in the call order given, many times
     "import sys, time\n"
@@ -671,20 +674,121 @@ class HolderRecordTests(SlotBase):
         self.assertEqual(self.changed(entry=5)["entry"], 5)
 
 
+class UnreadableSlotTests(SlotBase):
+    """R15.2: a slot file or a record that cannot be read, written or locked. Invariants that already held."""
+
+    @staticmethod
+    def on_slot(name, error, when=lambda: True):
+        """Patch ``os.<name>`` so that it raises `error` on the descriptors of cpu slots while `when` is true."""
+        real = getattr(os, name)
+
+        def fake(fd, *args):
+            if when() and "/slots/cpu/" in os.readlink("/proc/self/fd/%d" % fd):
+                raise OSError(error, os.strerror(error))
+            return real(fd, *args)
+
+        return mock.patch("os." + name, fake)
+
+    def test_a_slot_that_cannot_be_statted_is_unavailable_and_closed(self):
+        """Invariant that already held: ``slots.unavailable`` with the system's reason, no descriptor left open."""
+        before = len(os.listdir("/proc/self/fd"))
+        with self.on_slot("fstat", errno.EIO):
+            with self.assertRaises(GvrunError) as cm:
+                with slots.hold("cpu"):
+                    self.fail("took a slot it cannot stat")
+        self.assert_code(cm, "slots.unavailable")
+        self.assertEqual(cm.exception.params["reason"], os.strerror(errno.EIO))
+        self.assertEqual(cm.exception.params["path"], str(paths.slot_path("cpu", 0)))
+        self.assertEqual(len(os.listdir("/proc/self/fd")), before)
+        self.nothing_held()
+
+    def test_a_record_that_cannot_be_written_does_not_lose_the_slot(self):
+        """Invariant that already held (17): the record is informative; the slot is taken and released without it."""
+        with self.on_slot("ftruncate", errno.ENOSPC):
+            with slots.hold("cpu", app="a"):
+                self.assertEqual(slots.probe("cpu", 0), (True, {}))
+        self.nothing_held()
+
+    def test_a_record_that_cannot_be_cleared_still_releases_the_slot(self):
+        """Invariant that already held: a failed ftruncate on release leaves a stale record, never a held slot."""
+        leaving = []
+        with self.on_slot("ftruncate", errno.EIO, when=lambda: bool(leaving)):
+            with slots.hold("cpu", app="a"):
+                leaving.append(True)
+        self.assertEqual(json.loads(paths.slot_path("cpu", 0).read_bytes())["app"], "a")  # it did fail
+        self.assertIsNone(slots.holder("cpu", 0))
+        self.nothing_held()
+
+    def test_busy_cannot_tell_for_a_name_that_is_not_safe(self):
+        """Invariant that already held: unknown (None), and nothing is created."""
+        self.assertIsNone(slots.busy("../cpu", 0))
+        self.assertFalse(self.state.exists())
+
+    def test_busy_cannot_tell_for_a_slot_that_cannot_be_opened(self):
+        """Invariant that already held: a symlink (not followed) is unknown, not free."""
+        paths.slot_path("cpu", 0).parent.mkdir(parents=True)
+        os.symlink(str(self.tmp / "target"), str(paths.slot_path("cpu", 0)))
+        self.assertIsNone(slots.busy("cpu", 0))
+        self.assertIsNone(slots.holder("cpu", 0))
+
+    def test_busy_cannot_tell_when_flock_fails_otherwise(self):
+        """Invariant that already held: ENOLCK is neither free nor busy."""
+        paths.slot_path("cpu", 0).parent.mkdir(parents=True)
+        paths.slot_path("cpu", 0).touch()
+        failure = OSError(errno.ENOLCK, os.strerror(errno.ENOLCK))
+        with mock.patch("gvrun.slots.fcntl.flock", side_effect=failure):
+            self.assertIsNone(slots.busy("cpu", 0))
+            self.assertEqual(slots.probe("cpu", 0), (None, None))
+
+    def test_a_record_that_stopped_being_a_regular_file_reads_as_no_record(self):
+        """Invariant that already held: the slot changes to a FIFO between the probe and the read (`busy` faked);
+        the read neither hangs nor gives a record."""
+        paths.slot_path("cpu", 0).parent.mkdir(parents=True)
+        fifo = str(paths.slot_path("cpu", 0))
+        os.mkfifo(fifo)
+        # A valid record waits inside the FIFO: only the type check keeps it from being read.
+        writer = os.open(fifo, os.O_RDWR | os.O_NONBLOCK)
+        self.addCleanup(os.close, writer)
+        os.write(writer, json.dumps({"schema": "gvrun.slot/1", "app": "a", "pid": os.getpid(), "entry": "e1",
+                                     "resource": "cpu", "slot": 0, "since": "2026-01-01T00:00:00Z"}).encode())
+        before = len(os.listdir("/proc/self/fd"))
+        with mock.patch.object(slots, "busy", return_value=True):
+            self.assertEqual(slots.probe("cpu", 0), (True, {}))
+        self.assertEqual(len(os.listdir("/proc/self/fd")), before)
+
+    def test_gpu_has_no_second_slot(self):
+        """Invariant that already held: ``gpu`` index 1 is free and without a holder, even with gpu taken."""
+        with slots.hold("gpu"):
+            self.assertEqual(slots.probe("gpu", 1), (False, None))
+            self.assertIs(slots.busy("gpu", 1), False)
+
+
 class InvariantTests(SlotBase):
     def run_three(self, during=None):
-        """Three subprocesses ask for cpu with capacity 2; returns their [t0, t1] spans."""
+        """Three subprocesses ask for cpu with capacity 2; returns their [t0, t1] spans.
+
+        The holders do not leave until two of them are in (however late they start on a loaded machine), and a third
+        has had time to get in by mistake."""
         self.resources({"cpu": 2})
-        procs = [self.spawn(HOLD_STAMPS, "0.4") for _ in range(3)]
+        gate = self.tmp / "gate"
+        gate.mkdir()
+        procs = [self.spawn(HOLD_STAMPS, str(gate)) for _ in range(3)]
         for proc in procs:
             self.assertEqual(proc.stdout.readline().strip(), "ready")
+        deadline = time.monotonic() + 30
+        while len(list(gate.glob("in-*"))) < 2:
+            self.assertLess(time.monotonic(), deadline, "two holders were never in at once")
+            time.sleep(0.01)
         if during is not None:
             during()
+        time.sleep(0.4)
+        self.assertEqual(len(list(gate.glob("in-*"))), 2)  # never three
+        (gate / "go").touch()
         spans = []
         for proc in procs:
-            out, _ = proc.communicate(timeout=30)
-            self.assertEqual(proc.returncode, 0)
-            spans.append(tuple(float(x) for x in out.split()))
+            self.assertEqual(proc.wait(timeout=30), 0)
+            # Not communicate(timeout=...): it reads the descriptor and loses what readline() already buffered.
+            spans.append(tuple(float(x) for x in proc.stdout.read().split()))
         return spans
 
     def test_15_capacity_two_three_processes(self):

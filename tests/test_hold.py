@@ -717,6 +717,82 @@ class PlatformTests(InProcess):
         self.assertFalse(self.marker().exists())
 
 
+REAL_POPEN = subprocess.Popen  # before `orders_in_own_group` replaces it
+
+
+class ErrorPathTests(InProcess):
+    """R15.2: holders nobody can name and system calls that fail. Invariants that already held."""
+
+    def test_a_timeout_that_float_cannot_read_is_125_with_the_value(self):
+        """Invariant that already held: only digits and signs, yet not a number."""
+        for value in ("1.2.3", "e", "+-1"):
+            with self.subTest(value=value):
+                self.assertEqual(self.main("gpu", "--timeout", value, "--", *self.order()), hold.EXIT_GVRUN)
+                self.assertIn(hold.i18n.t("error.hold.bad_timeout", "en", value=value), self.err.getvalue())
+        self.assertFalse(self.marker().exists())
+
+    def test_a_holder_without_a_record_is_named_as_unknown(self):
+        """Invariant that already held: a gpu taken by a process that wrote nothing is not named "None"."""
+        self.holder()
+        self.assertEqual(self.main("gpu", "--timeout", "0.2", "--", *self.order()), hold.EXIT_TIMEOUT)
+        self.assertIn(hold.i18n.t("hold.holder_unknown", "en"), self.err.getvalue())
+        self.assertNotIn("None", self.err.getvalue())
+        self.assertFalse(self.marker().exists())
+
+    def test_a_signal_that_cannot_be_forwarded_keeps_the_code_of_the_order(self):
+        """Invariant that already held (18): `send_signal` failing does not turn into a failure of gvrun."""
+        self.catch(signal.SIGTERM)
+        started, go = self.marker("started"), self.marker("go")
+        me, done, tried = threading.get_ident(), threading.Event(), []
+
+        def send_signal(proc, sig):
+            tried.append(sig)
+            go.touch()
+            raise PermissionError(errno.EPERM, os.strerror(errno.EPERM))
+
+        def sender():
+            while not started.exists():
+                if done.wait(0.01):
+                    return
+            signal.pthread_kill(me, signal.SIGTERM)
+
+        thread = threading.Thread(target=sender)
+        order = ("import os, time; open(%r, 'w').close()\n"
+                 "end = time.monotonic() + 30\n"
+                 "while not os.path.exists(%r) and time.monotonic() < end: time.sleep(0.01)\n"
+                 "raise SystemExit(3)") % (str(started), str(go))
+        with mock.patch.object(REAL_POPEN, "send_signal", send_signal):
+            thread.start()
+            try:
+                code = self.main("gpu", "--", PY, "-c", order)
+            finally:
+                done.set()
+                thread.join(10)
+        self.assertEqual(code, 3, self.err.getvalue())
+        self.assertEqual(tried, [signal.SIGTERM])
+        self.assertIs(machine_lock.busy(), False)
+
+    def test_an_oserror_while_taking_is_125_with_the_lock_message(self):
+        """Invariant that already held. `slots.hold` turns a failed flock into ``slots.lock_failed``, so this last
+        net is only reached by an OSError it did not wrap: `slots.hold` is faked."""
+        failure = OSError(errno.ENOLCK, os.strerror(errno.ENOLCK))
+        with mock.patch.object(slots, "hold", side_effect=failure):
+            self.assertEqual(self.main("gpu", "--", *self.order()), hold.EXIT_GVRUN)
+        self.assertIn("cannot lock the machine lock", self.err.getvalue())
+        self.assertIn(os.strerror(errno.ENOLCK), self.err.getvalue())
+        self.assertFalse(self.marker().exists())
+
+    def test_an_oserror_once_taken_is_not_reported_as_a_lock_failure(self):
+        """Invariant that already held: after taking, an OSError goes up as is and gpu is released."""
+        with mock.patch.object(hold.ollama, "evict", side_effect=OSError(errno.EIO, "boom")):
+            with self.assertRaises(OSError) as cm:
+                self.main("gpu", "--evict-ollama", "--", *self.order())
+        self.assertEqual(cm.exception.errno, errno.EIO)
+        self.assertNotIn("cannot lock", self.err.getvalue())
+        self.assertFalse(self.marker().exists())
+        self.assertIs(machine_lock.busy(), False)
+
+
 class RegistryTests(HoldBase):  # R12.3: gvrun hold --app registers itself as `hold`, without a port
     SHOW = ("import json; from gvrun import registry; "
             "print(json.dumps([r['record'] for r in registry.records()]), flush=True)")
@@ -905,15 +981,15 @@ class ListInProcessTests(ResourcesMixin, InProcess):
         self.assertIs(machine_lock.busy(), False)
 
     def test_the_timeout_is_one_budget_for_all(self):
-        self.holds("gpu", release_after=0.8)
+        self.holds("gpu", release_after=1.5)
         self.holds("cpu")
         start = time.monotonic()
-        self.assertEqual(self.main("gpu,cpu", "--timeout", "1.2", "--", *self.order()), hold.EXIT_TIMEOUT)
+        self.assertEqual(self.main("gpu,cpu", "--timeout", "2", "--", *self.order()), hold.EXIT_TIMEOUT)
         elapsed = time.monotonic() - start
-        self.assertGreater(elapsed, 1.1)
-        self.assertLess(elapsed, 1.8)  # a budget per resource would wait 0.8 + 1.2 s
+        self.assertGreater(elapsed, 1.9)
+        self.assertLess(elapsed, 3.0)  # a budget per resource would wait 1.5 + 2 s; 1 s of slack for a loaded machine
         self.assertIn("waiting for gpu", self.err.getvalue())
-        self.assertIn("cpu still busy after 1.2 s", self.err.getvalue())
+        self.assertIn("cpu still busy after 2 s", self.err.getvalue())
         self.wait_for(lambda: machine_lock.busy() is False)
 
     def test_a_signal_while_waiting_for_the_second_releases_the_first(self):

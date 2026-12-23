@@ -142,7 +142,7 @@ tarea externa):
 | Id | Tarea | Estado |
 |---|---|---|
 | R15.1 | Medir cobertura con `coverage` y marcar lo que no se cubre | hecho (2026-12-22) |
-| R15.2 | Cubrir lo que falte y arreglar los tests inestables de `pending.md` | pendiente |
+| R15.2 | Cubrir lo que falte y arreglar los tests inestables de `pending.md` | hecho (2026-12-22) |
 | R15.3 | Barrido de leves de `pending.md` que elija la persona | pendiente |
 
 ## `0.12` «Front» (R16)
@@ -152,7 +152,7 @@ tarea externa):
 | R16.1 | Diseño del front y del instalador (ADR), con `galivelop-ade` como referencia | pendiente |
 | R16.2 | App de lectura: `status`, `doctor`, cuotas, cola y esperas | pendiente |
 | R16.3 | Controles: pausar, reanudar, cancelar y liberar cuotas | pendiente |
-| R16.4 | Instalador con Freya | pendiente |
+| R16.4 | Instalador con Freya. La app queda en `~/Desktop/galivelop-apps/`, como las demás de Galivelop (persona, 2026-12-23; regla en `README.md`) | pendiente |
 
 ## Bloqueos externos
 

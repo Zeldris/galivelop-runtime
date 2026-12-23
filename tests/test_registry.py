@@ -296,5 +296,30 @@ class RegistryNeverDecidesTests(RegistryBase):  # invariant 17
             self.assertLessEqual(before[1], after[0])
 
 
+class UnreadableProcessTests(unittest.TestCase):
+    """R15.2: what `pid_start` and `alive` answer when ``/proc`` or ``kill`` do not."""
+
+    def test_a_stat_that_cannot_be_read_or_parsed_is_no_start_time(self):
+        """Invariant that already held (not a fix): `pid_start` answers ``None``, never an exception."""
+        with mock.patch.object(registry, "open", create=True, side_effect=PermissionError("denied")) as opened:
+            self.assertIsNone(registry.pid_start(os.getpid()))
+        opened.assert_called_once_with("/proc/%d/stat" % os.getpid(), "rb")
+        for name, raw in (("no parenthesis", b"1 x S"), ("too few fields", b"1 (x) S 2"),
+                          ("not a number", b"1 (x) " + b"z " * 30)):
+            with self.subTest(name):
+                with mock.patch.object(registry, "open", mock.mock_open(read_data=raw), create=True):
+                    self.assertIsNone(registry.pid_start(1))
+                    self.assertTrue(registry.alive(os.getpid(), 5))  # no start to compare: kill decides
+
+    def test_a_process_of_another_user_exists_and_its_start_still_counts(self):
+        """Invariant that already held (not a fix): ``PermissionError`` from ``kill`` means the pid exists."""
+        with mock.patch.object(registry.os, "kill", side_effect=PermissionError("not yours")) as kill:
+            with mock.patch.object(registry, "pid_start", return_value=100):
+                self.assertTrue(registry.alive(4242, None))
+                self.assertTrue(registry.alive(4242, 100))
+                self.assertFalse(registry.alive(4242, 101))
+        self.assertEqual(kill.call_args_list, [mock.call(4242, 0)] * 3)
+
+
 if __name__ == "__main__":
     unittest.main()

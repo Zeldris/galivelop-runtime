@@ -34,6 +34,8 @@ las crea una vez; desde entonces son del proyecto.
   hecho va en la ficha y en «Hecho» (van en el gancho de inicio y se pagan en cada llamada; retro de R13.1, P1).
 - El PR anterior se mira con `gh pr view <n> --json state`; la ficha de una tarea fusionada no se lee (retro de R13.3, P2:
   3,7 k que arrastraron 44 k).
+- Instalar o avisar en varios repos: un `Explore` los lee y devuelve el resumen; la sesión principal solo decide y envía
+  (2026-12-23: seis repos leídos desde la sesión, de 48 k a 151 k en 22 llamadas, 789 k arrastrados).
 
 <!-- Lo que se ha visto que cuesta mucho en este proyecto (archivos grandes leídos enteros, salidas largas...). -->
 
@@ -77,6 +79,9 @@ las crea una vez; desde entonces son del proyecto.
 - 2026-12-05, R12.3 (registro y `grun status`, local, Opus, implementación en `gw-worker`): sesión 75 llamadas,
   contexto medio 108 856 (suelo 46 k, techo 156 k), 8,16 M; workers tramo A (opus) 1,39 M y B (sonnet) 1,16 M;
   revisores 0,61 M. Total 11,3 M (−23 % frente a R12.2). Lecturas de orientación al empezar: ~520 k arrastrados.
+
+- 2026-12-22, R15.2 (cobertura, solo tests, local, sonnet, reparto en dos tandas): sesión 41 llamadas, contexto medio
+  103 067, 4,23 M; 6 `gw-worker` (sonnet) y 2 `gw-reviewer` (opus) 101 llamadas, 6,28 M. Total 10,5 M, sin compactación.
 
 ## Costes conocidos que no se pueden quitar
 

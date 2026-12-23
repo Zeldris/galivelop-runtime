@@ -3,7 +3,9 @@ one of the machine is never run (tests/isolate.py)."""
 import io
 import json
 import os
+import shlex
 import signal
+import subprocess
 import sys
 import tempfile
 import time
@@ -223,6 +225,33 @@ class DoctorHardwareTests(GmodBase):
         text = self.run_main("--lang", "en")[1]
         self.assertIn("gpu: a\\x1b\\ud800", text)
         self.assertIn("cpu: unknown", text)
+
+
+class ClosedOutputTests(GmodBase):
+    def test_a_gmod_that_closes_its_output_and_does_not_end_is_a_timeout_and_is_killed(self):
+        """R15.2, invariant that already held (not a fix): after the end of the output, the wait for the status has
+        the same deadline. A shell and no child, so nothing else keeps the pipe open."""
+        pidfile = self.tmp / "pid"
+        path = self.bin / "gmod"
+        path.write_text("#!/bin/sh\necho $$ > %s\nexec >&-\nexec /bin/sleep 60\n" % shlex.quote(str(pidfile)),
+                        encoding="utf-8")
+        path.chmod(0o700)
+        expired = []
+        real = subprocess.Popen.wait
+
+        def wait(proc, timeout=None):
+            try:
+                return real(proc, timeout)
+            except subprocess.TimeoutExpired:
+                expired.append(proc.pid)
+                raise
+
+        with mock.patch.object(gmod, "TIMEOUT_S", 3.0), mock.patch.object(subprocess.Popen, "wait", wait):
+            self.unusable("timeout", seconds=3.0)
+        pid = int(pidfile.read_text())
+        self.assertEqual(expired, [pid])  # the deadline was met in the wait, not while reading
+        with self.assertRaises(ProcessLookupError):  # killed and reaped
+            os.kill(pid, 0)
 
 
 if __name__ == "__main__":

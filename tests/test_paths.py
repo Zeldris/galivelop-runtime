@@ -199,5 +199,19 @@ class RelativeExplicitTests(unittest.TestCase):
             self.assertEqual(paths.machine_lock_path(), Path("/xdg/galivelop/gpu.lock"))
 
 
+class UnresolvableTests(unittest.TestCase):
+    """R15.2: a path the system cannot resolve."""
+
+    def test_a_resolution_that_fails_is_path_unresolvable(self):
+        """Invariant that already held (not a fix). ``resolve`` is replaced: whether a real loop raises depends on
+        the Python version."""
+        for error in (OSError(40, "Too many levels of symbolic links"), RuntimeError("Symlink loop")):
+            with self.subTest(error=type(error).__name__):
+                with mock.patch.object(Path, "resolve", side_effect=error):
+                    with self.assertRaises(PathError) as cm:
+                        paths.inside("/nowhere", "a/x")
+                self.assertEqual((cm.exception.code, cm.exception.params), ("path.unresolvable", {"path": "a/x"}))
+
+
 if __name__ == "__main__":
     unittest.main()

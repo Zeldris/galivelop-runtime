@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/r15-1-cobertura` (desde `release/0.11`), PR a `release/0.11`. La tarea siguiente abre su propia rama desde `release/0.11`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | `0.11` «Pruebas» (R15). R15.1 hecha (2026-12-22): 96 % de cobertura, informe en `docs/records/coverage.md`. Presupuesto de compactaciones: 0. |
+| **Rama** | `claude/r15-2-huecos` (desde `release/0.11`), PR a `release/0.11`. La tarea siguiente abre su propia rama desde `release/0.11`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
+| **Fase / tarea** | `0.11` «Pruebas» (R15). R15.1 y R15.2 hechas: 99,12 % de líneas (`docs/records/coverage.md`), retro aprobada el 2026-12-23. Queda R15.3. Presupuesto de compactaciones: 1. |
 | **Último punto estable** | En `main`: 0.10 (PR #53). |
-| **Siguiente paso** | R15.2 en rama propia desde `release/0.11`: cubrir lo de la tabla de `docs/records/coverage.md`, arreglar los tests inestables de `pending.md` (`test_slots`, causa ya apuntada), `tests/coverage.sh` (salida entera a un archivo, falla por debajo del 90 % de líneas; retro de R15.1, P1) y ese mínimo en el CI. Después, la Petición P-rw3xen. Al empezar cada sesión, `gvsd inbox`. |
+| **Siguiente paso** | Si el PR de R15.2 a `release/0.11` sigue abierto, fusionarlo con `Check` y `Coverage` en verde. Después, en rama nueva desde `release/0.11`, la Petición P-rw3xen; luego R15.3: los cuatro leves de `gvrun/hold.py` de la retro de R15.2 (Q-130). Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (cierre de 0.10, 2026-12-22). |
 
 ## Autoría
@@ -51,9 +51,17 @@ Enviadas el 2026-12-08 desde este repo (las cuatro últimas filas, en una segund
 | P-qga42k | gw | `review-scope.py` con la rama de versión como base en los PR a `release/<v>` | retro de la segunda revisión (R3) |
 | P-wcs70s | gw | `gw-reviewer`: revisar sin anidar otro revisor | retro de R13.3 (W1) |
 | P-rpq8y9 | gw | `gw-orchestrate-dealer`: tratar el worktree de un worker sin `cd` (2026-12-21) | retro de R13.7 (W1) |
+| P-4r4m0h | gw | `metrics.py`: id de la tarea desde el asunto si no hay `Refs:` (2026-12-23) | retro de R15.2 (W1) |
+| P-r4r9wf | gw | `measure.py --since`: elige mal la sesión tras un `/clear` (2026-12-23) | retro de R15.2 (W2) |
+| A-v5bynj, A-04ck1j, A-e1w94y, A-d92qvf, A-56q3cg, A-gvbtc5 | world-maker-fantasy, image, voice, music y video-generator, social (Avisos) | `gvrun` instalado en la Deck (2026-12-23): cómo pedir turno de GPU y CPU, `checkWrapper` con salida sin `gvrun`, no anidar | R12, R13.6 |
 
 Sin Repo: `Desarrollos/scripts/abrir-opencode.sh` sigue con `OLLAMA_KEEP_ALIVE=-1` y arranca su propio Ollama
 (D-24, Q-41). Lo cambia la persona.
+
+**`gvrun` en la Deck:** instalado el 2026-12-23 en `~/.local/bin/gvrun`; ejecuta esta copia del repo, así que la rama que haya
+aquí es la que usan todos los proyectos: no dejar `gvrun/` a medias. `~/.local/bin/grun` (antiguo) está roto.
+Desde el 2026-12-23 hay 2 plazas de `cpu` (`~/.local/state/galivelop/resources.json`, Q-129, confirmado por la persona).
+Queda ver que los seis repos avisados lo aplican (`gvsd list`) y, en WMF, QA-553 (P-m02eeb).
 
 ## Peticiones aceptadas (gvsd)
 
@@ -64,11 +72,11 @@ Sin Repo: `Desarrollos/scripts/abrir-opencode.sh` sigue con `OLLAMA_KEEP_ALIVE=-
 
 ## Hecho (5 últimas)
 
-1. 2026-12-21 — R14.2: avisos del renombrado `gvrun` a 13 repos y respuesta en 7 Peticiones.
-2. 2026-12-21 — R13.8: `gvrun doctor` lee `gmod.machine/0` con `gmod detect --json` (P-6vq9c6); los límites siguen en el `ProfileLoader`.
-3. 2026-12-21 — R13.7: barrido de leves de `gvrun quota` (esquemas que rechazan lo que `gvrun` rechaza, `now` fijo con `wait>0`, un objeto JSON también ante excepción o Ctrl-C).
-4. 2026-12-21 — R13.6: `python3 -m gvrun install` escribe la orden `gvrun`; regla de AppImage en el README.
-5. 2026-12-21 — R13.3: barrido de leves de `gvrun hold` (señales en las ventanas de antes y después de la orden; tres tests que pasaban sin su arreglo).
+1. 2026-12-22 — R15.2: cobertura de líneas del 99,12 %, mínimo del 90 % en el CI (`tests/coverage.sh`) y tests inestables arreglados.
+2. 2026-12-21 — R14.2: avisos del renombrado `gvrun` a 13 repos y respuesta en 7 Peticiones.
+3. 2026-12-21 — R13.8: `gvrun doctor` lee `gmod.machine/0` con `gmod detect --json` (P-6vq9c6); los límites siguen en el `ProfileLoader`.
+4. 2026-12-21 — R13.7: barrido de leves de `gvrun quota` (esquemas que rechazan lo que `gvrun` rechaza, `now` fijo con `wait>0`, un objeto JSON también ante excepción o Ctrl-C).
+5. 2026-12-21 — R13.6: `python3 -m gvrun install` escribe la orden `gvrun`; regla de AppImage en el README.
 
 ## Pendiente
 

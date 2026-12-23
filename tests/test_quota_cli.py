@@ -155,6 +155,57 @@ class UnexpectedEndTests(QuotaBase):
             die.assert_called_once_with(signal.SIGINT)
 
 
+class ErrorPathTests(QuotaBase):
+    """R15.2: error paths of `quota_cli.py`. All are invariants that already held (no fix)."""
+
+    def setUp(self):
+        super().setUp()
+        self.quotas({"a": [lim(top=1, window=60)]})
+
+    def test_a_wait_made_of_the_allowed_characters_that_is_no_number_is_usage(self):
+        """Invariant that already held."""
+        for text in ("1.2.3", "e", "+."):
+            code, report, _ = as_json("take", "a", "--wait", text, "--lang", "en")
+            self.assertEqual((code, report["error"]["code"]), (125, "quota.usage"), text)
+            self.assertIn("--wait", report["error"]["message"])
+            self.assertIn(text, report["error"]["message"])
+        self.assertFalse((self.state / "quota").exists())
+
+    def test_the_first_signal_cancels_the_wait_with_128_plus_its_number(self):
+        """Invariant that already held. In this process (the real one dies by the signal and saves no coverage):
+        the signals arrive during the sleep and `hold._die_by` is replaced."""
+        quota.take("a")
+        # Our own handlers while the test runs: a regression fails here instead of killing the whole run.
+        for sig in quota_cli.CANCEL_SIGNALS:
+            self.addCleanup(signal.signal, sig, signal.signal(sig, lambda signo, frame: None))
+        before = {s: signal.getsignal(s) for s in quota_cli.CANCEL_SIGNALS}
+
+        def sleep(seconds):
+            signal.raise_signal(signal.SIGHUP)
+            signal.raise_signal(signal.SIGINT)  # only the first one counts
+
+        with mock.patch("gvrun.quota.time.sleep", sleep), mock.patch("gvrun.quota_cli.hold._die_by") as die:
+            code, report, err = as_json("take", "a", "--wait", "120", "--lang", "en")
+        self.assertEqual((code, err), (128 + signal.SIGHUP, ""))
+        self.assertEqual((report["granted"], report["error"]["code"], report["error"]["params"]["signal"]),
+                         (False, "quota.cancelled", "SIGHUP"))
+        self.assertEqual((report["retry_after"], report["reason"]), (None, None))
+        die.assert_called_once_with(signal.SIGHUP)
+        self.assertEqual({s: signal.getsignal(s) for s in quota_cli.CANCEL_SIGNALS}, before)
+        self.assertEqual(list(registry.waiting_dir().glob("*.json")), [])
+
+    def test_status_as_text_and_json_shows_the_warning_of_a_corrupt_state(self):
+        """Invariant that already held."""
+        paths.quota_dir().mkdir(parents=True)
+        paths.quota_state_path("a").write_text("{", encoding="utf-8")
+        code, report, _ = as_json("status")
+        self.assertEqual((code, [w["code"] for w in report["warnings"]]), (0, ["status.quota_state_reset"]))
+        code, out, _ = run("status", "--lang", "en")
+        self.assertEqual(code, 0)
+        warning = i18n.t("status.quota_state_reset", "en", name="a", path=str(paths.quota_state_path("a")))
+        self.assertIn(i18n.t("status.warnings", "en") + "\n- " + warning, out)
+
+
 class TextNumberTests(QuotaBase):
     """The texts take their numbers from the constants."""
 
