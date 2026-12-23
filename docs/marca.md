@@ -40,7 +40,13 @@ Sin cambios: los de la hoja madre.
 
 ## Motivo
 
-**Pendiente de la persona** (Q-133). Hasta que se decida, no se hace ningún vídeo.
+**La fila de boyas y la que está en marcha** (decisión de la persona, 2026-12-23, Q-133): tres o más boyas iguales, unidas
+por un cabo, esperan en fila; la de delante se pone ámbar, sale cuando acaba y la fila avanza un puesto. Es la portada en
+movimiento y lo que se mueve en los vídeos del proyecto.
+
+- Representa la cola y las plazas: cada boya es un trabajo, y el ámbar va solo en la que está en marcha.
+- Si lleva una cifra (cuántas esperan, cuánto tardó cada una), es real.
+- No puede sugerir más boyas en marcha que plazas haya, ni que una se cuele o eche a otra: `gvrun` espera, no expulsa a nadie.
 
 ## Arte
 
