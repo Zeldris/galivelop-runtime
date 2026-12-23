@@ -4,7 +4,7 @@
   `schemas/gvrun.resources.0.json`, `paths.resources_path`) adds resources or changes capacities (an integer from 1
   to `MAX_CAPACITY`; ``gpu`` only 1). The person writes it, `gvrun` never does. It is read without blocking, only if
   it is a regular file of at most `MAX_RESOURCES_BYTES`; anything invalid in it is ``machine.bad_resources`` and
-  nothing is taken. Unknown fields are ignored.
+  nothing is taken. Unknown fields are ignored. The format's old name, ``grun.resources/0``, is read the same.
 - **Slots:** ``gpu`` is ``gpu.lock``, taken with `machine_lock.hold` unchanged (its holder stays ``gvrun.lock/1``,
   invariant 6). Any other resource has ``<state>/slots/<resource>/<i>.lock``, ``i`` from 0 to N-1, never deleted nor
   replaced (invariant 5). Taking one tries every slot with ``LOCK_EX | LOCK_NB``; when none is free the process
@@ -39,6 +39,8 @@ POLL_S = machine_lock.POLL_S
 WaitCancelled = machine_lock.WaitCancelled
 SLOT_SCHEMA = "gvrun.slot/1"
 RESOURCES_SCHEMA = "gvrun.resources/0"
+# The second is the old name of the same format: the copies vendored before the rename read only that one (P-91a8zn).
+RESOURCES_SCHEMAS = (RESOURCES_SCHEMA, "grun.resources/0")
 DEFAULTS = {"gpu": 1, "cpu": 1}
 BUILTIN = ("gpu", "cpu")  # the head of the fixed order; the rest go alphabetically after them
 MAX_CAPACITY = 64
@@ -75,8 +77,8 @@ def _field(name) -> str:
 
 def capacities() -> dict:
     """``{resource: capacity}``: the defaults with ``resources.json`` on top. No file means the defaults; anything
-    else that is not a valid ``gvrun.resources/0`` raises ``machine.bad_resources`` (``path``, ``field``). Creates
-    nothing."""
+    else that is not a valid ``gvrun.resources/0`` (or ``grun.resources/0``, its old name) raises
+    ``machine.bad_resources`` (``path``, ``field``). Creates nothing."""
     path = paths.resources_path()
     fd = None
     try:
@@ -102,7 +104,7 @@ def capacities() -> dict:
         raise _bad("json")
     if not isinstance(data, dict):
         raise _bad("json")
-    if data.get("schema") != RESOURCES_SCHEMA:
+    if data.get("schema") not in RESOURCES_SCHEMAS:
         raise _bad("schema")
     given = data.get("capacity")
     if not isinstance(given, dict):

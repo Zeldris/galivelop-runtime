@@ -1,7 +1,7 @@
 # galivelop-runtime
 
 Núcleo común de ejecución local para los generadores de Galivelop (`gvrun`): cola, worker, candado de máquina
-compartido y turno de Ollama. Estado: `0.1.0` publicada (el paquete `gvrun`); en `main`, hasta `0.4` y el protocolo `gvrun.lock/1`; en esta rama, también `gvrun.run/1`; ver el [roadmap](docs/roadmap.md). Ver el [DDD](docs/design/ddd.md) y la [bitácora](docs/handoff.md).
+compartido y turno de Ollama. Última versión etiquetada: `v0.3.0` (aún con el nombre `grun`); en `main`, hasta la `0.10`; ver el [roadmap](docs/roadmap.md). Ver el [DDD](docs/design/ddd.md) y la [bitácora](docs/handoff.md).
 
 `gvrun doctor` enseña además el hardware que describe `gmod detect --json` (galivelop-models, contrato `gmod.machine/0`,
 provisional (2026-12-21, `catalog/README.md` de galivelop-models)), si hay un `gmod` en el `PATH`. Sin él lo dice y sigue; si `gmod` falla o responde otra cosa, es un aviso.

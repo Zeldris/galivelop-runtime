@@ -80,6 +80,9 @@ creada.
 - El código, los scripts o las reglas traídos de otro repositorio se comprueban contra **este** repo, no contra el
   original: formatos, rutas, extensiones de archivo, patrones de nombres, constantes, claves de configuración e
   identificadores de tarea. (criterio)
+- Un formato que leen varios proyectos en la misma máquina (`resources.json`, plazas, registro) cambia de nombre o de forma
+  solo tras leerlo con las copias vendorizadas de `gvrun`/`grun` que haya en `Desarrollos`; el aviso que diga que siguen
+  valiendo cita esa prueba (retro de R15.4, P1). (criterio)
 - Lo que viene de un proyecto que sube de otra forma (directo a la rama protegida, o por pull request) se adapta a
   cómo sube este a `main`. (criterio)
 - Una tabla o un ejemplo de una guía que lee un script lo lee ese script en un test. (criterio)

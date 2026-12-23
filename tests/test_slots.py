@@ -172,6 +172,17 @@ class CapacityTests(SlotBase):
     def test_wrong_schema(self):
         self.bad("schema", raw=json.dumps({"schema": "gvrun.resources/1", "capacity": {"cpu": 2}}))
 
+    def test_old_name_of_the_format(self):
+        """P-91a8zn: the copies vendored before the rename only read this one; one file has to serve everybody."""
+        self.resources(raw=json.dumps({"schema": "grun.resources/0", "capacity": {"cpu": 2}}))
+        self.assertEqual(slots.capacities(), {"gpu": 1, "cpu": 2})
+
+    def test_old_name_of_another_version(self):
+        self.bad("schema", raw=json.dumps({"schema": slots.RESOURCES_SCHEMAS[1][:-1] + "1", "capacity": {"cpu": 2}}))
+
+    def test_schema_of_another_type(self):
+        self.bad("schema", raw=json.dumps({"schema": ["gvrun.resources/0"], "capacity": {"cpu": 2}}))
+
     def test_missing_schema(self):
         self.bad("schema", raw=json.dumps({"capacity": {"cpu": 2}}))
 
@@ -504,7 +515,7 @@ class ProtocolTests(SlotBase):
     def test_resources_schema_says_what_the_code_does(self):
         schema = json.loads((ROOT / "schemas" / "gvrun.resources.0.json").read_text(encoding="utf-8"))
         capacity = schema["properties"]["capacity"]
-        self.assertEqual(schema["properties"]["schema"]["const"], slots.RESOURCES_SCHEMA)
+        self.assertEqual(schema["properties"]["schema"]["enum"], list(slots.RESOURCES_SCHEMAS))
         self.assertEqual(capacity["additionalProperties"]["maximum"], slots.MAX_CAPACITY)
         self.assertEqual(capacity["properties"]["gpu"]["const"], 1)
         self.assertEqual(capacity["propertyNames"]["pattern"], "^%s$" % registry.NAME_RE.pattern)

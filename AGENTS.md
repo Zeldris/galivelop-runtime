@@ -149,4 +149,5 @@ planea, decide y revisa. Esta línea es la autorización que piden las instrucci
 <!-- Las rellena el proyecto: stack, arranque, lo que nunca se hace, reglas del dominio, dónde está cada cosa. Breve. -->
 
 - Instalar: —.
-- _(por rellenar)_
+- Tras tocar `gvrun/`, `schemas/` o `tests/`: los tests del módulo **más `tests.test_old_name`** (recorre todo el repo), con la
+  salida entera a un archivo y en pantalla solo el resumen (retro de R15.4, P2).

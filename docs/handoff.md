@@ -8,10 +8,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Rama** | `claude/r15-2-huecos` (desde `release/0.11`), PR a `release/0.11`. La tarea siguiente abre su propia rama desde `release/0.11`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
-| **Fase / tarea** | `0.11` «Pruebas» (R15). R15.1 y R15.2 hechas: 99,12 % de líneas (`docs/records/coverage.md`), retro aprobada el 2026-12-23. Queda R15.3. Presupuesto de compactaciones: 1. |
+| **Rama** | `claude/marca-video` (desde `release/0.11`), PR a `release/0.11`. Formato: trabajo → PR → `release/<versión>` → `main` (AGENTS.md). |
+| **Fase / tarea** | `0.11` «Pruebas» (R15). R15.1 y R15.2 fusionadas. Esta rama lleva las dos Peticiones: P-rw3xen (skill `gw-media-video` y `docs/marca.md`, motivo decidido en Q-133) y P-91a8zn (R15.4, `docs/tasks/R15.4.md`). Las dos, hechas y revisadas (5 leves, arreglados); retro aprobada y aplicada (Q-135 a Q-138); falta el PR. Queda R15.3. Presupuesto de compactaciones: 1. |
 | **Último punto estable** | En `main`: 0.10 (PR #53). |
-| **Siguiente paso** | Si el PR de R15.2 a `release/0.11` sigue abierto, fusionarlo con `Check` y `Coverage` en verde. Después, en rama nueva desde `release/0.11`, la Petición P-rw3xen; luego R15.3: los cuatro leves de `gvrun/hold.py` de la retro de R15.2 (Q-130). Al empezar cada sesión, `gvsd inbox`. |
+| **Siguiente paso** | PR de `claude/marca-video` a `release/0.11`, fusionado con el CI en verde. Fusionado: `gvsd deliver P-rw3xen --commit <sha>`; en la Deck, `resources.json` con `{"schema": "grun.resources/0", "capacity": {"cpu": 2}}`; aviso corregido a los seis repos de la regla 6. P-91a8zn se entrega con la etiqueta `v0.11.0` (Q-138), tras R15.3 (los cuatro leves de `gvrun/hold.py`, Q-130) y el cierre en `main`. Al empezar cada sesión, `gvsd inbox`. |
 | **Check** | `python3 -m unittest discover -s tests`, `python3 .claude/gw/scripts/tests-after-main.py`, `python3 .claude/gw/scripts/ci-local.py --validate`: verde (cierre de 0.10, 2026-12-22). |
 
 ## Autoría
@@ -60,15 +60,22 @@ Sin Repo: `Desarrollos/scripts/abrir-opencode.sh` sigue con `OLLAMA_KEEP_ALIVE=-
 
 **`gvrun` en la Deck:** instalado el 2026-12-23 en `~/.local/bin/gvrun`; ejecuta esta copia del repo, así que la rama que haya
 aquí es la que usan todos los proyectos: no dejar `gvrun/` a medias. `~/.local/bin/grun` (antiguo) está roto.
-Desde el 2026-12-23 hay 2 plazas de `cpu` (`~/.local/state/galivelop/resources.json`, Q-129, confirmado por la persona).
+Las 2 plazas de `cpu` (Q-129) están **apartadas** desde el 2026-12-23: `resources.json` se llama `resources.json.apartado` y hay 1 plaza,
+porque las copias viejas de `grun` (gvig) no aceptan `gvrun.resources/0`. Ese archivo no se
+restaura tal cual (lleva el nombre nuevo y volvería a parar a gvig y gvoice): con R15.4 fusionada, se crea `resources.json` con
+`{"schema": "grun.resources/0", "capacity": {"cpu": 2}}`. Desde entonces, **aquí no se cambia a una rama sin R15.4** (`main` hasta cerrar
+la 0.11): su `gvrun` rechazaría el archivo en todos los proyectos.
 Queda ver que los seis repos avisados lo aplican (`gvsd list`) y, en WMF, QA-553 (P-m02eeb).
 
 ## Peticiones aceptadas (gvsd)
 
-- **P-rw3xen** (`galivelop-social-manage`, aceptada el 2026-12-22, Q-128; va tras R15.2): copiar entera
+- **P-rw3xen** (`galivelop-social-manage`, aceptada el 2026-12-22, Q-128): copiar entera
   `.claude/skills/gw-media-video/` del commit `6d6d8e1` de ese repo y escribir `docs/marca.md` (una página; lo no
   decidido se pregunta). Sin hacer vídeo. Se entrega con `gvsd deliver P-rw3xen --commit <sha>`; el detalle,
   `gvsd show P-rw3xen`.
+
+- **P-91a8zn** (`galivelop-image-generator`, aceptada el 2026-12-23, Q-134): es R15.4. `gvrun` lee también
+  `grun.resources/0`; se entrega con la etiqueta `v0.11.0`. `galivelop-voice-generator` lleva también copia antigua.
 
 ## Hecho (5 últimas)
 

@@ -349,7 +349,7 @@ Lo que entra con la [ADR 0001](../adr/0001-coordinar-toda-la-maquina.md). Parte 
   - `cpu` y los que añada la persona: N plazas, `<state>/slots/<recurso>/<i>.lock`, con `i` de 0 a N-1;
   - cuotas: `<state>/quota/<nombre>.lock` (el `flock`, nunca se borra) y `<state>/quota/<nombre>.json` (`gvrun.quota/1`,
     reemplazo atómico bajo el candado); límites de la persona en `<state>/quotas.json` (`gvrun.quotas/0`) (D-25).
-- **Capacidad:** `<state>/resources.json` (`gvrun.resources/0`). De serie: `gpu` 1, `cpu` 1.
+- **Capacidad:** `<state>/resources.json` (`gvrun.resources/0`; también lee `grun.resources/0`, su nombre antiguo). De serie: `gpu` 1, `cpu` 1.
 - **Tomar una plaza:** se prueba cada plaza con `LOCK_NB`; si ninguna está libre, el proceso se apunta como espera y
   sondea con la espera cancelable de `machine_lock`. Al tomarla, borra su espera y escribe el titular (el contenido
   de `gvrun.lock/1` más `resource` y `slot`: `gvrun.slot/1`).

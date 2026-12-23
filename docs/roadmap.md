@@ -8,7 +8,7 @@ Una fila nueva usa solo los estados `pendiente` y `en curso`; se cierra con `roa
 
 Mientras la versión sea `0.x`, cada versión menor puede romper la interfaz de Python; los esquemas `gvrun.*/N` con
 N ≥ 1 no cambian nunca (invariante 14). Cada versión se cierra con su check en verde, las tres fases antes de `main` y
-una etiqueta `vX.Y.0`.
+una etiqueta `vX.Y.0`, con `__version__` (`gvrun/__init__.py`) en ese mismo número.
 
 | Versión | Hito | Qué trae | Se da por cerrada cuando |
 |---|---|---|---|
@@ -21,7 +21,7 @@ una etiqueta `vX.Y.0`.
 | `0.5` | R6 | `gvrun.run/1` publicado para GVE (D-13); `gvrun.trace/0` descartado (D-16); el turno de GVE (D-3) espera a que GVE llame a Ollama | GVE lo consume |
 | `0.6` | R12 | Máquina ([ADR 0001](adr/0001-coordinar-toda-la-maquina.md), DDD §9): `gvrun hold`, registro y `gvrun status`, plazas `gvrun.slot/1` con `cpu`, política de Ollama | gimg, gdev, WMF y GVE pasan por `gpu`, y una prueba en la Deck con los cuatro a la vez sin coincidir (persona) |
 | `0.7` | R13 | Cuotas de APIs: `gvrun.quota/1` y `gvrun quota` (D-25) | El cambio de proveedor de WMF lo consume |
-| `0.10` | R14 | Renombrado `grun` → `gvrun` (persona, 2026-12-21): paquete, orden, variables `GVRUN_*`, ids de protocolo `gvrun.*`, esquemas, textos y documentación, sin alias (nadie lo usa aún); aviso por gvsd a los repos que lo consumen | Check en verde y avisos enviados |
+| `0.10` | R14 | Renombrado `grun` → `gvrun` (persona, 2026-12-21): paquete, orden, variables `GVRUN_*`, ids de protocolo `gvrun.*`, esquemas, textos y documentación, sin alias (salvo `grun.resources/0`, añadido en R15.4); aviso por gvsd a los repos que lo consumen | Check en verde y avisos enviados |
 | `0.11` | R15 | Ronda de pruebas: cobertura de líneas y ramas con `coverage` (solo desarrollo), tests inestables de `pending.md` y barrido de leves; mínimo del 90 % de líneas en el CI | Cobertura medida y por encima del mínimo; lo de la Deck apuntado como pendiente de la persona |
 | `0.12` | R16 | Aplicación de front con Freya (estructura de `galivelop-ade`) e instalador, para ver y controlar lo que ofrece `gvrun`: `status`, `doctor`, cuotas, cola y esperas; pausar, reanudar, cancelar y liberar cuotas. Editar la configuración queda fuera | Se instala y se prueba en la Deck (persona) |
 | `1.0` | — | Interfaz de Python estable: la primera versión tras `0.5` en la que no ha hecho falta romperla | `0.10`-`0.12` cerradas; sale de la beta (persona, 2026-12-21) |
@@ -143,6 +143,7 @@ tarea externa):
 |---|---|---|
 | R15.1 | Medir cobertura con `coverage` y marcar lo que no se cubre | hecho (2026-12-22) |
 | R15.2 | Cubrir lo que falte y arreglar los tests inestables de `pending.md` | hecho (2026-12-22) |
+| R15.4 | **`resources.json` con el nombre antiguo** (P-91a8zn): `gvrun` lee también `grun.resources/0`, `__version__` pasa a `0.11.0` y se corrige la regla 6 de los avisos. La etiqueta `v0.11.0`, al cerrar la versión en `main` | en curso |
 | R15.3 | Barrido de leves de `pending.md` que elija la persona | pendiente |
 
 ## `0.12` «Front» (R16)

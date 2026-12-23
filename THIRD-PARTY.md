@@ -8,5 +8,6 @@
 
 | Material | Source · Origen | Licence · Licencia |
 |---|---|---|
-| Galivelop-workflow (`.claude/gw/`, `.claude/skills/gw-*`, `.githooks/`) | https://github.com/Zeldris/Galivelop-workflow | MIT, ver su `LICENSE` |
+| Galivelop-workflow (`.claude/gw/`, `.claude/skills/gw-*` salvo `gw-media-video`, `.githooks/`) | https://github.com/Zeldris/Galivelop-workflow | MIT, ver su `LICENSE` |
 | Skills de Matt Pocock (`.claude/skills/`, `.agents/skills/`) | https://github.com/mattpocock/skills | MIT, `.claude/skills/LICENSE-mattpocock-skills` |
+| `gw-media-video` (`.claude/skills/gw-media-video/`), de galivelop-social-manage; su método de vídeo corto adapta brag, de Shunit Haviv Hakimi | https://github.com/latent-spaces/brag | MIT, `.claude/skills/gw-media-video/LICENSE-brag.txt` y `CREDITS.md` |

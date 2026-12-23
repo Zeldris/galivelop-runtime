@@ -1187,3 +1187,57 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: los dos fallos son del flujo y falsean las medidas
 - Answer: a
 - Answered: 2026-12-23
+
+## Q-133
+- Refs: P-rw3xen
+- Status: answered
+- Asked: 2026-12-23
+- Question: Motivo de los vídeos de Galivelop Runtime (lo que se mueve en todos). a) la fila de boyas: esperan en fila, la que está en marcha se pone ámbar, sale y la fila avanza; b) la llave que pasa de mano en mano: solo trabaja quien la tiene; c) la esclusa: la compuerta deja pasar a uno y se cierra
+- Recommendation: a: es la portada del proyecto en marcha y puede llevar una cifra real (cuántos esperan, cuánto tardó cada uno)
+- Answer: a
+- Answered: 2026-12-23
+
+## Q-134
+- Refs: P-91a8zn
+- Status: answered
+- Asked: 2026-12-23
+- Question: Petición P-91a8zn de galivelop-image-generator: gvrun y las copias viejas de grun se rechazan resources.json. Piden que gvrun acepte los dos nombres de formato (gvrun.resources/0 y grun.resources/0), una versión etiquetada con el cambio de nombre y corregir la regla 6 del aviso. a) aceptarla y hacerla ya, antes de R15.3; b) aceptarla y hacerla después; c) rechazarla
+- Recommendation: a: gvig no genera con el archivo puesto; el cambio es pequeño y devuelve las 2 plazas de CPU
+- Answer: a
+- Answered: 2026-12-23
+
+## Q-135
+- Refs: R15.4
+- Status: answered
+- Asked: 2026-12-23
+- Question: Retro de R15.4, P1: regla en REVIEW.md para no cambiar un formato compartido por varios proyectos sin leerlo con las copias vendorizadas que existan. a) aplicarla; b) no
+- Recommendation: a: habría evitado P-91a8zn y no cuesta nada
+- Answer: a
+- Answered: 2026-12-23
+
+## Q-136
+- Refs: R15.4
+- Status: answered
+- Asked: 2026-12-23
+- Question: Retro de R15.4, P2: regla en AGENTS.md: tras tocar gvrun/, schemas/ o tests/, correr también tests.test_old_name y guardar la salida entera. a) aplicarla; b) no
+- Recommendation: a: evita repetir el push rechazado y el fallo sin nombre
+- Answer: a
+- Answered: 2026-12-23
+
+## Q-137
+- Refs: R15.4
+- Status: answered
+- Asked: 2026-12-23
+- Question: Retro de R15.4, P3: apuntar la medida de gasto de esta rama en .claude/gw/gw-opt-tokens.md. a) aplicarla; b) no
+- Recommendation: a: solo documentación
+- Answer: a
+- Answered: 2026-12-23
+
+## Q-138
+- Refs: R15.4
+- Status: answered
+- Asked: 2026-12-23
+- Question: Cuándo poner la etiqueta v0.11.0 que pide gvig para su 0.15.1. a) al cerrar la 0.11 en main, después de R15.3; b) antes: cerrar la 0.11 ya, sin R15.3, que pasaría a la 0.12
+- Recommendation: a: R15.3 es corta y la etiqueta sale de main ya comprobado; gvig tiene mientras tanto el archivo con el nombre antiguo, que ya le vale
+- Answer: a
+- Answered: 2026-12-23
