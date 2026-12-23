@@ -143,6 +143,7 @@ tarea externa):
 |---|---|---|
 | R15.1 | Medir cobertura con `coverage` y marcar lo que no se cubre | hecho (2026-12-22) |
 | R15.2 | Cubrir lo que falte y arreglar los tests inestables de `pending.md` | hecho (2026-12-22) |
+| R15.4 | **`resources.json` con el nombre antiguo** (P-91a8zn): `gvrun` lee también `grun.resources/0`, `__version__` pasa a `0.11.0` y se corrige la regla 6 de los avisos. La etiqueta `v0.11.0`, al cerrar la versión en `main` | en curso |
 | R15.3 | Barrido de leves de `pending.md` que elija la persona | pendiente |
 
 ## `0.12` «Front» (R16)

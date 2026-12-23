@@ -22,9 +22,11 @@ Decisiones: DDD D-19, D-20 y D-21; ficha [`docs/tasks/R12.4.md`](../tasks/R12.4.
 - **Un archivo con algo no válido no se aplica a medias**: `gvrun` no toma ningún recurso, tampoco `gpu`, y falla con
   `machine.bad_resources` (campo `field`: `file`, `json`, `schema`, `capacity` o `capacity.<nombre>`). Es no válido:
   no ser un archivo regular (un FIFO, una carpeta), pasar de 64 KiB, no ser UTF-8 ni JSON, un JSON demasiado
-  profundo, claves repetidas, `schema` distinto de `gvrun.resources/0`, `capacity` que no sea un objeto, un nombre no
+  profundo, claves repetidas, `schema` distinto de `gvrun.resources/0` y de `grun.resources/0`, `capacity` que no sea un objeto, un nombre no
   válido o una capacidad que no sea un entero del rango (`true`, `2.0`, `"2"`, `0`, `65`).
 - Los campos desconocidos se ignoran.
+- **`grun.resources/0` es el nombre antiguo del mismo formato** y se lee igual. Las copias vendorizadas de `grun` solo aceptan
+  ese y, con el nuevo, no toman ningún recurso: mientras quede alguna en la máquina, el archivo lleva el antiguo.
 - **La capacidad se lee al empezar a pedir.** Si se baja con titulares dentro, los que ya tienen una plaza de número
   igual o mayor que la cifra nueva la conservan hasta soltarla: durante ese rato puede haber más titulares que la
   cifra nueva (Q-75). Subirla vale para el siguiente que pida.
