@@ -1187,3 +1187,17 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: los dos fallos son del flujo y falsean las medidas
 - Answer: a
 - Answered: 2026-12-23
+
+## Q-133
+- Refs: P-rw3xen
+- Status: open
+- Asked: 2026-12-23
+- Question: Motivo de los vídeos de Galivelop Runtime (lo que se mueve en todos). a) la fila de boyas: esperan en fila, la que está en marcha se pone ámbar, sale y la fila avanza; b) la llave que pasa de mano en mano: solo trabaja quien la tiene; c) la esclusa: la compuerta deja pasar a uno y se cierra
+- Recommendation: a: es la portada del proyecto en marcha y puede llevar una cifra real (cuántos esperan, cuánto tardó cada uno)
+
+## Q-134
+- Refs: P-91a8zn
+- Status: open
+- Asked: 2026-12-23
+- Question: Petición P-91a8zn de galivelop-image-generator: gvrun y las copias viejas de grun se rechazan resources.json. Piden que gvrun acepte los dos nombres de formato (gvrun.resources/0 y grun.resources/0), una versión etiquetada con el cambio de nombre y corregir la regla 6 del aviso. a) aceptarla y hacerla ya, antes de R15.3; b) aceptarla y hacerla después; c) rechazarla
+- Recommendation: a: gvig no genera con el archivo puesto; el cambio es pequeño y devuelve las 2 plazas de CPU
