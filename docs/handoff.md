@@ -58,6 +58,8 @@ Sin Repo: `Desarrollos/scripts/abrir-opencode.sh` sigue con `OLLAMA_KEEP_ALIVE=-
 
 **`gvrun` en la Deck:** instalado el 2026-12-23 en `~/.local/bin/gvrun`; ejecuta esta copia del repo, así que la rama que haya
 aquí es la que usan todos los proyectos: no dejar `gvrun/` a medias. `~/.local/bin/grun` (antiguo) está roto.
+Desde el 2026-12-23 hay 2 plazas de `cpu` (`~/.local/state/galivelop/resources.json`, Q-129, confirmado por la persona).
+Queda ver que los seis repos avisados lo aplican (`gvsd list`) y, en WMF, QA-553 (P-m02eeb).
 
 ## Peticiones aceptadas (gvsd)
 
