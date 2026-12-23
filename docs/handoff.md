@@ -51,9 +51,13 @@ Enviadas el 2026-12-08 desde este repo (las cuatro últimas filas, en una segund
 | P-qga42k | gw | `review-scope.py` con la rama de versión como base en los PR a `release/<v>` | retro de la segunda revisión (R3) |
 | P-wcs70s | gw | `gw-reviewer`: revisar sin anidar otro revisor | retro de R13.3 (W1) |
 | P-rpq8y9 | gw | `gw-orchestrate-dealer`: tratar el worktree de un worker sin `cd` (2026-12-21) | retro de R13.7 (W1) |
+| A-v5bynj, A-04ck1j, A-e1w94y, A-d92qvf, A-56q3cg, A-gvbtc5 | world-maker-fantasy, image, voice, music y video-generator, social (Avisos) | `gvrun` instalado en la Deck (2026-12-23): cómo pedir turno de GPU y CPU, `checkWrapper` con salida sin `gvrun`, no anidar | R12, R13.6 |
 
 Sin Repo: `Desarrollos/scripts/abrir-opencode.sh` sigue con `OLLAMA_KEEP_ALIVE=-1` y arranca su propio Ollama
 (D-24, Q-41). Lo cambia la persona.
+
+**`gvrun` en la Deck:** instalado el 2026-12-23 en `~/.local/bin/gvrun`; ejecuta esta copia del repo, así que la rama que haya
+aquí es la que usan todos los proyectos: no dejar `gvrun/` a medias. `~/.local/bin/grun` (antiguo) está roto.
 
 ## Peticiones aceptadas (gvsd)
 

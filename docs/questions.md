@@ -1151,3 +1151,10 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a
 - Answer: a
 - Answered: 2026-12-22
+
+## Q-129
+- Refs: R12.4
+- Status: open
+- Asked: 2026-12-23
+- Question: Plazas de CPU de gvrun en la Deck (~/.local/state/galivelop/resources.json, hoy sin archivo: 1). a) 2 plazas; b) dejar 1
+- Recommendation: a: 2 plazas; la máquina tiene 8 hilos y con 1 los checks de todos los proyectos van en fila
