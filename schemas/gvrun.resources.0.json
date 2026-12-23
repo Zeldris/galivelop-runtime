@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "gvrun.resources/0",
   "title": "gvrun.resources/0 (provisional: R12.4)",
-  "description": "<state>/resources.json: the capacity (number of slots) of each resource of the machine (D-20). Written by the person, never by gvrun. Defaults: gpu 1, cpu 1; the file adds resources or changes capacities. gpu only admits 1. Anything invalid makes gvrun refuse to take any resource (machine.bad_resources); a missing file means the defaults. Read only if it is a regular file of at most 64 KiB, without blocking. Duplicate keys are invalid. Unknown fields are ignored. grun.resources/0 is the old name of this same format: the vendored copies of grun read only that one.",
+  "description": "<state>/resources.json: the capacity (number of slots) of each resource of the machine (D-20). Written by the person, never by gvrun. Defaults: gpu 1, cpu 1; the file adds resources or changes capacities. gpu only admits 1. Anything invalid makes gvrun refuse to take any resource (machine.bad_resources); a missing file means the defaults. Read only if it is a regular file of at most 64 KiB, without blocking. Duplicate keys are invalid. Unknown fields are ignored. grun.resources/0 is the old name of this same format: the copies vendored before the rename read only that one.",
   "type": "object",
   "required": ["schema", "capacity"],
   "properties": {

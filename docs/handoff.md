@@ -61,7 +61,10 @@ Sin Repo: `Desarrollos/scripts/abrir-opencode.sh` sigue con `OLLAMA_KEEP_ALIVE=-
 **`gvrun` en la Deck:** instalado el 2026-12-23 en `~/.local/bin/gvrun`; ejecuta esta copia del repo, así que la rama que haya
 aquí es la que usan todos los proyectos: no dejar `gvrun/` a medias. `~/.local/bin/grun` (antiguo) está roto.
 Las 2 plazas de `cpu` (Q-129) están **apartadas** desde el 2026-12-23: `resources.json` se llama `resources.json.apartado` y hay 1 plaza,
-porque las copias viejas de `grun` (gvig) no aceptan `gvrun.resources/0`. No restaurarlo hasta resolver P-91a8zn.
+porque las copias viejas de `grun` (gvig) no aceptan `gvrun.resources/0`. Ese archivo no se
+restaura tal cual (lleva el nombre nuevo y volvería a parar a gvig y gvoice): con R15.4 fusionada, se crea `resources.json` con
+`{"schema": "grun.resources/0", "capacity": {"cpu": 2}}`. Desde entonces, **aquí no se cambia a una rama sin R15.4** (`main` hasta cerrar
+la 0.11): su `gvrun` rechazaría el archivo en todos los proyectos.
 Queda ver que los seis repos avisados lo aplican (`gvsd list`) y, en WMF, QA-553 (P-m02eeb).
 
 ## Peticiones aceptadas (gvsd)

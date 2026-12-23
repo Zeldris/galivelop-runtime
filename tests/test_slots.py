@@ -173,12 +173,12 @@ class CapacityTests(SlotBase):
         self.bad("schema", raw=json.dumps({"schema": "gvrun.resources/1", "capacity": {"cpu": 2}}))
 
     def test_old_name_of_the_format(self):
-        """P-91a8zn: the vendored copies of `grun` only read ``grun.resources/0``; one file has to serve everybody."""
+        """P-91a8zn: the copies vendored before the rename only read this one; one file has to serve everybody."""
         self.resources(raw=json.dumps({"schema": "grun.resources/0", "capacity": {"cpu": 2}}))
         self.assertEqual(slots.capacities(), {"gpu": 1, "cpu": 2})
 
     def test_old_name_of_another_version(self):
-        self.bad("schema", raw=json.dumps({"schema": "grun.resources/1", "capacity": {"cpu": 2}}))
+        self.bad("schema", raw=json.dumps({"schema": slots.RESOURCES_SCHEMAS[1][:-1] + "1", "capacity": {"cpu": 2}}))
 
     def test_schema_of_another_type(self):
         self.bad("schema", raw=json.dumps({"schema": ["gvrun.resources/0"], "capacity": {"cpu": 2}}))

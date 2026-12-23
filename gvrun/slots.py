@@ -39,7 +39,7 @@ POLL_S = machine_lock.POLL_S
 WaitCancelled = machine_lock.WaitCancelled
 SLOT_SCHEMA = "gvrun.slot/1"
 RESOURCES_SCHEMA = "gvrun.resources/0"
-# The old name of the same format: the copies of `grun` that other repos vendored read only this one (P-91a8zn).
+# The second is the old name of the same format: the copies vendored before the rename read only that one (P-91a8zn).
 RESOURCES_SCHEMAS = (RESOURCES_SCHEMA, "grun.resources/0")
 DEFAULTS = {"gpu": 1, "cpu": 1}
 BUILTIN = ("gpu", "cpu")  # the head of the fixed order; the rest go alphabetically after them
@@ -77,8 +77,8 @@ def _field(name) -> str:
 
 def capacities() -> dict:
     """``{resource: capacity}``: the defaults with ``resources.json`` on top. No file means the defaults; anything
-    else that is not a valid ``gvrun.resources/0`` (or ``grun.resources/0``, its old name) raises ``machine.bad_resources`` (``path``, ``field``). Creates
-    nothing."""
+    else that is not a valid ``gvrun.resources/0`` (or ``grun.resources/0``, its old name) raises
+    ``machine.bad_resources`` (``path``, ``field``). Creates nothing."""
     path = paths.resources_path()
     fd = None
     try:

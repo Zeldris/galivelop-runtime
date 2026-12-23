@@ -79,7 +79,7 @@ def machine_lock_path() -> Path:
 
 
 def resources_path() -> Path:
-    """The capacities of the machine's resources: ``<state>/resources.json`` (``gvrun.resources/0``). Written by the
+    """The capacities of the machine's resources: ``<state>/resources.json`` (format: `slots.capacities`). Written by the
     person, never by `gvrun`."""
     return state_dir() / "resources.json"
 
